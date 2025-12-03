@@ -1,0 +1,35 @@
+{% extends 'base.html' %}
+{% block content %}
+  <h2>Cadastrar Professor</h2>
+  {% with messages = get_flashed_messages(with_categories=true) %}
+    {% if messages %}
+      {% for category, msg in messages %}
+        <div class="flash flash-{{category}}">{{ msg }}</div>
+      {% endfor %}
+    {% endif %}
+  {% endwith %}
+  <form action="/register" method="post" class="form" enctype="multipart/form-data">
+    {{ csrf_token() }}
+    <!-- Honeypot -->
+    <input type="text" name="website" style="display:none;" tabindex="-1" autocomplete="off">
+    <label>Nome<input type="text" name="nome" required value="{{ nome|default('') }}"></label>
+    <label>Matérias (separe por vírgula)<input type="text" name="materias" required value="{{ materias|default('') }}"></label>
+    <label>Cidade / Região<input type="text" name="cidade" required value="{{ cidade|default('') }}"></label>
+    <label>Modalidade
+      <select name="modalidade">
+        <option value="online" {% if modalidade=='online' %}selected{% endif %}>Online</option>
+        <option value="presencial" {% if modalidade=='presencial' %}selected{% endif %}>Presencial</option>
+        <option value="ambas" {% if modalidade=='ambas' %}selected{% endif %}>Ambas</option>
+      </select>
+    </label>
+    <label>Preço por hora<input type="text" name="preco" value="{{ preco|default('') }}"></label>
+    <label>Disponibilidade (texto)<input type="text" name="disponibilidade" required value="{{ disponibilidade|default('') }}"></label>
+    <label>Descrição<textarea name="descricao">{{ descricao|default('') }}</textarea></label>
+    <label>Contato (telefone para WhatsApp ou @username do Telegram)<input type="text" name="contato" required value="{{ contato|default('') }}"></label>
+    <label>Currículo (PDF - opcional)<input type="file" name="curriculo" accept=".pdf"></label>
+    <div class="form-actions">
+      <button type="submit" class="btn">Salvar</button>
+      <a href="/" class="btn btn-outline">Cancelar</a>
+    </div>
+  </form>
+{% endblock %}

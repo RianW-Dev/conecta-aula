@@ -1,0 +1,60 @@
+{% extends 'base.html' %}
+{% block content %}
+  <a href="/teachers" class="btn btn-outline" style="margin-bottom:18px;">← Voltar à lista</a>
+  <div class="profile" style="max-width:600px;margin:0 auto;">
+    <h2 style="margin-bottom:8px;">{{ professor.nome }}</h2>
+    <div class="meta">{{ professor.materias }} • {{ professor.cidade }} • {{ professor.modalidade }} • R$ {{ professor.preco }}</div>
+    <h3>Descrição</h3>
+    <p>{{ professor.descricao }}</p>
+    <h3>Disponibilidade</h3>
+    <p>{{ professor.disponibilidade }}</p>
+    <h3>Contato</h3>
+    <p>{{ professor.contato }}</p>
+    <a href="{{ contact_url }}" target="_blank" rel="noopener" class="btn contact">Entrar em Contato</a>
+
+    {% if professor.curriculo %}
+      <a href="/{{ professor.curriculo }}" target="_blank" rel="noopener" class="btn" style="background:#888;margin-left:10px;">Ver Currículo</a>
+    {% endif %}
+
+    <hr style="margin:32px 0 18px 0;">
+    <h3>Avaliações</h3>
+    {% if media %}
+      <div style="font-size:1.15rem;margin-bottom:10px;">Média: <b>{{ media }}</b> / 5</div>
+    {% else %}
+      <div style="color:#888;margin-bottom:10px;">Nenhuma avaliação ainda.</div>
+    {% endif %}
+
+    <form method="post" style="margin-bottom:24px;">
+      {{ csrf_token() }}
+      <label for="nota">Avalie este professor:</label>
+      <select name="nota" id="nota" required style="margin:0 8px 0 8px;">
+        <option value="">Nota</option>
+        {% for n in range(1,6) %}
+        <option value="{{n}}">{{n}}</option>
+        {% endfor %}
+      </select>
+      <input type="text" name="comentario" maxlength="200" placeholder="Comentário (opcional)" style="width:60%;padding:7px 10px;border-radius:6px;border:1px solid #e3e8ee;">
+      <button type="submit" class="btn small">Enviar Avaliação</button>
+    </form>
+
+    {% with messages = get_flashed_messages(with_categories=true) %}
+      {% if messages %}
+        {% for category, msg in messages %}
+          <div class="flash flash-{{category}}">{{ msg }}</div>
+        {% endfor %}
+      {% endif %}
+    {% endwith %}
+
+    <div style="margin-top:18px;">
+      {% for a in avaliacoes %}
+        <div style="background:#f7fafc;border-radius:8px;padding:12px 14px;margin-bottom:10px;box-shadow:0 1px 4px 0 rgba(44,62,80,0.06);">
+          <b>Nota:</b> {{ a.nota }}<br>
+          {% if a.comentario %}<span style="color:#333;">{{ a.comentario }}</span><br>{% endif %}
+          <span style="font-size:0.95em;color:#888;">{{ a.data.strftime('%d/%m/%Y %H:%M') }}</span>
+        </div>
+      {% else %}
+        <div style="color:#888;">Nenhuma avaliação cadastrada.</div>
+      {% endfor %}
+    </div>
+  </div>
+{% endblock %}

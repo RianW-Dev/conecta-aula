@@ -1,0 +1,36 @@
+{% extends 'base.html' %}
+{% block content %}
+  <h2>Professores</h2>
+  <form method="get" class="filters">
+    <input type="text" name="materia" placeholder="Matéria" value="{{ filters.materia }}">
+    <input type="text" name="cidade" placeholder="Cidade" value="{{ filters.cidade }}">
+    <select name="modalidade">
+      <option value="">Qualquer modalidade</option>
+      <option value="online" {% if filters.modalidade=='online' %}selected{% endif %}>Online</option>
+      <option value="presencial" {% if filters.modalidade=='presencial' %}selected{% endif %}>Presencial</option>
+      <option value="ambas" {% if filters.modalidade=='ambas' %}selected{% endif %}>Ambas</option>
+    </select>
+    <select name="disponibilidade">
+      <option value="">Qualquer horário</option>
+      <option value="manhã" {% if filters.disponibilidade=='manhã' %}selected{% endif %}>Manhã</option>
+      <option value="tarde" {% if filters.disponibilidade=='tarde' %}selected{% endif %}>Tarde</option>
+      <option value="noite" {% if filters.disponibilidade=='noite' %}selected{% endif %}>Noite</option>
+    </select>
+    <button type="submit" class="btn">Filtrar</button>
+    <a href="/teachers" class="btn btn-outline">Limpar</a>
+  </form>
+  <div class="list">
+    {% for t in teachers %}
+      <a href="/professor/{{ t.id }}" style="text-decoration:none;color:inherit;">
+        <div class="card" style="cursor:pointer;">
+          <h3>{{ t.nome }}</h3>
+          <p class="meta">{{ t.materias }} • {{ t.cidade }} • {{ t.modalidade }} • R$ {{ t.preco }}</p>
+          <p class="desc">{{ t.disponibilidade }}</p>
+          <span class="btn small btn-outline" style="pointer-events:none;">Ver Perfil</span>
+        </div>
+      </a>
+    {% else %}
+      <p>Nenhum professor encontrado.</p>
+    {% endfor %}
+  </div>
+{% endblock %}

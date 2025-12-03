@@ -1,0 +1,103 @@
+{% extends 'base.html' %}
+{% block content %}
+  <div class="hero">
+    <h2>Como Funciona Conecta Aula</h2>
+    <p>Um guia simples para conectar professores e facilitar substituições.</p>
+  </div>
+
+  <div class="how">
+    <h3>Passo 1: Cadastro do Professor</h3>
+    <p>
+      Todo professor começa criando um perfil completo com suas informações:
+    </p>
+    <ul>
+      <li>Nome e especialidades (matérias que ensina)</li>
+      <li>Localização (cidade/região)</li>
+      <li>Modalidade de ensino (online, presencial ou ambas)</li>
+      <li>Preço por hora (opcional)</li>
+      <li>Disponibilidade (manhã, tarde, noite, fins de semana, etc.)</li>
+      <li>Descrição pessoal e dados de contato (WhatsApp/Telegram)</li>
+    </ul>
+  </div>
+
+  <div class="how">
+    <h3>Passo 2: Buscar e Filtrar</h3>
+    <p>
+      Quando você precisa de um professor ou quer oferecer suas aulas:
+    </p>
+    <ul>
+      <li>Acesse a página "Encontrar Professor"</li>
+      <li>Use os filtros: matéria, cidade, modalidade e disponibilidade</li>
+      <li>Veja uma lista de professores que atendem seus critérios</li>
+      <li>Clique em "Ver Perfil" para conhecer melhor o profissional</li>
+    </ul>
+  </div>
+
+  <div class="how">
+    <h3>Passo 3: Avaliar e Conectar</h3>
+    <p>
+      Na página do professor, você pode:
+    </p>
+    <ul>
+      <li>Ver informações completas e média de avaliações</li>
+      <li>Ler comentários de outros professores</li>
+      <li>Deixar sua própria avaliação (nota de 1 a 5 + comentário)</li>
+      <li>Clicar em "Entrar em Contato" para abrir WhatsApp ou Telegram</li>
+    </ul>
+  </div>
+
+  <div class="how">
+    <h3>Passo 4: Combinar a Substituição</h3>
+    <p>
+      Após o contato inicial via WhatsApp/Telegram:
+    </p>
+    <ul>
+      <li>Combinem os detalhes da aula (data, hora, duração)</li>
+      <li>Confirmes a disponibilidade do professor substituto</li>
+      <li>Façam um acordo justo sobre valores (se aplicável)</li>
+      <li>Executem a substituição com confiança</li>
+    </ul>
+  </div>
+
+  <div class="how">
+    <h3>Passo 5: Avalie a Experiência</h3>
+    <p>
+      Após a aula:
+    </p>
+    <ul>
+      <li>Retorne ao perfil do professor na plataforma</li>
+      <li>Deixe uma avaliação honesta (nota + comentário opcional)</li>
+      <li>Isso ajuda outros professores a confiar na plataforma</li>
+      <li>Construa sua reputação como profissional confiável</li>
+    </ul>
+  </div>
+
+  <div class="how">
+    <h3>Painel Administrativo (Para Admins)</h3>
+    <p>
+      Administradores podem:
+    </p>
+    <ul>
+      <li>Acessar <code>/admin/login</code> com credenciais</li>
+      <li>Visualizar todos os professores cadastrados</li>
+      <li>Remover perfis que violem as políticas</li>
+      <li>Monitorar a plataforma</li>
+    </ul>
+  </div>
+
+  <div style="background:#d6f5f2;padding:24px;border-radius:10px;margin:28px 0;">
+    <h3 style="margin-top:0;">Dicas para Melhor Experiência</h3>
+    <ul>
+      <li>Mantenha seu perfil sempre atualizado</li>
+      <li>Deixe avaliações honestas e construtivas</li>
+      <li>Responda mensagens rapidamente</li>
+      <li>Seja profissional e confiável</li>
+      <li>Use a plataforma com responsabilidade</li>
+    </ul>
+  </div>
+
+  <div style="text-align:center;margin:40px 0;">
+    <a href="/register" class="btn large">Começar Agora</a>
+    <a href="/" class="btn large btn-outline">Voltar ao Início</a>
+  </div>
+{% endblock %}

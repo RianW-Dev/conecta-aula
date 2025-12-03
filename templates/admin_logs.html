@@ -1,0 +1,37 @@
+{% extends 'base.html' %}
+{% block content %}
+<div class="how" style="max-width:900px;margin:40px auto 24px auto;">
+  <h2>Logs do Sistema</h2>
+  <div style="margin-bottom:18px;">
+    <a href="/admin/dashboard" class="btn btn-outline small">← Voltar ao Dashboard</a>
+  </div>
+  {% with messages = get_flashed_messages(with_categories=true) %}
+    {% if messages %}
+      {% for category, msg in messages %}
+        <div class="flash flash-{{category}}">{{ msg }}</div>
+      {% endfor %}
+    {% endif %}
+  {% endwith %}
+  <h3>Histórico de Ações</h3>
+  <table style="width:100%;border-collapse:collapse;margin-top:12px;">
+    <thead>
+      <tr style="background:#f3f7f9;">
+        <th style="padding:8px 6px;text-align:left;">Data</th>
+        <th style="padding:8px 6px;text-align:left;">Ação</th>
+        <th style="padding:8px 6px;text-align:left;">Usuário</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for log in logs %}
+      <tr style="border-bottom:1px solid #e3e8ee;">
+        <td style="padding:8px 6px;">{{ log.data.strftime('%d/%m/%Y %H:%M:%S') }}</td>
+        <td style="padding:8px 6px;">{{ log.acao }}</td>
+        <td style="padding:8px 6px;">{{ log.usuario }}</td>
+      </tr>
+      {% else %}
+      <tr><td colspan="3" style="text-align:center;color:#888;padding:18px;">Nenhum log registrado.</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endblock %}
