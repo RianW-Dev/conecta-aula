@@ -14,10 +14,33 @@ import secrets
 import re
 import hashlib
 import bleach
+import logging
+import pkgutil as _pkgutil
+import importlib.util as _importlib_util
+
+# Compat shim: some Python versions removed `pkgutil.get_loader` used by older
+# Flask internals. Provide a lightweight fallback that returns the loader
+# from importlib's spec when `get_loader` is missing.
+if not hasattr(_pkgutil, 'get_loader'):
+    def _compat_get_loader(name):
+        try:
+            spec = _importlib_util.find_spec(name)
+        except ValueError:
+            # In some execution contexts (e.g. running __main__),
+            # importlib.util.find_spec may raise ValueError when
+            # __main__.__spec__ is None — treat this as no loader.
+            return None
+        return None if spec is None else getattr(spec, 'loader', None)
+
+    _pkgutil.get_loader = _compat_get_loader
 
 basedir = os.path.abspath(os.path.dirname(__file__))
-app = Flask(__name__, static_folder='static', template_folder='templates', instance_path=basedir)
+app = Flask(__name__, static_folder='static', template_folder='templates')
 app.instance_path = basedir
+
+# Logging
+logging.basicConfig(level=logging.INFO)
+logger = logging.getLogger(__name__)
 
 # --- CONFIGURAÇÕES DE SEGURANÇA ---
 app.secret_key = os.environ.get('SECRET_KEY') or secrets.token_hex(32)  # Gera chave forte em produção
@@ -36,9 +59,15 @@ db = SQLAlchemy(app)
 csrf = CSRFProtect(app)
 
 # --- RATE LIMITING ---
+# Configure rate limiter storage via env var for production (e.g. redis://:pass@host:6379/0)
+app.config['RATELIMIT_STORAGE_URL'] = os.environ.get('RATELIMIT_STORAGE_URL')
+
+# If an explicit storage URL is provided, pass it to Limiter; otherwise use in-memory (development)
+limiter_storage = app.config.get('RATELIMIT_STORAGE_URL') or 'memory://'
 limiter = Limiter(
     app=app,
     key_func=get_remote_address,
+    storage_uri=limiter_storage,
     default_limits=["200 per day", "50 per hour"]
 )
 
@@ -64,17 +93,13 @@ def allowed_file(filename):
     return '.' in filename and filename.rsplit('.', 1)[1].lower() in ALLOWED_EXTENSIONS
 
 def validate_file_mimetype(file_path):
-    """Valida MIME type do arquivo"""
+    """Valida MIME type do arquivo usando header PDF (leve e portátil)."""
     try:
-        import magic
-        mime = magic.Magic(mime=True)
-        file_type = mime.from_file(file_path)
-        return file_type == 'application/pdf'
-    except:
-        # Fallback: verificar extensão e primeiros bytes
         with open(file_path, 'rb') as f:
             header = f.read(4)
             return header == b'%PDF'
+    except Exception:
+        return False
 
 def sanitize_input(text, field_type='text'):
     """Sanitiza entrada contra XSS"""
@@ -362,10 +387,10 @@ def admin_login():
         
         if admin and check_password_hash(admin.password_hash, password):
             session.permanent = True
+            # Create a fresh session to avoid session fixation
+            session.clear()
             session['admin_id'] = admin.id
             session['admin_email'] = admin.email
-            # Regenerar session ID
-            session.regenerate()
             registrar_log('login_sucesso', f'Admin login bem-sucedido', f'admin_{admin.id}', ip)
             flash('Login realizado com sucesso!', 'success')
             return redirect(url_for('admin_dashboard'))
@@ -387,7 +412,7 @@ def admin_forgot_password():
             admin.reset_token_expiry = datetime.utcnow() + timedelta(hours=1)
             db.session.commit()
             reset_link = url_for('admin_reset_password', token=token, _external=True)
-            print(f'\n[SIMULAÇÃO DE EMAIL]\nPara: {email}\nAssunto: Redefinir Senha\nLink: {reset_link}\n')
+            logger.info('Password reset requested for %s. Link: %s', email, reset_link)
             registrar_log('password_reset_request', f'Solicitação de reset para email: {email}', 'não autenticado', get_client_ip())
         
         flash('Se o email existe, você receberá um link para redefinir a senha.', 'success')
@@ -399,7 +424,7 @@ def admin_forgot_password():
 def admin_reset_password(token):
     admin = Admin.query.filter_by(reset_token=token).first()
     
-    if not admin or admin.reset_token_expiry < datetime.utcnow():
+    if not admin or (admin.reset_token_expiry and admin.reset_token_expiry < datetime.utcnow()):
         flash('Token inválido ou expirado.', 'error')
         registrar_log('reset_token_invalido', f'Token inválido ou expirado', 'não autenticado', get_client_ip())
         return redirect(url_for('admin_login'))
