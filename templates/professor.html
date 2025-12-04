@@ -4,6 +4,23 @@
   <div class="profile" style="max-width:600px;margin:0 auto;">
     <h2 style="margin-bottom:8px;">{{ professor.nome }}</h2>
     <div class="meta">{{ professor.materias }} • {{ professor.cidade }} • {{ professor.modalidade }} • R$ {{ professor.preco }}</div>
+    {% if professor.status_formacao %}
+    <h3>Formação/Experiência</h3>
+    <p>
+      {% if professor.status_formacao == 'formado' %}
+        <strong>Formado/Licenciado</strong>
+      {% elif professor.status_formacao == 'cursando' %}
+        <strong>Cursando</strong>
+      {% elif professor.status_formacao == 'experiencia' %}
+        <strong>Experiência prática</strong>
+      {% elif professor.status_formacao == 'outro' %}
+        <strong>Outro</strong>
+      {% endif %}
+      {% if professor.detalhes_formacao %}
+        - {{ professor.detalhes_formacao }}
+      {% endif %}
+    </p>
+    {% endif %}
     <h3>Descrição</h3>
     <p>{{ professor.descricao }}</p>
     <h3>Disponibilidade</h3>

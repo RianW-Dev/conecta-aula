@@ -132,6 +132,8 @@ class Teacher(db.Model):
     contato = db.Column(db.String(120))
     curriculo = db.Column(db.String(255))
     aprovado = db.Column(db.Boolean, default=False, nullable=False)
+    status_formacao = db.Column(db.String(50))
+    detalhes_formacao = db.Column(db.String(200))
 
 class Avaliacao(db.Model):
     id = db.Column(db.Integer, primary_key=True)
@@ -226,6 +228,8 @@ def register():
         disponibilidade = sanitize_input(request.form.get('disponibilidade', '').strip())
         descricao = sanitize_input(request.form.get('descricao', '').strip(), 'textarea')
         contato = sanitize_input(request.form.get('contato', '').strip())
+        status_formacao = request.form.get('status_formacao', '').strip()
+        detalhes_formacao = sanitize_input(request.form.get('detalhes_formacao', '').strip())
 
         erro = None
         
@@ -245,6 +249,8 @@ def register():
             erro = 'Disponibilidade é obrigatória.'
         elif not erro and not contato:
             erro = 'Contato é obrigatório.'
+        elif not erro and not status_formacao:
+            erro = 'Status de formação é obrigatório.'
         else:
             if not erro:
                 contato_numeros = re.sub(r'\D', '', contato)
@@ -255,7 +261,8 @@ def register():
             flash(erro, 'error')
             return render_template('register.html', nome=nome, materias=materias, cidade=cidade, 
                                  modalidade=modalidade, preco=preco, disponibilidade=disponibilidade, 
-                                 descricao=descricao, contato=contato)
+                                 descricao=descricao, contato=contato, status_formacao=status_formacao, 
+                                 detalhes_formacao=detalhes_formacao)
 
         curriculo_path = None
         if 'curriculo' in request.files:
@@ -265,7 +272,8 @@ def register():
                     flash('Currículo deve ser um arquivo PDF válido.', 'error')
                     return render_template('register.html', nome=nome, materias=materias, cidade=cidade, 
                                          modalidade=modalidade, preco=preco, disponibilidade=disponibilidade, 
-                                         descricao=descricao, contato=contato)
+                                         descricao=descricao, contato=contato, status_formacao=status_formacao, 
+                                         detalhes_formacao=detalhes_formacao)
                 
                 filename = secure_filename(f"{hashlib.md5(f'{nome}{datetime.utcnow()}'.encode()).hexdigest()}_{file.filename}")
                 temp_path = os.path.join(app.config['UPLOAD_FOLDER'], filename)
@@ -277,13 +285,15 @@ def register():
                     registrar_log('invalid_pdf', f'Tentativa de upload de arquivo inválido: {file.filename}', ip=get_client_ip())
                     return render_template('register.html', nome=nome, materias=materias, cidade=cidade, 
                                          modalidade=modalidade, preco=preco, disponibilidade=disponibilidade, 
-                                         descricao=descricao, contato=contato)
+                                         descricao=descricao, contato=contato, status_formacao=status_formacao, 
+                                         detalhes_formacao=detalhes_formacao)
                 
                 curriculo_path = f'curriculos/{filename}'
 
         teacher = Teacher(nome=nome, materias=materias, cidade=cidade, modalidade=modalidade, 
                          preco=preco, disponibilidade=disponibilidade, descricao=descricao, 
-                         contato=contato, curriculo=curriculo_path, aprovado=False)
+                         contato=contato, curriculo=curriculo_path, aprovado=False,
+                         status_formacao=status_formacao, detalhes_formacao=detalhes_formacao)
         db.session.add(teacher)
         db.session.commit()
         logger.info(f'✅ Professor salvo no banco: {nome} (ID: {teacher.id})')
@@ -587,10 +597,36 @@ def migrate_add_aprovado_column():
     except Exception as e:
         logger.error(f'Erro ao adicionar coluna aprovado: {e}')
 
+def migrate_add_formacao_columns():
+    try:
+        with db.engine.connect() as conn:
+            result_status = conn.execute(text("""
+                SELECT column_name 
+                FROM information_schema.columns 
+                WHERE table_name='teacher' AND column_name='status_formacao'
+            """))
+            if result_status.fetchone() is None:
+                conn.execute(text('ALTER TABLE teacher ADD COLUMN status_formacao VARCHAR(50)'))
+                conn.commit()
+                logger.info('Coluna status_formacao adicionada à tabela teacher')
+            
+            result_detalhes = conn.execute(text("""
+                SELECT column_name 
+                FROM information_schema.columns 
+                WHERE table_name='teacher' AND column_name='detalhes_formacao'
+            """))
+            if result_detalhes.fetchone() is None:
+                conn.execute(text('ALTER TABLE teacher ADD COLUMN detalhes_formacao VARCHAR(200)'))
+                conn.commit()
+                logger.info('Coluna detalhes_formacao adicionada à tabela teacher')
+    except Exception as e:
+        logger.error(f'Erro ao adicionar colunas de formação: {e}')
+
 with app.app_context():
     db.create_all()
     create_admin_seed()
     migrate_add_aprovado_column()
+    migrate_add_formacao_columns()
 
 
 if __name__ == '__main__':

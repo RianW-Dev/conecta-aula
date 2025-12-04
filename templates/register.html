@@ -34,6 +34,18 @@
     </label>
     <label>Disponibilidade (texto)<input type="text" name="disponibilidade" required value="{{ disponibilidade|default('') }}"></label>
     <label>Descrição<textarea name="descricao">{{ descricao|default('') }}</textarea></label>
+    <label>Status de Formação *
+      <select name="status_formacao" required>
+        <option value="">Selecione...</option>
+        <option value="formado" {% if status_formacao=='formado' %}selected{% endif %}>Formado/Licenciado</option>
+        <option value="cursando" {% if status_formacao=='cursando' %}selected{% endif %}>Cursando</option>
+        <option value="experiencia" {% if status_formacao=='experiencia' %}selected{% endif %}>Experiência prática (sem formação formal)</option>
+        <option value="outro" {% if status_formacao=='outro' %}selected{% endif %}>Outro</option>
+      </select>
+    </label>
+    <label>Detalhes da formação/experiência (opcional)
+      <input type="text" name="detalhes_formacao" placeholder="Ex: 5º período de Matemática, 3 anos como monitor..." value="{{ detalhes_formacao|default('') }}" maxlength="200">
+    </label>
     <label>Contato (telefone para WhatsApp ou @username do Telegram)<input type="text" name="contato" required value="{{ contato|default('') }}"></label>
     <label>Currículo (PDF - opcional)<input type="file" name="curriculo" accept=".pdf"></label>
     <div class="form-actions">
