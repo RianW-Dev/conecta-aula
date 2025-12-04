@@ -18,17 +18,13 @@ import logging
 import pkgutil as _pkgutil
 import importlib.util as _importlib_util
 
-# Compat shim: some Python versions removed `pkgutil.get_loader` used by older
-# Flask internals. Provide a lightweight fallback that returns the loader
-# from importlib's spec when `get_loader` is missing.
+
 if not hasattr(_pkgutil, 'get_loader'):
     def _compat_get_loader(name):
         try:
             spec = _importlib_util.find_spec(name)
         except ValueError:
-            # In some execution contexts (e.g. running __main__),
-            # importlib.util.find_spec may raise ValueError when
-            # __main__.__spec__ is None — treat this as no loader.
+         
             return None
         return None if spec is None else getattr(spec, 'loader', None)
 
@@ -38,31 +34,30 @@ basedir = os.path.abspath(os.path.dirname(__file__))
 app = Flask(__name__, static_folder='static', template_folder='templates')
 app.instance_path = basedir
 
-# Logging
+
 logging.basicConfig(level=logging.INFO)
 logger = logging.getLogger(__name__)
 
-# --- CONFIGURAÇÕES DE SEGURANÇA ---
-app.secret_key = os.environ.get('SECRET_KEY') or secrets.token_hex(32)  # Gera chave forte em produção
+
+app.secret_key = os.environ.get('SECRET_KEY') or secrets.token_hex(32)  
 app.config['SESSION_COOKIE_HTTPONLY'] = True
-app.config['SESSION_COOKIE_SECURE'] = False  # Mude para True em produção com HTTPS
+app.config['SESSION_COOKIE_SECURE'] = False  
 app.config['SESSION_COOKIE_SAMESITE'] = 'Lax'
 app.config['PERMANENT_SESSION_LIFETIME'] = timedelta(hours=24)
 
-# --- BANCO DE DADOS ---
+
 db_path = os.path.join(basedir, 'teachers.db')
 app.config['SQLALCHEMY_DATABASE_URI'] = 'sqlite:///' + db_path
 app.config['SQLALCHEMY_TRACK_MODIFICATIONS'] = False
 db = SQLAlchemy(app)
 
-# --- PROTEÇÃO CSRF ---
+
 csrf = CSRFProtect(app)
 
-# --- RATE LIMITING ---
-# Configure rate limiter storage via env var for production (e.g. redis://:pass@host:6379/0)
+
 app.config['RATELIMIT_STORAGE_URL'] = os.environ.get('RATELIMIT_STORAGE_URL')
 
-# If an explicit storage URL is provided, pass it to Limiter; otherwise use in-memory (development)
+
 limiter_storage = app.config.get('RATELIMIT_STORAGE_URL') or 'memory://'
 limiter = Limiter(
     app=app,
@@ -71,11 +66,11 @@ limiter = Limiter(
     default_limits=["200 per day", "50 per hour"]
 )
 
-# --- CONFIGURAÇÃO DE UPLOAD ---
+
 ALLOWED_EXTENSIONS = {'pdf'}
 UPLOAD_FOLDER = os.path.join(basedir, 'static', 'curriculos')
 app.config['UPLOAD_FOLDER'] = UPLOAD_FOLDER
-app.config['MAX_CONTENT_LENGTH'] = 2 * 1024 * 1024  # 2MB max
+app.config['MAX_CONTENT_LENGTH'] = 2 * 1024 * 1024  
 MAX_FIELD_LENGTHS = {
     'nome': 60,
     'materias': 60,
@@ -128,7 +123,7 @@ def get_client_ip():
         return request.headers.get('X-Forwarded-For').split(',')[0].strip()
     return request.remote_addr or '0.0.0.0'
 
-# --- MODELOS ---
+
 class Teacher(db.Model):
     id = db.Column(db.Integer, primary_key=True)
     nome = db.Column(db.String(60), nullable=False)
@@ -151,7 +146,7 @@ class Avaliacao(db.Model):
 
 class Log(db.Model):
     id = db.Column(db.Integer, primary_key=True)
-    tipo = db.Column(db.String(50), nullable=False)  # 'login', 'login_falho', 'brute_force', 'admin_criado', 'professor_removido', etc
+    tipo = db.Column(db.String(50), nullable=False) 
     mensagem = db.Column(db.Text, nullable=False)
     ip = db.Column(db.String(45))
     data = db.Column(db.DateTime, default=datetime.utcnow)
@@ -174,7 +169,7 @@ def registrar_log(tipo, mensagem, usuario='sistema', ip=None):
     db.session.add(log)
     db.session.commit()
 
-# --- FUNÇÕES UTILITÁRIAS ---
+
 def build_contact_url(contato):
     """Constrói URL de contato segura"""
     if not contato:
@@ -189,7 +184,7 @@ def build_contact_url(contato):
         return f'https://t.me/{c[1:]}'
     return f'https://t.me/{c}'
 
-# --- DECORADOR DE LOGIN ADMIN ---
+
 def admin_login_required(f):
     @wraps(f)
     def decorated_function(*args, **kwargs):
@@ -198,7 +193,7 @@ def admin_login_required(f):
         return f(*args, **kwargs)
     return decorated_function
 
-# --- ROTAS PÚBLICAS ---
+
 
 @app.route('/')
 def index():
@@ -223,7 +218,7 @@ def privacidade():
 @app.route('/register', methods=['GET', 'POST'])
 def register():
     if request.method == 'POST':
-        # Verificar honeypot
+        
         honeypot = request.form.get('website', '').strip()
         if honeypot:
             registrar_log('spam_attempt', f'Honeypot acionado no registro: {honeypot}', ip=get_client_ip())
@@ -271,7 +266,7 @@ def register():
                                  modalidade=modalidade, preco=preco, disponibilidade=disponibilidade, 
                                  descricao=descricao, contato=contato)
 
-        # Processar upload de currículo (opcional)
+        
         curriculo_path = None
         if 'curriculo' in request.files:
             file = request.files['curriculo']
@@ -282,12 +277,12 @@ def register():
                                          modalidade=modalidade, preco=preco, disponibilidade=disponibilidade, 
                                          descricao=descricao, contato=contato)
                 
-                # Salvar temporariamente para validar MIME type
+                
                 filename = secure_filename(f"{hashlib.md5(f'{nome}{datetime.utcnow()}'.encode()).hexdigest()}_{file.filename}")
                 temp_path = os.path.join(app.config['UPLOAD_FOLDER'], filename)
                 file.save(temp_path)
                 
-                # Validar MIME type
+                
                 if not validate_file_mimetype(temp_path):
                     os.remove(temp_path)
                     flash('Arquivo não é um PDF válido.', 'error')
@@ -370,7 +365,7 @@ def professor_profile(prof_id):
     
     return render_template('professor.html', professor=prof, contact_url=contact_url, avaliacoes=avals, media=media)
 
-# --- ROTAS ADMINISTRATIVAS ---
+
 
 @app.route('/admin/login', methods=['GET', 'POST'])
 @limiter.limit("5 per minute; 20 per hour")
@@ -387,7 +382,7 @@ def admin_login():
         
         if admin and check_password_hash(admin.password_hash, password):
             session.permanent = True
-            # Create a fresh session to avoid session fixation
+            
             session.clear()
             session['admin_id'] = admin.id
             session['admin_email'] = admin.email
@@ -543,7 +538,7 @@ def admin_remove_teacher(teacher_id):
     t = Teacher.query.get_or_404(teacher_id)
     nome_prof = t.nome
     
-    # Remover arquivo PDF se existir
+    
     if t.curriculo:
         pdf_path = os.path.join(basedir, 'static', t.curriculo)
         if os.path.exists(pdf_path):
