@@ -10,7 +10,7 @@
     {% endif %}
   {% endwith %}
   <form method="post" action="">
-    {{ csrf_token() }}
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
     <label>Email
       <input type="email" name="email" required autocomplete="username">
     </label>

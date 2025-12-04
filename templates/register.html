@@ -9,7 +9,7 @@
     {% endif %}
   {% endwith %}
   <form action="/register" method="post" class="form" enctype="multipart/form-data">
-    {{ csrf_token() }}
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
     <!-- Honeypot -->
     <input type="text" name="website" style="display:none;" tabindex="-1" autocomplete="off">
     <label>Nome<input type="text" name="nome" required value="{{ nome|default('') }}"></label>
