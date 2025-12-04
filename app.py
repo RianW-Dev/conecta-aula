@@ -46,22 +46,12 @@ logger = logging.getLogger(__name__)
 app.secret_key = os.environ.get('SECRET_KEY') or secrets.token_hex(32)  # Gera chave forte em produção
 app.config['SESSION_COOKIE_HTTPONLY'] = True
 app.config['SESSION_COOKIE_SECURE'] = False  # Mude para True em produção com HTTPS
-db_path = os.path.join(basedir, 'teachers.db')
-# Use DATABASE_URL when provided (e.g., Postgres on Render); fallback to local SQLite
-app.config['SQLALCHEMY_DATABASE_URI'] = os.environ.get('DATABASE_URL') or 'sqlite:///' + db_path
-app.config['SESSION_COOKIE_SAMESITE'] = 'Lax'
-app.config['PERMANENT_SESSION_LIFETIME'] = timedelta(hours=24)
-app.config['SESSION_COOKIE_HTTPONLY'] = True
-# Configure SESSION_COOKIE_SECURE from environment or enable automatically in production
-if os.environ.get('SESSION_COOKIE_SECURE') is not None:
-    app.config['SESSION_COOKIE_SECURE'] = str(os.environ.get('SESSION_COOKIE_SECURE')).lower() in ('1', 'true', 'yes')
-else:
-    app.config['SESSION_COOKIE_SECURE'] = (os.environ.get('FLASK_ENV') == 'production')
 app.config['SESSION_COOKIE_SAMESITE'] = 'Lax'
 app.config['PERMANENT_SESSION_LIFETIME'] = timedelta(hours=24)
 
 # --- BANCO DE DADOS ---
-# `SQLALCHEMY_DATABASE_URI` is set earlier (from DATABASE_URL or fallback to sqlite path).
+db_path = os.path.join(basedir, 'teachers.db')
+app.config['SQLALCHEMY_DATABASE_URI'] = 'sqlite:///' + db_path
 app.config['SQLALCHEMY_TRACK_MODIFICATIONS'] = False
 db = SQLAlchemy(app)
 
