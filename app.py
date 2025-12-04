@@ -1,5 +1,3 @@
-
-
 from flask import Flask, render_template, request, redirect, url_for, session, flash
 from flask_sqlalchemy import SQLAlchemy
 from flask_wtf.csrf import CSRFProtect
@@ -24,7 +22,6 @@ if not hasattr(_pkgutil, 'get_loader'):
         try:
             spec = _importlib_util.find_spec(name)
         except ValueError:
-         
             return None
         return None if spec is None else getattr(spec, 'loader', None)
 
@@ -39,9 +36,9 @@ logging.basicConfig(level=logging.INFO)
 logger = logging.getLogger(__name__)
 
 
-app.secret_key = os.environ.get('SECRET_KEY') or secrets.token_hex(32)  
+app.secret_key = os.environ.get('SECRET_KEY') or secrets.token_hex(32)
 app.config['SESSION_COOKIE_HTTPONLY'] = True
-app.config['SESSION_COOKIE_SECURE'] = False  
+app.config['SESSION_COOKIE_SECURE'] = False
 app.config['SESSION_COOKIE_SAMESITE'] = 'Lax'
 app.config['PERMANENT_SESSION_LIFETIME'] = timedelta(hours=24)
 
@@ -49,7 +46,6 @@ app.config['PERMANENT_SESSION_LIFETIME'] = timedelta(hours=24)
 db_path = os.path.join(basedir, 'teachers.db')
 database_url = os.environ.get('DATABASE_URL')
 if database_url:
-    # Normalizar URL do Postgres e forçar o driver psycopg (psycopg3), compatível com Python 3.13
     if database_url.startswith('postgres://'):
         database_url = database_url.replace('postgres://', 'postgresql://', 1)
     if database_url.startswith('postgresql://'):
@@ -69,14 +65,14 @@ limiter = Limiter(
     app=app,
     key_func=get_remote_address,
     storage_uri=limiter_storage,
-    default_limits=["1000 per day", "200 per hour"]  # Limites mais permissivos para rotas públicas
+    default_limits=["1000 per day", "200 per hour"]
 )
 
 
 ALLOWED_EXTENSIONS = {'pdf'}
 UPLOAD_FOLDER = os.path.join(basedir, 'static', 'curriculos')
 app.config['UPLOAD_FOLDER'] = UPLOAD_FOLDER
-app.config['MAX_CONTENT_LENGTH'] = 2 * 1024 * 1024  
+app.config['MAX_CONTENT_LENGTH'] = 2 * 1024 * 1024
 MAX_FIELD_LENGTHS = {
     'nome': 60,
     'materias': 60,
@@ -86,15 +82,12 @@ MAX_FIELD_LENGTHS = {
     'contato': 120
 }
 
-# Criar pasta de upload se não existir
 os.makedirs(UPLOAD_FOLDER, exist_ok=True)
 
 def allowed_file(filename):
-    """Valida se arquivo é PDF permitido"""
     return '.' in filename and filename.rsplit('.', 1)[1].lower() in ALLOWED_EXTENSIONS
 
 def validate_file_mimetype(file_path):
-    """Valida MIME type do arquivo usando header PDF (leve e portátil)."""
     try:
         with open(file_path, 'rb') as f:
             header = f.read(4)
@@ -103,11 +96,9 @@ def validate_file_mimetype(file_path):
         return False
 
 def sanitize_input(text, field_type='text'):
-    """Sanitiza entrada contra XSS"""
     if not text:
         return text
     
-    # Limpar tags HTML
     allowed_tags = []
     if field_type == 'textarea':
         allowed_tags = ['b', 'i', 'u', 'p', 'br']
@@ -116,7 +107,6 @@ def sanitize_input(text, field_type='text'):
     return cleaned.strip()
 
 def validate_field_length(field_name, field_value):
-    """Valida tamanho máximo dos campos"""
     if field_name in MAX_FIELD_LENGTHS:
         max_len = MAX_FIELD_LENGTHS[field_name]
         if len(field_value) > max_len:
@@ -124,7 +114,6 @@ def validate_field_length(field_name, field_value):
     return None
 
 def get_client_ip():
-    """Obtém IP do cliente"""
     if request.headers.get('X-Forwarded-For'):
         return request.headers.get('X-Forwarded-For').split(',')[0].strip()
     return request.remote_addr or '0.0.0.0'
@@ -141,6 +130,7 @@ class Teacher(db.Model):
     descricao = db.Column(db.String(500))
     contato = db.Column(db.String(120))
     curriculo = db.Column(db.String(255))
+    aprovado = db.Column(db.Boolean, default=False, nullable=False)
 
 class Avaliacao(db.Model):
     id = db.Column(db.Integer, primary_key=True)
@@ -152,7 +142,7 @@ class Avaliacao(db.Model):
 
 class Log(db.Model):
     id = db.Column(db.Integer, primary_key=True)
-    tipo = db.Column(db.String(50), nullable=False) 
+    tipo = db.Column(db.String(50), nullable=False)
     mensagem = db.Column(db.Text, nullable=False)
     ip = db.Column(db.String(45))
     data = db.Column(db.DateTime, default=datetime.utcnow)
@@ -168,16 +158,13 @@ class Admin(db.Model):
     data_criacao = db.Column(db.DateTime, default=datetime.utcnow)
 
 def registrar_log(tipo, mensagem, usuario='sistema', ip=None):
-    """Registra evento de segurança no banco"""
     if ip is None:
         ip = get_client_ip()
     log = Log(tipo=tipo, mensagem=mensagem, usuario=usuario, ip=ip)
     db.session.add(log)
     db.session.commit()
 
-
 def build_contact_url(contato):
-    """Constrói URL de contato segura"""
     if not contato:
         return '#'
     c = contato.strip()
@@ -224,7 +211,6 @@ def privacidade():
 @app.route('/register', methods=['GET', 'POST'])
 def register():
     if request.method == 'POST':
-        
         honeypot = request.form.get('website', '').strip()
         if honeypot:
             registrar_log('spam_attempt', f'Honeypot acionado no registro: {honeypot}', ip=get_client_ip())
@@ -240,10 +226,8 @@ def register():
         descricao = sanitize_input(request.form.get('descricao', '').strip(), 'textarea')
         contato = sanitize_input(request.form.get('contato', '').strip())
 
-        # Validações
         erro = None
         
-        # Validar tamanhos
         for field_name, field_value in [('nome', nome), ('materias', materias), ('cidade', cidade), ('descricao', descricao)]:
             if field_value:
                 erro = validate_field_length(field_name, field_value)
@@ -272,7 +256,6 @@ def register():
                                  modalidade=modalidade, preco=preco, disponibilidade=disponibilidade, 
                                  descricao=descricao, contato=contato)
 
-        
         curriculo_path = None
         if 'curriculo' in request.files:
             file = request.files['curriculo']
@@ -283,11 +266,9 @@ def register():
                                          modalidade=modalidade, preco=preco, disponibilidade=disponibilidade, 
                                          descricao=descricao, contato=contato)
                 
-                
                 filename = secure_filename(f"{hashlib.md5(f'{nome}{datetime.utcnow()}'.encode()).hexdigest()}_{file.filename}")
                 temp_path = os.path.join(app.config['UPLOAD_FOLDER'], filename)
                 file.save(temp_path)
-                
                 
                 if not validate_file_mimetype(temp_path):
                     os.remove(temp_path)
@@ -301,12 +282,12 @@ def register():
 
         teacher = Teacher(nome=nome, materias=materias, cidade=cidade, modalidade=modalidade, 
                          preco=preco, disponibilidade=disponibilidade, descricao=descricao, 
-                         contato=contato, curriculo=curriculo_path)
+                         contato=contato, curriculo=curriculo_path, aprovado=False)
         db.session.add(teacher)
         db.session.commit()
         logger.info(f'✅ Professor salvo no banco: {nome} (ID: {teacher.id})')
         registrar_log('professor_criado', f'Novo professor: {nome}', 'público', get_client_ip())
-        flash('Cadastro realizado com sucesso!', 'success')
+        flash('Cadastro realizado com sucesso! Aguarde aprovação do administrador.', 'success')
         return redirect(url_for('teachers'))
     
     return render_template('register.html')
@@ -319,7 +300,7 @@ def teachers():
     modalidade = request.args.get('modalidade', '').strip()
     disp = sanitize_input(request.args.get('disponibilidade', '').strip())
 
-    query = Teacher.query
+    query = Teacher.query.filter_by(aprovado=True)
     if materia:
         query = query.filter(Teacher.materias.ilike(f'%{materia}%'))
     if cidade:
@@ -336,7 +317,7 @@ def teachers():
 
 @app.route('/professor/<int:prof_id>', methods=['GET', 'POST'])
 def professor_profile(prof_id):
-    prof = Teacher.query.get_or_404(prof_id)
+    prof = Teacher.query.filter_by(id=prof_id, aprovado=True).first_or_404()
     contact_url = build_contact_url(prof.contato)
     
     if request.method == 'POST':
@@ -389,7 +370,6 @@ def admin_login():
         
         if admin and check_password_hash(admin.password_hash, password):
             session.permanent = True
-            
             session.clear()
             session['admin_id'] = admin.id
             session['admin_email'] = admin.email
@@ -545,7 +525,6 @@ def admin_remove_teacher(teacher_id):
     t = Teacher.query.get_or_404(teacher_id)
     nome_prof = t.nome
     
-    
     if t.curriculo:
         pdf_path = os.path.join(basedir, 'static', t.curriculo)
         if os.path.exists(pdf_path):
@@ -557,15 +536,39 @@ def admin_remove_teacher(teacher_id):
     flash('Professor removido com sucesso.', 'success')
     return redirect(url_for('admin_dashboard'))
 
+@app.route('/admin/aprovar/<int:teacher_id>', methods=['POST'])
+@admin_login_required
+def admin_aprovar_teacher(teacher_id):
+    t = Teacher.query.get_or_404(teacher_id)
+    t.aprovado = True
+    db.session.commit()
+    registrar_log('professor_aprovado', f'Professor aprovado: {t.nome}', f'admin_{session.get("admin_id")}', get_client_ip())
+    flash('Professor aprovado com sucesso!', 'success')
+    return redirect(url_for('admin_dashboard'))
+
+@app.route('/admin/rejeitar/<int:teacher_id>', methods=['POST'])
+@admin_login_required
+def admin_rejeitar_teacher(teacher_id):
+    t = Teacher.query.get_or_404(teacher_id)
+    nome_prof = t.nome
+    
+    if t.curriculo:
+        pdf_path = os.path.join(basedir, 'static', t.curriculo)
+        if os.path.exists(pdf_path):
+            os.remove(pdf_path)
+    
+    db.session.delete(t)
+    db.session.commit()
+    registrar_log('professor_rejeitado', f'Professor rejeitado: {nome_prof}', f'admin_{session.get("admin_id")}', get_client_ip())
+    flash('Professor rejeitado e removido.', 'success')
+    return redirect(url_for('admin_dashboard'))
+
 def create_admin_seed():
-    """Cria admin padrão se não existir"""
     if not Admin.query.filter_by(email='admin@admin.com').first():
         admin = Admin(nome='Administrador', email='admin@admin.com', password_hash=generate_password_hash('admin123'))
         db.session.add(admin)
         db.session.commit()
 
-
-# Garante que o banco e as tabelas existam tanto localmente quanto na Render (gunicorn)
 with app.app_context():
     db.create_all()
     create_admin_seed()
