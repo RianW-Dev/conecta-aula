@@ -22,7 +22,16 @@
         <option value="ambas" {% if modalidade=='ambas' %}selected{% endif %}>Ambas</option>
       </select>
     </label>
-    <label>Preço por hora<input type="text" name="preco" value="{{ preco|default('') }}"></label>
+    <label>Preço por hora (R$)
+      <input 
+        type="number" 
+        name="preco" 
+        min="0" 
+        step="0.01" 
+        inputmode="decimal"
+        placeholder="Ex: 80.00" 
+        value="{{ preco|default('') }}">
+    </label>
     <label>Disponibilidade (texto)<input type="text" name="disponibilidade" required value="{{ disponibilidade|default('') }}"></label>
     <label>Descrição<textarea name="descricao">{{ descricao|default('') }}</textarea></label>
     <label>Contato (telefone para WhatsApp ou @username do Telegram)<input type="text" name="contato" required value="{{ contato|default('') }}"></label>
