@@ -34,6 +34,7 @@
         <td style="padding:8px 6px;">{{ t.modalidade }}</td>
         <td style="padding:8px 6px;">
           <form method="post" action="/admin/remove/{{ t.id }}" style="display:inline;">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
             <button type="submit" class="btn btn-outline small" onclick="return confirm('Remover este professor?')">Remover</button>
           </form>
         </td>
