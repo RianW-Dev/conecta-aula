@@ -49,9 +49,11 @@ app.config['PERMANENT_SESSION_LIFETIME'] = timedelta(hours=24)
 db_path = os.path.join(basedir, 'teachers.db')
 database_url = os.environ.get('DATABASE_URL')
 if database_url:
-    # Render/Heroku às vezes usam prefixo postgres://; SQLAlchemy espera postgresql://
+    # Normalizar URL do Postgres e forçar o driver psycopg (psycopg3), compatível com Python 3.13
     if database_url.startswith('postgres://'):
         database_url = database_url.replace('postgres://', 'postgresql://', 1)
+    if database_url.startswith('postgresql://'):
+        database_url = database_url.replace('postgresql://', 'postgresql+psycopg://', 1)
     app.config['SQLALCHEMY_DATABASE_URI'] = database_url
 else:
     app.config['SQLALCHEMY_DATABASE_URI'] = 'sqlite:///' + db_path
