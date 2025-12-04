@@ -69,7 +69,7 @@ limiter = Limiter(
     app=app,
     key_func=get_remote_address,
     storage_uri=limiter_storage,
-    default_limits=["200 per day", "50 per hour"]
+    default_limits=["1000 per day", "200 per hour"]  # Limites mais permissivos para rotas públicas
 )
 
 
@@ -304,6 +304,7 @@ def register():
                          contato=contato, curriculo=curriculo_path)
         db.session.add(teacher)
         db.session.commit()
+        logger.info(f'✅ Professor salvo no banco: {nome} (ID: {teacher.id})')
         registrar_log('professor_criado', f'Novo professor: {nome}', 'público', get_client_ip())
         flash('Cadastro realizado com sucesso!', 'success')
         return redirect(url_for('teachers'))
