@@ -15,6 +15,7 @@ import bleach
 import logging
 import pkgutil as _pkgutil
 import importlib.util as _importlib_util
+from sqlalchemy import text
 
 
 if not hasattr(_pkgutil, 'get_loader'):
@@ -569,9 +570,27 @@ def create_admin_seed():
         db.session.add(admin)
         db.session.commit()
 
+def migrate_add_aprovado_column():
+    try:
+        with db.engine.connect() as conn:
+            result = conn.execute(text("""
+                SELECT column_name 
+                FROM information_schema.columns 
+                WHERE table_name='teacher' AND column_name='aprovado'
+            """))
+            if result.fetchone() is None:
+                conn.execute(text('ALTER TABLE teacher ADD COLUMN aprovado BOOLEAN DEFAULT FALSE NOT NULL'))
+                conn.commit()
+                logger.info('Coluna aprovado adicionada à tabela teacher')
+            else:
+                logger.info('Coluna aprovado já existe na tabela teacher')
+    except Exception as e:
+        logger.error(f'Erro ao adicionar coluna aprovado: {e}')
+
 with app.app_context():
     db.create_all()
     create_admin_seed()
+    migrate_add_aprovado_column()
 
 
 if __name__ == '__main__':
