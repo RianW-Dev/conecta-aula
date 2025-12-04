@@ -47,16 +47,20 @@ app.config['PERMANENT_SESSION_LIFETIME'] = timedelta(hours=24)
 
 
 db_path = os.path.join(basedir, 'teachers.db')
-app.config['SQLALCHEMY_DATABASE_URI'] = 'sqlite:///' + db_path
+database_url = os.environ.get('DATABASE_URL')
+if database_url:
+    # Render/Heroku às vezes usam prefixo postgres://; SQLAlchemy espera postgresql://
+    if database_url.startswith('postgres://'):
+        database_url = database_url.replace('postgres://', 'postgresql://', 1)
+    app.config['SQLALCHEMY_DATABASE_URI'] = database_url
+else:
+    app.config['SQLALCHEMY_DATABASE_URI'] = 'sqlite:///' + db_path
 app.config['SQLALCHEMY_TRACK_MODIFICATIONS'] = False
 db = SQLAlchemy(app)
 
-
 csrf = CSRFProtect(app)
 
-
 app.config['RATELIMIT_STORAGE_URL'] = os.environ.get('RATELIMIT_STORAGE_URL')
-
 
 limiter_storage = app.config.get('RATELIMIT_STORAGE_URL') or 'memory://'
 limiter = Limiter(
@@ -557,8 +561,12 @@ def create_admin_seed():
         db.session.add(admin)
         db.session.commit()
 
+
+# Garante que o banco e as tabelas existam tanto localmente quanto na Render (gunicorn)
+with app.app_context():
+    db.create_all()
+    create_admin_seed()
+
+
 if __name__ == '__main__':
-    with app.app_context():
-        db.create_all()
-        create_admin_seed()
     app.run(host='0.0.0.0', port=5000, debug=True)
