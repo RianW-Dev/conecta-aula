@@ -536,6 +536,9 @@ def admin_remove_teacher(teacher_id):
     t = Teacher.query.get_or_404(teacher_id)
     nome_prof = t.nome
     
+    # Remover todas as avaliações relacionadas ao professor
+    Avaliacao.query.filter_by(professor_id=teacher_id).delete()
+    
     if t.curriculo:
         pdf_path = os.path.join(basedir, 'static', t.curriculo)
         if os.path.exists(pdf_path):
@@ -562,6 +565,9 @@ def admin_aprovar_teacher(teacher_id):
 def admin_rejeitar_teacher(teacher_id):
     t = Teacher.query.get_or_404(teacher_id)
     nome_prof = t.nome
+    
+    # Remover todas as avaliações relacionadas ao professor
+    Avaliacao.query.filter_by(professor_id=teacher_id).delete()
     
     if t.curriculo:
         pdf_path = os.path.join(basedir, 'static', t.curriculo)
