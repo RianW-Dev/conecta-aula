@@ -1,0 +1,19 @@
+services:
+  - type: web
+    name: conecta-aula
+    env: python
+    plan: free
+    buildCommand: pip install -r requirements.txt
+    startCommand: gunicorn --config gunicorn.conf.py app:app
+    envVars:
+      - key: PYTHON_VERSION
+        value: 3.11.0
+      - key: SECRET_KEY
+        generateValue: true
+      - key: RENDER
+        value: true
+      - key: GUNICORN_WORKERS
+        value: 1
+    healthCheckPath: /
+    autoDeploy: true
+    branch: main

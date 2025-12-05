@@ -1,131 +1,149 @@
-from flask import Flask, render_template, request, redirect, url_for, session, flash
-from flask_sqlalchemy import SQLAlchemy
-from flask_wtf.csrf import CSRFProtect
+import hashlib
+import importlib.util as _importlib_util
+import logging
+import os
+import pkgutil as _pkgutil
+import re
+import secrets
+from datetime import datetime, timedelta
+from functools import wraps
+
+import bleach
+from flask import Flask, flash, redirect, render_template, request, session, url_for
 from flask_limiter import Limiter
 from flask_limiter.util import get_remote_address
-from flask_login import LoginManager, UserMixin, login_user, login_required, logout_user, current_user
-from werkzeug.security import generate_password_hash, check_password_hash
-from werkzeug.utils import secure_filename
-from functools import wraps
-import os
-from datetime import datetime, timedelta
-import secrets
-import re
-import hashlib
-import bleach
-import logging
-import pkgutil as _pkgutil
-import importlib.util as _importlib_util
+from flask_login import (
+    LoginManager,
+    UserMixin,
+    current_user,
+    login_required,
+    login_user,
+    logout_user,
+)
+from flask_sqlalchemy import SQLAlchemy
+from flask_wtf.csrf import CSRFProtect
 from sqlalchemy import text
+from werkzeug.security import check_password_hash, generate_password_hash
+from werkzeug.utils import secure_filename
 
+if not hasattr(_pkgutil, "get_loader"):
 
-if not hasattr(_pkgutil, 'get_loader'):
     def _compat_get_loader(name):
         try:
             spec = _importlib_util.find_spec(name)
         except ValueError:
             return None
-        return None if spec is None else getattr(spec, 'loader', None)
+        return None if spec is None else getattr(spec, "loader", None)
 
     _pkgutil.get_loader = _compat_get_loader
 
 basedir = os.path.abspath(os.path.dirname(__file__))
-app = Flask(__name__, static_folder='static', template_folder='templates')
+app = Flask(__name__, static_folder="static", template_folder="templates")
 app.instance_path = basedir
 
+# Configuração de produção
+is_production = (
+    os.environ.get("RENDER") or os.environ.get("RAILWAY") or os.environ.get("HEROKU")
+)
 
 logging.basicConfig(level=logging.INFO)
 logger = logging.getLogger(__name__)
 
+app.secret_key = os.environ.get("SECRET_KEY") or secrets.token_hex(32)
+app.config["SESSION_COOKIE_HTTPONLY"] = True
+app.config["SESSION_COOKIE_SECURE"] = bool(is_production)
+app.config["SESSION_COOKIE_SAMESITE"] = "Lax"
+app.config["PERMANENT_SESSION_LIFETIME"] = timedelta(hours=24)
 
-app.secret_key = os.environ.get('SECRET_KEY') or secrets.token_hex(32)
-app.config['SESSION_COOKIE_HTTPONLY'] = True
-app.config['SESSION_COOKIE_SECURE'] = False
-app.config['SESSION_COOKIE_SAMESITE'] = 'Lax'
-app.config['PERMANENT_SESSION_LIFETIME'] = timedelta(hours=24)
 
-
-db_path = os.path.join(basedir, 'teachers.db')
-database_url = os.environ.get('DATABASE_URL')
+db_path = os.path.join(basedir, "teachers.db")
+database_url = os.environ.get("DATABASE_URL")
 if database_url:
-    if database_url.startswith('postgres://'):
-        database_url = database_url.replace('postgres://', 'postgresql://', 1)
-    if database_url.startswith('postgresql://'):
-        database_url = database_url.replace('postgresql://', 'postgresql+psycopg://', 1)
-    app.config['SQLALCHEMY_DATABASE_URI'] = database_url
+    if database_url.startswith("postgres://"):
+        database_url = database_url.replace("postgres://", "postgresql://", 1)
+    if database_url.startswith("postgresql://"):
+        database_url = database_url.replace("postgresql://", "postgresql+psycopg://", 1)
+    app.config["SQLALCHEMY_DATABASE_URI"] = database_url
 else:
-    app.config['SQLALCHEMY_DATABASE_URI'] = 'sqlite:///' + db_path
-app.config['SQLALCHEMY_TRACK_MODIFICATIONS'] = False
+    app.config["SQLALCHEMY_DATABASE_URI"] = "sqlite:///" + db_path
+app.config["SQLALCHEMY_TRACK_MODIFICATIONS"] = False
 db = SQLAlchemy(app)
 
 csrf = CSRFProtect(app)
 
-app.config['RATELIMIT_STORAGE_URL'] = os.environ.get('RATELIMIT_STORAGE_URL')
+app.config["RATELIMIT_STORAGE_URL"] = os.environ.get("RATELIMIT_STORAGE_URL")
 
-limiter_storage = app.config.get('RATELIMIT_STORAGE_URL') or 'memory://'
+limiter_storage = app.config.get("RATELIMIT_STORAGE_URL") or "memory://"
 limiter = Limiter(
     app=app,
     key_func=get_remote_address,
     storage_uri=limiter_storage,
-    default_limits=["1000 per day", "200 per hour"]
+    default_limits=["1000 per day", "200 per hour"],
 )
 
 
-ALLOWED_EXTENSIONS = {'pdf'}
-ALLOWED_IMAGE_EXTENSIONS = {'png', 'jpg', 'jpeg', 'gif'}
-UPLOAD_FOLDER = os.path.join(basedir, 'static', 'curriculos')
-USER_PROFILE_PICS_FOLDER = os.path.join(basedir, 'static', 'profile_pics')
-app.config['UPLOAD_FOLDER'] = UPLOAD_FOLDER
-app.config['USER_PROFILE_PICS_FOLDER'] = USER_PROFILE_PICS_FOLDER
-app.config['MAX_CONTENT_LENGTH'] = 2 * 1024 * 1024
+ALLOWED_EXTENSIONS = {"pdf"}
+ALLOWED_IMAGE_EXTENSIONS = {"png", "jpg", "jpeg", "gif"}
+UPLOAD_FOLDER = os.path.join(basedir, "static", "curriculos")
+USER_PROFILE_PICS_FOLDER = os.path.join(basedir, "static", "profile_pics")
+app.config["UPLOAD_FOLDER"] = UPLOAD_FOLDER
+app.config["USER_PROFILE_PICS_FOLDER"] = USER_PROFILE_PICS_FOLDER
+app.config["MAX_CONTENT_LENGTH"] = 2 * 1024 * 1024
 MAX_FIELD_LENGTHS = {
-    'nome': 60,
-    'materias': 60,
-    'cidade': 60,
-    'descricao': 500,
-    'email': 120,
-    'contato': 120
+    "nome": 60,
+    "materias": 60,
+    "cidade": 60,
+    "descricao": 500,
+    "email": 120,
+    "contato": 120,
 }
 
 os.makedirs(UPLOAD_FOLDER, exist_ok=True)
 os.makedirs(USER_PROFILE_PICS_FOLDER, exist_ok=True)
 
+
 def allowed_file(filename, ext_set=ALLOWED_EXTENSIONS):
-    return '.' in filename and filename.rsplit('.', 1)[1].lower() in ext_set
+    return "." in filename and filename.rsplit(".", 1)[1].lower() in ext_set
+
 
 def validate_file_mimetype(file_path):
     try:
-        with open(file_path, 'rb') as f:
+        with open(file_path, "rb") as f:
             header = f.read(4)
-            return header == b'%PDF'
+            return header == b"%PDF"
     except Exception:
         return False
 
-def sanitize_input(text, field_type='text'):
+
+def sanitize_input(text, field_type="text"):
     if not text:
         return text
-    
+
     allowed_tags = []
-    if field_type == 'textarea':
-        allowed_tags = ['b', 'i', 'u', 'p', 'br']
-    
+    if field_type == "textarea":
+        allowed_tags = ["b", "i", "u", "p", "br"]
+
     cleaned = bleach.clean(text, tags=allowed_tags, strip=True)
     return cleaned.strip()
+
 
 def validate_field_length(field_name, field_value):
     if field_name in MAX_FIELD_LENGTHS:
         max_len = MAX_FIELD_LENGTHS[field_name]
         if len(field_value) > max_len:
-            return f'{field_name} não pode ter mais de {max_len} caracteres.'
+            return f"{field_name} não pode ter mais de {max_len} caracteres."
     return None
 
+
 def get_client_ip():
-    if request.headers.get('X-Forwarded-For'):
-        return request.headers.get('X-Forwarded-For').split(',')[0].strip()
-    return request.remote_addr or '0.0.0.0'
+    if request.headers.get("X-Forwarded-For"):
+        return request.headers.get("X-Forwarded-For").split(",")[0].strip()
+    return request.remote_addr or "0.0.0.0"
+
 
 login_manager = LoginManager(app)
-login_manager.login_view = 'login'
+login_manager.login_view = "login"
+
 
 @login_manager.user_loader
 def load_user(user_id):
@@ -147,13 +165,15 @@ class Teacher(db.Model):
     status_formacao = db.Column(db.String(50))
     detalhes_formacao = db.Column(db.String(200))
 
+
 class Avaliacao(db.Model):
     id = db.Column(db.Integer, primary_key=True)
-    professor_id = db.Column(db.Integer, db.ForeignKey('teacher.id'), nullable=False)
+    professor_id = db.Column(db.Integer, db.ForeignKey("teacher.id"), nullable=False)
     nota = db.Column(db.Integer, nullable=False)
     comentario = db.Column(db.String(500))
     data = db.Column(db.DateTime, default=datetime.utcnow)
-    professor = db.relationship('Teacher', backref=db.backref('avaliacoes', lazy=True))
+    professor = db.relationship("Teacher", backref=db.backref("avaliacoes", lazy=True))
+
 
 class Log(db.Model):
     id = db.Column(db.Integer, primary_key=True)
@@ -163,6 +183,7 @@ class Log(db.Model):
     data = db.Column(db.DateTime, default=datetime.utcnow)
     usuario = db.Column(db.String(120))
 
+
 class Admin(db.Model):
     id = db.Column(db.Integer, primary_key=True)
     nome = db.Column(db.String(120), nullable=False)
@@ -171,6 +192,7 @@ class Admin(db.Model):
     reset_token = db.Column(db.String(255), unique=True)
     reset_token_expiry = db.Column(db.DateTime)
     data_criacao = db.Column(db.DateTime, default=datetime.utcnow)
+
 
 class User(UserMixin, db.Model):
     id = db.Column(db.Integer, primary_key=True)
@@ -182,580 +204,822 @@ class User(UserMixin, db.Model):
     cidade = db.Column(db.String(60))
     data_criacao = db.Column(db.DateTime, default=datetime.utcnow)
 
-def registrar_log(tipo, mensagem, usuario='sistema', ip=None):
+
+def registrar_log(tipo, mensagem, usuario="sistema", ip=None):
     if ip is None:
         ip = get_client_ip()
     log = Log(tipo=tipo, mensagem=mensagem, usuario=usuario, ip=ip)
     db.session.add(log)
     db.session.commit()
 
+
 def build_contact_url(contato):
     if not contato:
-        return '#'
+        return "#"
     c = contato.strip()
-    if c.startswith('http://') or c.startswith('https://'):
+    if c.startswith("http://") or c.startswith("https://"):
         return c
-    digits = ''.join(ch for ch in c if ch.isdigit())
+    digits = "".join(ch for ch in c if ch.isdigit())
     if len(digits) >= 8:
-        return f'https://wa.me/{digits}'
-    if c.startswith('@'):
-        return f'https://t.me/{c[1:]}'
-    return f'https://t.me/{c}'
+        return f"https://wa.me/{digits}"
+    if c.startswith("@"):
+        return f"https://t.me/{c[1:]}"
+    return f"https://t.me/{c}"
 
 
 def admin_login_required(f):
     @wraps(f)
     def decorated_function(*args, **kwargs):
-        if not session.get('admin_id'):
-            return redirect(url_for('admin_login'))
+        if not session.get("admin_id"):
+            return redirect(url_for("admin_login"))
         return f(*args, **kwargs)
+
     return decorated_function
 
 
-
-@app.route('/')
+@app.route("/")
 def index():
-    return render_template('index.html')
+    return render_template("index.html")
 
-@app.route('/sobre')
+
+@app.route("/sobre")
 def sobre():
-    return render_template('sobre.html')
+    return render_template("sobre.html")
 
-@app.route('/como-funciona')
+
+@app.route("/como-funciona")
 def como_funciona():
-    return render_template('como_funciona.html')
+    return render_template("como_funciona.html")
 
-@app.route('/termos')
+
+@app.route("/termos")
 def termos():
-    return render_template('termos.html')
+    return render_template("termos.html")
 
-@app.route('/privacidade')
+
+@app.route("/privacidade")
 def privacidade():
-    return render_template('privacidade.html')
+    return render_template("privacidade.html")
 
-@app.route('/signup', methods=['GET', 'POST'])
+
+@app.route("/signup", methods=["GET", "POST"])
 def signup():
     if current_user.is_authenticated:
-        return redirect(url_for('profile'))
-    if request.method == 'POST':
-        nome = sanitize_input(request.form.get('nome', '').strip())
-        email = sanitize_input(request.form.get('email', '').strip())
-        password = request.form.get('password', '')
-        confirm = request.form.get('confirm', '')
+        return redirect(url_for("profile"))
+    if request.method == "POST":
+        nome = sanitize_input(request.form.get("nome", "").strip())
+        email = sanitize_input(request.form.get("email", "").strip())
+        password = request.form.get("password", "")
+        confirm = request.form.get("confirm", "")
         erro = None
         if len(nome) < 3:
-            erro = 'Nome deve ter pelo menos 3 caracteres.'
+            erro = "Nome deve ter pelo menos 3 caracteres."
         elif len(password) < 6:
-            erro = 'Senha deve ter pelo menos 6 caracteres.'
+            erro = "Senha deve ter pelo menos 6 caracteres."
         elif password != confirm:
-            erro = 'Senhas não conferem.'
+            erro = "Senhas não conferem."
         elif User.query.filter_by(email=email).first():
-            erro = 'Email já cadastrado.'
+            erro = "Email já cadastrado."
         else:
             try:
-                user = User(nome=nome, email=email, password_hash=generate_password_hash(password))
+                user = User(
+                    nome=nome,
+                    email=email,
+                    password_hash=generate_password_hash(password),
+                )
                 db.session.add(user)
                 db.session.commit()
-                registrar_log('user_criado', f'Novo usuário: {email}', 'user', get_client_ip())
-                flash('Cadastro realizado com sucesso!', 'success')
+                registrar_log(
+                    "user_criado", f"Novo usuário: {email}", "user", get_client_ip()
+                )
+                flash("Cadastro realizado com sucesso!", "success")
                 login_user(user)
-                return redirect(url_for('profile'))
+                return redirect(url_for("profile"))
             except Exception as e:
                 db.session.rollback()
-                erro = 'Erro ao cadastrar usuário.'
+                erro = "Erro ao cadastrar usuário."
         if erro:
-            flash(erro, 'error')
-    return render_template('signup.html')
+            flash(erro, "error")
+    return render_template("signup.html")
 
-@app.route('/login', methods=['GET', 'POST'])
+
+@app.route("/login", methods=["GET", "POST"])
 def login():
     if current_user.is_authenticated:
-        return redirect(url_for('profile'))
-    if request.method == 'POST':
-        email = sanitize_input(request.form.get('email', '').strip())
-        password = request.form.get('password', '')
+        return redirect(url_for("profile"))
+    if request.method == "POST":
+        email = sanitize_input(request.form.get("email", "").strip())
+        password = request.form.get("password", "")
         user = User.query.filter_by(email=email).first()
         if user and check_password_hash(user.password_hash, password):
             login_user(user)
-            registrar_log('login_user', f'Usuário {user.id} logou', 'user', get_client_ip())
-            next_p = request.args.get('next')
-            return redirect(next_p) if next_p else redirect(url_for('profile'))
+            registrar_log(
+                "login_user", f"Usuário {user.id} logou", "user", get_client_ip()
+            )
+            next_p = request.args.get("next")
+            return redirect(next_p) if next_p else redirect(url_for("profile"))
         else:
-            flash('Email ou senha inválidos.', 'error')
-    return render_template('login.html')
+            flash("Email ou senha inválidos.", "error")
+    return render_template("login.html")
 
-@app.route('/logout')
+
+@app.route("/logout")
 @login_required
 def logout():
-    registrar_log('logout_user', f'Usuário {current_user.id} deslogou', 'user', get_client_ip())
+    registrar_log(
+        "logout_user", f"Usuário {current_user.id} deslogou", "user", get_client_ip()
+    )
     logout_user()
-    return redirect(url_for('index'))
+    return redirect(url_for("index"))
 
-@app.route('/profile', methods=['GET', 'POST'])
+
+@app.route("/profile", methods=["GET", "POST"])
 @login_required
 def profile():
-    if request.method == 'POST':
-        nome = sanitize_input(request.form.get('nome', '').strip())
-        bio = sanitize_input(request.form.get('bio', '').strip(), 'textarea')
-        cidade = sanitize_input(request.form.get('cidade', '').strip())
+    if request.method == "POST":
+        nome = sanitize_input(request.form.get("nome", "").strip())
+        bio = sanitize_input(request.form.get("bio", "").strip(), "textarea")
+        cidade = sanitize_input(request.form.get("cidade", "").strip())
         erro = None
         if len(nome) < 3:
-            erro = 'Nome deve ter pelo menos 3 caracteres.'
+            erro = "Nome deve ter pelo menos 3 caracteres."
         if erro:
-            flash(erro, 'error')
+            flash(erro, "error")
         else:
             current_user.nome = nome
             current_user.bio = bio
             current_user.cidade = cidade
             profile_pic_path = None
-            if 'profile_pic' in request.files:
-                file = request.files['profile_pic']
-                if file and file.filename != '':
+            if "profile_pic" in request.files:
+                file = request.files["profile_pic"]
+                if file and file.filename != "":
                     if not allowed_file(file.filename, ALLOWED_IMAGE_EXTENSIONS):
-                        flash('Foto de perfil deve ser uma imagem válida (PNG, JPG, JPEG, GIF).', 'error')
+                        flash(
+                            "Foto de perfil deve ser uma imagem válida (PNG, JPG, JPEG, GIF).",
+                            "error",
+                        )
                     else:
-                        filename = secure_filename(f"{hashlib.md5(f'{current_user.id}{datetime.utcnow()}'.encode()).hexdigest()}_{file.filename}")
-                        temp_path = os.path.join(app.config['USER_PROFILE_PICS_FOLDER'], filename)
+                        filename = secure_filename(
+                            f"{hashlib.md5(f'{current_user.id}{datetime.utcnow()}'.encode()).hexdigest()}_{file.filename}"
+                        )
+                        temp_path = os.path.join(
+                            app.config["USER_PROFILE_PICS_FOLDER"], filename
+                        )
                         file.save(temp_path)
-                        profile_pic_path = f'profile_pics/{filename}'
+                        profile_pic_path = f"profile_pics/{filename}"
                         # Remove old pic if exists
                         if current_user.profile_pic:
-                            old_path = os.path.join(basedir, 'static', current_user.profile_pic)
+                            old_path = os.path.join(
+                                basedir, "static", current_user.profile_pic
+                            )
                             if os.path.exists(old_path):
                                 os.remove(old_path)
                         current_user.profile_pic = profile_pic_path
             db.session.commit()
-            registrar_log('profile_updated', f'Perfil atualizado: {current_user.id}', 'user', get_client_ip())
-            flash('Perfil atualizado com sucesso!', 'success')
-            return redirect(url_for('profile'))
-    return render_template('profile.html')
+            registrar_log(
+                "profile_updated",
+                f"Perfil atualizado: {current_user.id}",
+                "user",
+                get_client_ip(),
+            )
+            flash("Perfil atualizado com sucesso!", "success")
+            return redirect(url_for("profile"))
+    return render_template("profile.html")
+
 
 @login_required
-@app.route('/register', methods=['GET', 'POST'])
+@app.route("/register", methods=["GET", "POST"])
 def register():
-    if request.method == 'POST':
-        honeypot = request.form.get('website', '').strip()
+    if request.method == "POST":
+        honeypot = request.form.get("website", "").strip()
         if honeypot:
-            registrar_log('spam_attempt', f'Honeypot acionado no registro: {honeypot}', ip=get_client_ip())
-            flash('Solicitação inválida.', 'error')
-            return redirect(url_for('register'))
-        
-        nome = sanitize_input(request.form.get('nome', '').strip())
-        materias = sanitize_input(request.form.get('materias', '').strip())
-        cidade = sanitize_input(request.form.get('cidade', '').strip())
-        modalidade = request.form.get('modalidade', '').strip()
-        preco = sanitize_input(request.form.get('preco', '').strip())
-        disponibilidade = sanitize_input(request.form.get('disponibilidade', '').strip())
-        descricao = sanitize_input(request.form.get('descricao', '').strip(), 'textarea')
-        contato = sanitize_input(request.form.get('contato', '').strip())
-        status_formacao = request.form.get('status_formacao', '').strip()
-        detalhes_formacao = sanitize_input(request.form.get('detalhes_formacao', '').strip())
+            registrar_log(
+                "spam_attempt",
+                f"Honeypot acionado no registro: {honeypot}",
+                ip=get_client_ip(),
+            )
+            flash("Solicitação inválida.", "error")
+            return redirect(url_for("register"))
+
+        nome = sanitize_input(request.form.get("nome", "").strip())
+        materias = sanitize_input(request.form.get("materias", "").strip())
+        cidade = sanitize_input(request.form.get("cidade", "").strip())
+        modalidade = request.form.get("modalidade", "").strip()
+        preco = sanitize_input(request.form.get("preco", "").strip())
+        disponibilidade = sanitize_input(
+            request.form.get("disponibilidade", "").strip()
+        )
+        descricao = sanitize_input(
+            request.form.get("descricao", "").strip(), "textarea"
+        )
+        contato = sanitize_input(request.form.get("contato", "").strip())
+        status_formacao = request.form.get("status_formacao", "").strip()
+        detalhes_formacao = sanitize_input(
+            request.form.get("detalhes_formacao", "").strip()
+        )
 
         erro = None
-        
-        for field_name, field_value in [('nome', nome), ('materias', materias), ('cidade', cidade), ('descricao', descricao)]:
+
+        for field_name, field_value in [
+            ("nome", nome),
+            ("materias", materias),
+            ("cidade", cidade),
+            ("descricao", descricao),
+        ]:
             if field_value:
                 erro = validate_field_length(field_name, field_value)
                 if erro:
                     break
-        
+
         if not erro and len(nome) < 3:
-            erro = 'Nome deve ter pelo menos 3 caracteres.'
-        elif not erro and not materias or not re.match(r'^[A-Za-zÀ-ÿ,\s]+$', materias):
-            erro = 'Matérias é obrigatório e deve conter apenas letras e vírgulas.'
+            erro = "Nome deve ter pelo menos 3 caracteres."
+        elif not erro and not materias or not re.match(r"^[A-Za-zÀ-ÿ,\s]+$", materias):
+            erro = "Matérias é obrigatório e deve conter apenas letras e vírgulas."
         elif not erro and not cidade:
-            erro = 'Cidade é obrigatória.'
+            erro = "Cidade é obrigatória."
         elif not erro and not disponibilidade:
-            erro = 'Disponibilidade é obrigatória.'
+            erro = "Disponibilidade é obrigatória."
         elif not erro and not contato:
-            erro = 'Contato é obrigatório.'
+            erro = "Contato é obrigatório."
         elif not erro and not status_formacao:
-            erro = 'Status de formação é obrigatório.'
+            erro = "Status de formação é obrigatório."
         else:
             if not erro:
-                contato_numeros = re.sub(r'\D', '', contato)
+                contato_numeros = re.sub(r"\D", "", contato)
                 if len(contato_numeros) < 8:
-                    erro = 'Contato deve ser um número de WhatsApp ou Telegram válido.'
+                    erro = "Contato deve ser um número de WhatsApp ou Telegram válido."
 
         if erro:
-            flash(erro, 'error')
-            return render_template('register.html', nome=nome, materias=materias, cidade=cidade, 
-                                 modalidade=modalidade, preco=preco, disponibilidade=disponibilidade, 
-                                 descricao=descricao, contato=contato, status_formacao=status_formacao, 
-                                 detalhes_formacao=detalhes_formacao)
+            flash(erro, "error")
+            return render_template(
+                "register.html",
+                nome=nome,
+                materias=materias,
+                cidade=cidade,
+                modalidade=modalidade,
+                preco=preco,
+                disponibilidade=disponibilidade,
+                descricao=descricao,
+                contato=contato,
+                status_formacao=status_formacao,
+                detalhes_formacao=detalhes_formacao,
+            )
 
         curriculo_path = None
-        if 'curriculo' in request.files:
-            file = request.files['curriculo']
-            if file and file.filename != '':
+        if "curriculo" in request.files:
+            file = request.files["curriculo"]
+            if file and file.filename != "":
                 if not allowed_file(file.filename):
-                    flash('Currículo deve ser um arquivo PDF válido.', 'error')
-                    return render_template('register.html', nome=nome, materias=materias, cidade=cidade, 
-                                         modalidade=modalidade, preco=preco, disponibilidade=disponibilidade, 
-                                         descricao=descricao, contato=contato, status_formacao=status_formacao, 
-                                         detalhes_formacao=detalhes_formacao)
-                
-                filename = secure_filename(f"{hashlib.md5(f'{nome}{datetime.utcnow()}'.encode()).hexdigest()}_{file.filename}")
-                temp_path = os.path.join(app.config['UPLOAD_FOLDER'], filename)
+                    flash("Currículo deve ser um arquivo PDF válido.", "error")
+                    return render_template(
+                        "register.html",
+                        nome=nome,
+                        materias=materias,
+                        cidade=cidade,
+                        modalidade=modalidade,
+                        preco=preco,
+                        disponibilidade=disponibilidade,
+                        descricao=descricao,
+                        contato=contato,
+                        status_formacao=status_formacao,
+                        detalhes_formacao=detalhes_formacao,
+                    )
+
+                filename = secure_filename(
+                    f"{hashlib.md5(f'{nome}{datetime.utcnow()}'.encode()).hexdigest()}_{file.filename}"
+                )
+                temp_path = os.path.join(app.config["UPLOAD_FOLDER"], filename)
                 file.save(temp_path)
-                
+
                 if not validate_file_mimetype(temp_path):
                     os.remove(temp_path)
-                    flash('Arquivo não é um PDF válido.', 'error')
-                    registrar_log('invalid_pdf', f'Tentativa de upload de arquivo inválido: {file.filename}', ip=get_client_ip())
-                    return render_template('register.html', nome=nome, materias=materias, cidade=cidade, 
-                                         modalidade=modalidade, preco=preco, disponibilidade=disponibilidade, 
-                                         descricao=descricao, contato=contato, status_formacao=status_formacao, 
-                                         detalhes_formacao=detalhes_formacao)
-                
-                curriculo_path = f'curriculos/{filename}'
+                    flash("Arquivo não é um PDF válido.", "error")
+                    registrar_log(
+                        "invalid_pdf",
+                        f"Tentativa de upload de arquivo inválido: {file.filename}",
+                        ip=get_client_ip(),
+                    )
+                    return render_template(
+                        "register.html",
+                        nome=nome,
+                        materias=materias,
+                        cidade=cidade,
+                        modalidade=modalidade,
+                        preco=preco,
+                        disponibilidade=disponibilidade,
+                        descricao=descricao,
+                        contato=contato,
+                        status_formacao=status_formacao,
+                        detalhes_formacao=detalhes_formacao,
+                    )
 
-        teacher = Teacher(nome=nome, materias=materias, cidade=cidade, modalidade=modalidade, 
-                         preco=preco, disponibilidade=disponibilidade, descricao=descricao, 
-                         contato=contato, curriculo=curriculo_path, aprovado=False,
-                         status_formacao=status_formacao, detalhes_formacao=detalhes_formacao)
+                curriculo_path = f"curriculos/{filename}"
+
+        teacher = Teacher(
+            nome=nome,
+            materias=materias,
+            cidade=cidade,
+            modalidade=modalidade,
+            preco=preco,
+            disponibilidade=disponibilidade,
+            descricao=descricao,
+            contato=contato,
+            curriculo=curriculo_path,
+            aprovado=False,
+            status_formacao=status_formacao,
+            detalhes_formacao=detalhes_formacao,
+        )
         db.session.add(teacher)
         db.session.commit()
-        logger.info(f'✅ Professor salvo no banco: {nome} (ID: {teacher.id})')
-        registrar_log('professor_criado', f'Novo professor: {nome}', 'público', get_client_ip())
-        flash('Cadastro realizado com sucesso! Aguarde aprovação do administrador.', 'success')
-        return redirect(url_for('teachers'))
-    
-    return render_template('register.html')
+        logger.info(f"✅ Professor salvo no banco: {nome} (ID: {teacher.id})")
+        registrar_log(
+            "professor_criado", f"Novo professor: {nome}", "público", get_client_ip()
+        )
+        flash(
+            "Cadastro realizado com sucesso! Aguarde aprovação do administrador.",
+            "success",
+        )
+        return redirect(url_for("teachers"))
+
+    return render_template("register.html")
 
 
 @login_required
-@app.route('/teachers', methods=['GET'])
+@app.route("/teachers", methods=["GET"])
 def teachers():
-    materia = sanitize_input(request.args.get('materia', '').strip())
-    cidade = sanitize_input(request.args.get('cidade', '').strip())
-    modalidade = request.args.get('modalidade', '').strip()
-    disp = sanitize_input(request.args.get('disponibilidade', '').strip())
+    materia = sanitize_input(request.args.get("materia", "").strip())
+    cidade = sanitize_input(request.args.get("cidade", "").strip())
+    modalidade = request.args.get("modalidade", "").strip()
+    disp = sanitize_input(request.args.get("disponibilidade", "").strip())
 
     query = Teacher.query.filter_by(aprovado=True)
     if materia:
-        query = query.filter(Teacher.materias.ilike(f'%{materia}%'))
+        query = query.filter(Teacher.materias.ilike(f"%{materia}%"))
     if cidade:
-        query = query.filter(Teacher.cidade.ilike(f'%{cidade}%'))
+        query = query.filter(Teacher.cidade.ilike(f"%{cidade}%"))
     if modalidade:
-        query = query.filter(Teacher.modalidade.ilike(f'%{modalidade}%'))
+        query = query.filter(Teacher.modalidade.ilike(f"%{modalidade}%"))
     if disp:
-        query = query.filter(Teacher.disponibilidade.ilike(f'%{disp}%'))
+        query = query.filter(Teacher.disponibilidade.ilike(f"%{disp}%"))
 
     results = query.order_by(Teacher.id.desc()).all()
-    return render_template('teachers.html', teachers=results, 
-                         filters={'materia':materia,'cidade':cidade,'modalidade':modalidade,'disponibilidade':disp})
+    return render_template(
+        "teachers.html",
+        teachers=results,
+        filters={
+            "materia": materia,
+            "cidade": cidade,
+            "modalidade": modalidade,
+            "disponibilidade": disp,
+        },
+    )
 
 
 @login_required
-@app.route('/professor/<int:prof_id>', methods=['GET', 'POST'])
+@app.route("/professor/<int:prof_id>", methods=["GET", "POST"])
 def professor_profile(prof_id):
     prof = Teacher.query.filter_by(id=prof_id, aprovado=True).first_or_404()
     contact_url = build_contact_url(prof.contato)
-    
-    if request.method == 'POST':
-        nota = request.form.get('nota')
-        comentario = sanitize_input(request.form.get('comentario', '').strip(), 'textarea')
-        
+
+    if request.method == "POST":
+        nota = request.form.get("nota")
+        comentario = sanitize_input(
+            request.form.get("comentario", "").strip(), "textarea"
+        )
+
         erro = None
         try:
             nota_int = int(nota)
             if nota_int < 1 or nota_int > 5:
-                erro = 'Nota deve ser de 1 a 5.'
+                erro = "Nota deve ser de 1 a 5."
         except Exception:
-            erro = 'Nota inválida.'
-        
+            erro = "Nota inválida."
+
         if not erro and comentario and len(comentario) > 500:
-            erro = 'Comentário não pode ter mais de 500 caracteres.'
-        
+            erro = "Comentário não pode ter mais de 500 caracteres."
+
         if erro:
-            flash(erro, 'error')
+            flash(erro, "error")
         else:
-            avaliacao = Avaliacao(professor_id=prof.id, nota=nota_int, comentario=comentario)
+            avaliacao = Avaliacao(
+                professor_id=prof.id, nota=nota_int, comentario=comentario
+            )
             db.session.add(avaliacao)
             db.session.commit()
-            registrar_log('avaliacao_criada', f'Professor {prof.id} avaliado com nota {nota_int}', 'público', get_client_ip())
-            flash('Avaliação registrada com sucesso!', 'success')
-        
-        return redirect(url_for('professor_profile', prof_id=prof.id))
-    
-    avals = Avaliacao.query.filter_by(professor_id=prof.id).order_by(Avaliacao.data.desc()).all()
+            registrar_log(
+                "avaliacao_criada",
+                f"Professor {prof.id} avaliado com nota {nota_int}",
+                "público",
+                get_client_ip(),
+            )
+            flash("Avaliação registrada com sucesso!", "success")
+
+        return redirect(url_for("professor_profile", prof_id=prof.id))
+
+    avals = (
+        Avaliacao.query.filter_by(professor_id=prof.id)
+        .order_by(Avaliacao.data.desc())
+        .all()
+    )
     media = None
     if avals:
         media = round(sum(a.nota for a in avals) / len(avals), 2)
-    
-    return render_template('professor.html', professor=prof, contact_url=contact_url, avaliacoes=avals, media=media)
+
+    return render_template(
+        "professor.html",
+        professor=prof,
+        contact_url=contact_url,
+        avaliacoes=avals,
+        media=media,
+    )
 
 
-
-@app.route('/admin/login', methods=['GET', 'POST'])
+@app.route("/admin/login", methods=["GET", "POST"])
 @limiter.limit("5 per minute; 20 per hour")
 def admin_login():
-    if session.get('admin_id'):
-        return redirect(url_for('admin_dashboard'))
-    
-    if request.method == 'POST':
-        email = sanitize_input(request.form.get('email', '').strip())
-        password = request.form.get('password', '')
+    if session.get("admin_id"):
+        return redirect(url_for("admin_dashboard"))
+
+    if request.method == "POST":
+        email = sanitize_input(request.form.get("email", "").strip())
+        password = request.form.get("password", "")
         ip = get_client_ip()
-        
+
         admin = Admin.query.filter_by(email=email).first()
-        
+
         if admin and check_password_hash(admin.password_hash, password):
             session.permanent = True
             session.clear()
-            session['admin_id'] = admin.id
-            session['admin_email'] = admin.email
-            registrar_log('login_sucesso', f'Admin login bem-sucedido', f'admin_{admin.id}', ip)
-            flash('Login realizado com sucesso!', 'success')
-            return redirect(url_for('admin_dashboard'))
+            session["admin_id"] = admin.id
+            session["admin_email"] = admin.email
+            registrar_log(
+                "login_sucesso", f"Admin login bem-sucedido", f"admin_{admin.id}", ip
+            )
+            flash("Login realizado com sucesso!", "success")
+            return redirect(url_for("admin_dashboard"))
         else:
-            registrar_log('login_falha', f'Tentativa de login com email: {email}', 'não autenticado', ip)
-            flash('Email ou senha inválidos.', 'error')
-    
-    return render_template('admin_login.html')
+            registrar_log(
+                "login_falha",
+                f"Tentativa de login com email: {email}",
+                "não autenticado",
+                ip,
+            )
+            flash("Email ou senha inválidos.", "error")
 
-@app.route('/admin/forgot-password', methods=['GET', 'POST'])
+    return render_template("admin_login.html")
+
+
+@app.route("/admin/forgot-password", methods=["GET", "POST"])
 def admin_forgot_password():
-    if request.method == 'POST':
-        email = sanitize_input(request.form.get('email', '').strip())
+    if request.method == "POST":
+        email = sanitize_input(request.form.get("email", "").strip())
         admin = Admin.query.filter_by(email=email).first()
-        
+
         if admin:
             token = secrets.token_urlsafe(32)
             admin.reset_token = token
             admin.reset_token_expiry = datetime.utcnow() + timedelta(hours=1)
             db.session.commit()
-            reset_link = url_for('admin_reset_password', token=token, _external=True)
-            logger.info('Password reset requested for %s. Link: %s', email, reset_link)
-            registrar_log('password_reset_request', f'Solicitação de reset para email: {email}', 'não autenticado', get_client_ip())
-        
-        flash('Se o email existe, você receberá um link para redefinir a senha.', 'success')
-        return redirect(url_for('admin_login'))
-    
-    return render_template('admin_forgot_password.html')
+            reset_link = url_for("admin_reset_password", token=token, _external=True)
+            logger.info("Password reset requested for %s. Link: %s", email, reset_link)
+            registrar_log(
+                "password_reset_request",
+                f"Solicitação de reset para email: {email}",
+                "não autenticado",
+                get_client_ip(),
+            )
 
-@app.route('/admin/reset-password/<token>', methods=['GET', 'POST'])
+        flash(
+            "Se o email existe, você receberá um link para redefinir a senha.",
+            "success",
+        )
+        return redirect(url_for("admin_login"))
+
+    return render_template("admin_forgot_password.html")
+
+
+@app.route("/admin/reset-password/<token>", methods=["GET", "POST"])
 def admin_reset_password(token):
     admin = Admin.query.filter_by(reset_token=token).first()
-    
-    if not admin or (admin.reset_token_expiry and admin.reset_token_expiry < datetime.utcnow()):
-        flash('Token inválido ou expirado.', 'error')
-        registrar_log('reset_token_invalido', f'Token inválido ou expirado', 'não autenticado', get_client_ip())
-        return redirect(url_for('admin_login'))
-    
-    if request.method == 'POST':
-        senha = request.form.get('senha', '').strip()
-        confirmacao = request.form.get('confirmacao', '').strip()
-        
+
+    if not admin or (
+        admin.reset_token_expiry and admin.reset_token_expiry < datetime.utcnow()
+    ):
+        flash("Token inválido ou expirado.", "error")
+        registrar_log(
+            "reset_token_invalido",
+            f"Token inválido ou expirado",
+            "não autenticado",
+            get_client_ip(),
+        )
+        return redirect(url_for("admin_login"))
+
+    if request.method == "POST":
+        senha = request.form.get("senha", "").strip()
+        confirmacao = request.form.get("confirmacao", "").strip()
+
         if len(senha) < 6:
-            flash('Senha deve ter no mínimo 6 caracteres.', 'error')
+            flash("Senha deve ter no mínimo 6 caracteres.", "error")
         elif senha != confirmacao:
-            flash('Senhas não conferem.', 'error')
+            flash("Senhas não conferem.", "error")
         else:
             admin.password_hash = generate_password_hash(senha)
             admin.reset_token = None
             admin.reset_token_expiry = None
             db.session.commit()
-            registrar_log('password_reset_sucesso', f'Senha redefinida para: {admin.email}', 'não autenticado', get_client_ip())
-            flash('Senha redefinida com sucesso! Faça login com sua nova senha.', 'success')
-            return redirect(url_for('admin_login'))
-    
-    return render_template('admin_reset_password.html')
+            registrar_log(
+                "password_reset_sucesso",
+                f"Senha redefinida para: {admin.email}",
+                "não autenticado",
+                get_client_ip(),
+            )
+            flash(
+                "Senha redefinida com sucesso! Faça login com sua nova senha.",
+                "success",
+            )
+            return redirect(url_for("admin_login"))
 
-@app.route('/admin/logout', methods=['GET', 'POST'])
+    return render_template("admin_reset_password.html")
+
+
+@app.route("/admin/logout", methods=["GET", "POST"])
 @admin_login_required
 def admin_logout():
-    admin_id = session.get('admin_id')
+    admin_id = session.get("admin_id")
     session.clear()
-    registrar_log('logout', f'Admin logout', f'admin_{admin_id}', get_client_ip())
-    flash('Sessão encerrada.', 'success')
-    return redirect(url_for('admin_login'))
+    registrar_log("logout", f"Admin logout", f"admin_{admin_id}", get_client_ip())
+    flash("Sessão encerrada.", "success")
+    return redirect(url_for("admin_login"))
 
-@app.route('/admin/dashboard', methods=['GET'])
+
+@app.route("/admin/dashboard", methods=["GET"])
 @admin_login_required
 def admin_dashboard():
     teachers = Teacher.query.order_by(Teacher.id.desc()).all()
-    return render_template('admin_dashboard.html', teachers=teachers)
+    return render_template("admin_dashboard.html", teachers=teachers)
 
-@app.route('/admin/logs', methods=['GET'])
+
+@app.route("/admin/logs", methods=["GET"])
 @admin_login_required
 def admin_logs():
     logs = Log.query.order_by(Log.data.desc()).all()
-    return render_template('admin_logs.html', logs=logs)
+    return render_template("admin_logs.html", logs=logs)
 
-@app.route('/admin/administradores', methods=['GET'])
+
+@app.route("/admin/administradores", methods=["GET"])
 @admin_login_required
 def admin_gerenciar():
     admins = Admin.query.order_by(Admin.data_criacao.desc()).all()
-    admin_principal_email = 'admin@admin.com'
-    return render_template('admin_gerenciar.html', admins=admins, admin_principal_email=admin_principal_email)
+    admin_principal_email = "admin@admin.com"
+    return render_template(
+        "admin_gerenciar.html",
+        admins=admins,
+        admin_principal_email=admin_principal_email,
+    )
 
-@app.route('/admin/novo-admin', methods=['GET', 'POST'])
+
+@app.route("/admin/novo-admin", methods=["GET", "POST"])
 @admin_login_required
 def admin_novo():
-    if request.method == 'POST':
-        nome = sanitize_input(request.form.get('nome', '').strip())
-        email = sanitize_input(request.form.get('email', '').strip())
-        senha = request.form.get('senha', '').strip()
-        confirmacao = request.form.get('confirmacao', '').strip()
-        
+    if request.method == "POST":
+        nome = sanitize_input(request.form.get("nome", "").strip())
+        email = sanitize_input(request.form.get("email", "").strip())
+        senha = request.form.get("senha", "").strip()
+        confirmacao = request.form.get("confirmacao", "").strip()
+
         erro = None
-        
+
         if len(nome) < 3:
-            erro = 'Nome deve ter pelo menos 3 caracteres.'
-        elif validate_field_length('nome', nome):
-            erro = validate_field_length('nome', nome)
-        elif not email or '@' not in email:
-            erro = 'Email inválido.'
-        elif validate_field_length('email', email):
-            erro = validate_field_length('email', email)
+            erro = "Nome deve ter pelo menos 3 caracteres."
+        elif validate_field_length("nome", nome):
+            erro = validate_field_length("nome", nome)
+        elif not email or "@" not in email:
+            erro = "Email inválido."
+        elif validate_field_length("email", email):
+            erro = validate_field_length("email", email)
         elif Admin.query.filter_by(email=email).first():
-            erro = 'Email já cadastrado.'
+            erro = "Email já cadastrado."
         elif len(senha) < 6:
-            erro = 'Senha deve ter no mínimo 6 caracteres.'
+            erro = "Senha deve ter no mínimo 6 caracteres."
         elif senha != confirmacao:
-            erro = 'Senhas não conferem.'
-        
+            erro = "Senhas não conferem."
+
         if erro:
-            flash(erro, 'error')
-            return render_template('admin_novo.html', nome=nome, email=email)
-        
-        admin = Admin(nome=nome, email=email, password_hash=generate_password_hash(senha))
+            flash(erro, "error")
+            return render_template("admin_novo.html", nome=nome, email=email)
+
+        admin = Admin(
+            nome=nome, email=email, password_hash=generate_password_hash(senha)
+        )
         db.session.add(admin)
         db.session.commit()
-        registrar_log('admin_criado', f'Novo admin: {email}', f'admin_{session.get("admin_id")}', get_client_ip())
-        flash('Administrador criado com sucesso!', 'success')
-        return redirect(url_for('admin_gerenciar'))
-    
-    return render_template('admin_novo.html')
+        registrar_log(
+            "admin_criado",
+            f"Novo admin: {email}",
+            f"admin_{session.get('admin_id')}",
+            get_client_ip(),
+        )
+        flash("Administrador criado com sucesso!", "success")
+        return redirect(url_for("admin_gerenciar"))
 
-@app.route('/admin/remover-admin/<int:admin_id>', methods=['POST'])
+    return render_template("admin_novo.html")
+
+
+@app.route("/admin/remover-admin/<int:admin_id>", methods=["POST"])
 @admin_login_required
 def admin_remover(admin_id):
     admin = Admin.query.get_or_404(admin_id)
-    
-    if admin.email == 'admin@admin.com':
-        flash('Não é possível remover o administrador principal.', 'error')
-        registrar_log('remocao_admin_bloqueada', 'Tentativa de remover admin principal', f'admin_{session.get("admin_id")}', get_client_ip())
-        return redirect(url_for('admin_gerenciar'))
-    
-    if admin.id == session.get('admin_id'):
-        flash('Não é possível remover sua própria conta.', 'error')
-        registrar_log('autoremocao_bloqueada', f'Admin tentou remover sua própria conta', f'admin_{session.get("admin_id")}', get_client_ip())
-        return redirect(url_for('admin_gerenciar'))
-    
+
+    if admin.email == "admin@admin.com":
+        flash("Não é possível remover o administrador principal.", "error")
+        registrar_log(
+            "remocao_admin_bloqueada",
+            "Tentativa de remover admin principal",
+            f"admin_{session.get('admin_id')}",
+            get_client_ip(),
+        )
+        return redirect(url_for("admin_gerenciar"))
+
+    if admin.id == session.get("admin_id"):
+        flash("Não é possível remover sua própria conta.", "error")
+        registrar_log(
+            "autoremocao_bloqueada",
+            f"Admin tentou remover sua própria conta",
+            f"admin_{session.get('admin_id')}",
+            get_client_ip(),
+        )
+        return redirect(url_for("admin_gerenciar"))
+
     email_removido = admin.email
     db.session.delete(admin)
     db.session.commit()
-    registrar_log('admin_removido', f'Admin removido: {email_removido}', f'admin_{session.get("admin_id")}', get_client_ip())
-    flash('Administrador removido com sucesso.', 'success')
-    return redirect(url_for('admin_gerenciar'))
+    registrar_log(
+        "admin_removido",
+        f"Admin removido: {email_removido}",
+        f"admin_{session.get('admin_id')}",
+        get_client_ip(),
+    )
+    flash("Administrador removido com sucesso.", "success")
+    return redirect(url_for("admin_gerenciar"))
 
-@app.route('/admin/remove/<int:teacher_id>', methods=['POST'])
+
+@app.route("/admin/remove/<int:teacher_id>", methods=["POST"])
 @admin_login_required
 def admin_remove_teacher(teacher_id):
     t = Teacher.query.get_or_404(teacher_id)
     nome_prof = t.nome
-    
+
     # Remover todas as avaliações relacionadas ao professor
     Avaliacao.query.filter_by(professor_id=teacher_id).delete()
-    
+
     if t.curriculo:
-        pdf_path = os.path.join(basedir, 'static', t.curriculo)
+        pdf_path = os.path.join(basedir, "static", t.curriculo)
         if os.path.exists(pdf_path):
             os.remove(pdf_path)
-    
+
     db.session.delete(t)
     db.session.commit()
-    registrar_log('professor_removido', f'Professor removido: {nome_prof}', f'admin_{session.get("admin_id")}', get_client_ip())
-    flash('Professor removido com sucesso.', 'success')
-    return redirect(url_for('admin_dashboard'))
+    registrar_log(
+        "professor_removido",
+        f"Professor removido: {nome_prof}",
+        f"admin_{session.get('admin_id')}",
+        get_client_ip(),
+    )
+    flash("Professor removido com sucesso.", "success")
+    return redirect(url_for("admin_dashboard"))
 
-@app.route('/admin/aprovar/<int:teacher_id>', methods=['POST'])
+
+@app.route("/admin/aprovar/<int:teacher_id>", methods=["POST"])
 @admin_login_required
 def admin_aprovar_teacher(teacher_id):
     t = Teacher.query.get_or_404(teacher_id)
     t.aprovado = True
     db.session.commit()
-    registrar_log('professor_aprovado', f'Professor aprovado: {t.nome}', f'admin_{session.get("admin_id")}', get_client_ip())
-    flash('Professor aprovado com sucesso!', 'success')
-    return redirect(url_for('admin_dashboard'))
+    registrar_log(
+        "professor_aprovado",
+        f"Professor aprovado: {t.nome}",
+        f"admin_{session.get('admin_id')}",
+        get_client_ip(),
+    )
+    flash("Professor aprovado com sucesso!", "success")
+    return redirect(url_for("admin_dashboard"))
 
-@app.route('/admin/rejeitar/<int:teacher_id>', methods=['POST'])
+
+@app.route("/admin/rejeitar/<int:teacher_id>", methods=["POST"])
 @admin_login_required
 def admin_rejeitar_teacher(teacher_id):
     t = Teacher.query.get_or_404(teacher_id)
     nome_prof = t.nome
-    
+
     # Remover todas as avaliações relacionadas ao professor
     Avaliacao.query.filter_by(professor_id=teacher_id).delete()
-    
+
     if t.curriculo:
-        pdf_path = os.path.join(basedir, 'static', t.curriculo)
+        pdf_path = os.path.join(basedir, "static", t.curriculo)
         if os.path.exists(pdf_path):
             os.remove(pdf_path)
-    
+
     db.session.delete(t)
     db.session.commit()
-    registrar_log('professor_rejeitado', f'Professor rejeitado: {nome_prof}', f'admin_{session.get("admin_id")}', get_client_ip())
-    flash('Professor rejeitado e removido.', 'success')
-    return redirect(url_for('admin_dashboard'))
+    registrar_log(
+        "professor_rejeitado",
+        f"Professor rejeitado: {nome_prof}",
+        f"admin_{session.get('admin_id')}",
+        get_client_ip(),
+    )
+    flash("Professor rejeitado e removido.", "success")
+    return redirect(url_for("admin_dashboard"))
+
 
 def create_admin_seed():
-    if not Admin.query.filter_by(email='admin@admin.com').first():
-        admin = Admin(nome='Administrador', email='admin@admin.com', password_hash=generate_password_hash('admin123'))
+    if not Admin.query.filter_by(email="admin@admin.com").first():
+        admin = Admin(
+            nome="Administrador",
+            email="admin@admin.com",
+            password_hash=generate_password_hash("admin123"),
+        )
         db.session.add(admin)
         db.session.commit()
+
 
 def migrate_add_aprovado_column():
     try:
         with db.engine.connect() as conn:
-            result = conn.execute(text("""
-                SELECT column_name 
-                FROM information_schema.columns 
+            result = conn.execute(
+                text("""
+                SELECT column_name
+                FROM information_schema.columns
                 WHERE table_name='teacher' AND column_name='aprovado'
-            """))
+            """)
+            )
             if result.fetchone() is None:
-                conn.execute(text('ALTER TABLE teacher ADD COLUMN aprovado BOOLEAN DEFAULT FALSE NOT NULL'))
+                conn.execute(
+                    text(
+                        "ALTER TABLE teacher ADD COLUMN aprovado BOOLEAN DEFAULT FALSE NOT NULL"
+                    )
+                )
                 conn.commit()
-                logger.info('Coluna aprovado adicionada à tabela teacher')
+                logger.info("Coluna aprovado adicionada à tabela teacher")
             else:
-                logger.info('Coluna aprovado já existe na tabela teacher')
+                logger.info("Coluna aprovado já existe na tabela teacher")
     except Exception as e:
-        logger.error(f'Erro ao adicionar coluna aprovado: {e}')
+        logger.error(f"Erro ao adicionar coluna aprovado: {e}")
+
 
 def migrate_add_formacao_columns():
     try:
         with db.engine.connect() as conn:
-            result_status = conn.execute(text("""
-                SELECT column_name 
-                FROM information_schema.columns 
+            result_status = conn.execute(
+                text("""
+                SELECT column_name
+                FROM information_schema.columns
                 WHERE table_name='teacher' AND column_name='status_formacao'
-            """))
+            """)
+            )
             if result_status.fetchone() is None:
-                conn.execute(text('ALTER TABLE teacher ADD COLUMN status_formacao VARCHAR(50)'))
+                conn.execute(
+                    text("ALTER TABLE teacher ADD COLUMN status_formacao VARCHAR(50)")
+                )
                 conn.commit()
-                logger.info('Coluna status_formacao adicionada à tabela teacher')
-            
-            result_detalhes = conn.execute(text("""
-                SELECT column_name 
-                FROM information_schema.columns 
+                logger.info("Coluna status_formacao adicionada à tabela teacher")
+
+            result_detalhes = conn.execute(
+                text("""
+                SELECT column_name
+                FROM information_schema.columns
                 WHERE table_name='teacher' AND column_name='detalhes_formacao'
-            """))
+            """)
+            )
             if result_detalhes.fetchone() is None:
-                conn.execute(text('ALTER TABLE teacher ADD COLUMN detalhes_formacao VARCHAR(200)'))
+                conn.execute(
+                    text(
+                        "ALTER TABLE teacher ADD COLUMN detalhes_formacao VARCHAR(200)"
+                    )
+                )
                 conn.commit()
-                logger.info('Coluna detalhes_formacao adicionada à tabela teacher')
+                logger.info("Coluna detalhes_formacao adicionada à tabela teacher")
     except Exception as e:
-        logger.error(f'Erro ao adicionar colunas de formação: {e}')
-
-with app.app_context():
-    db.create_all()
-    create_admin_seed()
-    migrate_add_aprovado_column()
-    migrate_add_formacao_columns()
+        logger.error(f"Erro ao adicionar colunas de formação: {e}")
 
 
-if __name__ == '__main__':
-    app.run(host='0.0.0.0', port=5000, debug=True)
+def init_database():
+    """Inicializa o banco de dados apenas se necessário"""
+    with app.app_context():
+        try:
+            db.create_all()
+            create_admin_seed()
+            migrate_add_aprovado_column()
+            migrate_add_formacao_columns()
+            logger.info("Banco de dados inicializado com sucesso")
+        except Exception as e:
+            logger.error(f"Erro ao inicializar banco: {e}")
+
+
+# Inicializar apenas se não estiver em produção com workers múltiplos
+if not is_production or os.environ.get("WERKZEUG_RUN_MAIN") == "true":
+    init_database()
+
+if __name__ == "__main__":
+    port = int(os.environ.get("PORT", 5000))
+    debug_mode = not is_production
+    app.run(host="0.0.0.0", port=port, debug=debug_mode)
