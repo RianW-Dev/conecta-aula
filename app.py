@@ -3,6 +3,7 @@ from flask_sqlalchemy import SQLAlchemy
 from flask_wtf.csrf import CSRFProtect
 from flask_limiter import Limiter
 from flask_limiter.util import get_remote_address
+from flask_login import LoginManager, UserMixin, login_user, login_required, logout_user, current_user
 from werkzeug.security import generate_password_hash, check_password_hash
 from werkzeug.utils import secure_filename
 from functools import wraps
@@ -71,8 +72,11 @@ limiter = Limiter(
 
 
 ALLOWED_EXTENSIONS = {'pdf'}
+ALLOWED_IMAGE_EXTENSIONS = {'png', 'jpg', 'jpeg', 'gif'}
 UPLOAD_FOLDER = os.path.join(basedir, 'static', 'curriculos')
+USER_PROFILE_PICS_FOLDER = os.path.join(basedir, 'static', 'profile_pics')
 app.config['UPLOAD_FOLDER'] = UPLOAD_FOLDER
+app.config['USER_PROFILE_PICS_FOLDER'] = USER_PROFILE_PICS_FOLDER
 app.config['MAX_CONTENT_LENGTH'] = 2 * 1024 * 1024
 MAX_FIELD_LENGTHS = {
     'nome': 60,
@@ -84,9 +88,10 @@ MAX_FIELD_LENGTHS = {
 }
 
 os.makedirs(UPLOAD_FOLDER, exist_ok=True)
+os.makedirs(USER_PROFILE_PICS_FOLDER, exist_ok=True)
 
-def allowed_file(filename):
-    return '.' in filename and filename.rsplit('.', 1)[1].lower() in ALLOWED_EXTENSIONS
+def allowed_file(filename, ext_set=ALLOWED_EXTENSIONS):
+    return '.' in filename and filename.rsplit('.', 1)[1].lower() in ext_set
 
 def validate_file_mimetype(file_path):
     try:
@@ -118,6 +123,13 @@ def get_client_ip():
     if request.headers.get('X-Forwarded-For'):
         return request.headers.get('X-Forwarded-For').split(',')[0].strip()
     return request.remote_addr or '0.0.0.0'
+
+login_manager = LoginManager(app)
+login_manager.login_view = 'login'
+
+@login_manager.user_loader
+def load_user(user_id):
+    return User.query.get(int(user_id))
 
 
 class Teacher(db.Model):
@@ -158,6 +170,16 @@ class Admin(db.Model):
     password_hash = db.Column(db.String(255), nullable=False)
     reset_token = db.Column(db.String(255), unique=True)
     reset_token_expiry = db.Column(db.DateTime)
+    data_criacao = db.Column(db.DateTime, default=datetime.utcnow)
+
+class User(UserMixin, db.Model):
+    id = db.Column(db.Integer, primary_key=True)
+    nome = db.Column(db.String(60), nullable=False)
+    email = db.Column(db.String(120), unique=True, nullable=False)
+    password_hash = db.Column(db.String(255), nullable=False)
+    profile_pic = db.Column(db.String(255))
+    bio = db.Column(db.Text)
+    cidade = db.Column(db.String(60))
     data_criacao = db.Column(db.DateTime, default=datetime.utcnow)
 
 def registrar_log(tipo, mensagem, usuario='sistema', ip=None):
@@ -211,6 +233,104 @@ def termos():
 def privacidade():
     return render_template('privacidade.html')
 
+@app.route('/signup', methods=['GET', 'POST'])
+def signup():
+    if current_user.is_authenticated:
+        return redirect(url_for('profile'))
+    if request.method == 'POST':
+        nome = sanitize_input(request.form.get('nome', '').strip())
+        email = sanitize_input(request.form.get('email', '').strip())
+        password = request.form.get('password', '')
+        confirm = request.form.get('confirm', '')
+        erro = None
+        if len(nome) < 3:
+            erro = 'Nome deve ter pelo menos 3 caracteres.'
+        elif len(password) < 6:
+            erro = 'Senha deve ter pelo menos 6 caracteres.'
+        elif password != confirm:
+            erro = 'Senhas não conferem.'
+        elif User.query.filter_by(email=email).first():
+            erro = 'Email já cadastrado.'
+        else:
+            try:
+                user = User(nome=nome, email=email, password_hash=generate_password_hash(password))
+                db.session.add(user)
+                db.session.commit()
+                registrar_log('user_criado', f'Novo usuário: {email}', 'user', get_client_ip())
+                flash('Cadastro realizado com sucesso!', 'success')
+                login_user(user)
+                return redirect(url_for('profile'))
+            except Exception as e:
+                db.session.rollback()
+                erro = 'Erro ao cadastrar usuário.'
+        if erro:
+            flash(erro, 'error')
+    return render_template('signup.html')
+
+@app.route('/login', methods=['GET', 'POST'])
+def login():
+    if current_user.is_authenticated:
+        return redirect(url_for('profile'))
+    if request.method == 'POST':
+        email = sanitize_input(request.form.get('email', '').strip())
+        password = request.form.get('password', '')
+        user = User.query.filter_by(email=email).first()
+        if user and check_password_hash(user.password_hash, password):
+            login_user(user)
+            registrar_log('login_user', f'Usuário {user.id} logou', 'user', get_client_ip())
+            next_p = request.args.get('next')
+            return redirect(next_p) if next_p else redirect(url_for('profile'))
+        else:
+            flash('Email ou senha inválidos.', 'error')
+    return render_template('login.html')
+
+@app.route('/logout')
+@login_required
+def logout():
+    registrar_log('logout_user', f'Usuário {current_user.id} deslogou', 'user', get_client_ip())
+    logout_user()
+    return redirect(url_for('index'))
+
+@app.route('/profile', methods=['GET', 'POST'])
+@login_required
+def profile():
+    if request.method == 'POST':
+        nome = sanitize_input(request.form.get('nome', '').strip())
+        bio = sanitize_input(request.form.get('bio', '').strip(), 'textarea')
+        cidade = sanitize_input(request.form.get('cidade', '').strip())
+        erro = None
+        if len(nome) < 3:
+            erro = 'Nome deve ter pelo menos 3 caracteres.'
+        if erro:
+            flash(erro, 'error')
+        else:
+            current_user.nome = nome
+            current_user.bio = bio
+            current_user.cidade = cidade
+            profile_pic_path = None
+            if 'profile_pic' in request.files:
+                file = request.files['profile_pic']
+                if file and file.filename != '':
+                    if not allowed_file(file.filename, ALLOWED_IMAGE_EXTENSIONS):
+                        flash('Foto de perfil deve ser uma imagem válida (PNG, JPG, JPEG, GIF).', 'error')
+                    else:
+                        filename = secure_filename(f"{hashlib.md5(f'{current_user.id}{datetime.utcnow()}'.encode()).hexdigest()}_{file.filename}")
+                        temp_path = os.path.join(app.config['USER_PROFILE_PICS_FOLDER'], filename)
+                        file.save(temp_path)
+                        profile_pic_path = f'profile_pics/{filename}'
+                        # Remove old pic if exists
+                        if current_user.profile_pic:
+                            old_path = os.path.join(basedir, 'static', current_user.profile_pic)
+                            if os.path.exists(old_path):
+                                os.remove(old_path)
+                        current_user.profile_pic = profile_pic_path
+            db.session.commit()
+            registrar_log('profile_updated', f'Perfil atualizado: {current_user.id}', 'user', get_client_ip())
+            flash('Perfil atualizado com sucesso!', 'success')
+            return redirect(url_for('profile'))
+    return render_template('profile.html')
+
+@login_required
 @app.route('/register', methods=['GET', 'POST'])
 def register():
     if request.method == 'POST':
@@ -304,6 +424,7 @@ def register():
     return render_template('register.html')
 
 
+@login_required
 @app.route('/teachers', methods=['GET'])
 def teachers():
     materia = sanitize_input(request.args.get('materia', '').strip())
@@ -326,6 +447,7 @@ def teachers():
                          filters={'materia':materia,'cidade':cidade,'modalidade':modalidade,'disponibilidade':disp})
 
 
+@login_required
 @app.route('/professor/<int:prof_id>', methods=['GET', 'POST'])
 def professor_profile(prof_id):
     prof = Teacher.query.filter_by(id=prof_id, aprovado=True).first_or_404()
