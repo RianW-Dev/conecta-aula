@@ -961,14 +961,19 @@ def admin_rejeitar_teacher(teacher_id):
 
 
 def create_admin_seed():
-    if not Admin.query.filter_by(email="admin@admin.com").first():
-        admin = Admin(
-            nome="Administrador",
-            email="admin@admin.com",
-            password_hash=generate_password_hash("admin123", method="pbkdf2:sha256"),
-        )
-        db.session.add(admin)
+    # Sempre recriar o admin principal para garantir hash compatível
+    existing_admin = Admin.query.filter_by(email="admin@admin.com").first()
+    if existing_admin:
+        db.session.delete(existing_admin)
         db.session.commit()
+
+    admin = Admin(
+        nome="Administrador",
+        email="admin@admin.com",
+        password_hash=generate_password_hash("admin123", method="pbkdf2:sha256"),
+    )
+    db.session.add(admin)
+    db.session.commit()
 
 
 def migrate_add_aprovado_column():
