@@ -1,31 +1,59 @@
-{% extends 'base.html' %}
-{% block content %}
+{% extends 'base.html' %} {% block content %}
 <section class="hero">
-  <h2>Meu Perfil</h2>
-  <p>Gerencie suas informações pessoais e foto de perfil.</p>
+    <h2>Meu Perfil</h2>
+    <p>Gerencie suas informações pessoais e foto de perfil.</p>
 </section>
 <section class="form">
-  {% if current_user.profile_pic %}
-    <div style="text-align:center;margin-bottom:20px;">
-      <img src="/{{ current_user.profile_pic }}" alt="Foto de perfil" style="width:120px;height:120px;border-radius:50%;object-fit:cover;border:2px solid var(--accent);">
+    {% if current_user.profile_pic %}
+    <div style="text-align: center; margin-bottom: 20px">
+        <img
+            src="/{{ current_user.profile_pic }}"
+            alt="Foto de perfil"
+            style="
+                width: 120px;
+                height: 120px;
+                border-radius: 50%;
+                object-fit: cover;
+                border: 2px solid var(--accent);
+            "
+        />
     </div>
-  {% endif %}
-  <form method="post" enctype="multipart/form-data">
-    <label for="nome">Nome:</label>
-    <input type="text" id="nome" name="nome" value="{{ current_user.nome }}" required>
+    {% endif %}
+    <form method="post" enctype="multipart/form-data">
+        {{ csrf_token() }}
+        <label for="nome">Nome:</label>
+        <input
+            type="text"
+            id="nome"
+            name="nome"
+            value="{{ current_user.nome }}"
+            required
+        />
 
-    <label for="bio">Biografia:</label>
-    <textarea id="bio" name="bio" rows="4">{{ current_user.bio or '' }}</textarea>
+        <label for="bio">Biografia:</label>
+        <textarea id="bio" name="bio" rows="4">
+{{ current_user.bio or '' }}</textarea
+        >
 
-    <label for="cidade">Cidade:</label>
-    <input type="text" id="cidade" name="cidade" value="{{ current_user.cidade or '' }}">
+        <label for="cidade">Cidade:</label>
+        <input
+            type="text"
+            id="cidade"
+            name="cidade"
+            value="{{ current_user.cidade or '' }}"
+        />
 
-    <label for="profile_pic">Foto de perfil:</label>
-    <input type="file" id="profile_pic" name="profile_pic" accept="image/*">
+        <label for="profile_pic">Foto de perfil:</label>
+        <input
+            type="file"
+            id="profile_pic"
+            name="profile_pic"
+            accept="image/*"
+        />
 
-    <div class="form-actions">
-      <button type="submit" class="btn">Salvar alterações</button>
-    </div>
-  </form>
+        <div class="form-actions">
+            <button type="submit" class="btn">Salvar alterações</button>
+        </div>
+    </form>
 </section>
 {% endblock %}

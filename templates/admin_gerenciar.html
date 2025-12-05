@@ -1,48 +1,86 @@
-{% extends 'base.html' %}
-{% block content %}
-<div class="how" style="max-width:900px;margin:40px auto 24px auto;">
-  <h2>Gerenciar Administradores</h2>
-  <div style="margin-bottom:18px;display:flex;gap:10px;">
-    <a href="/admin/dashboard" class="btn btn-outline small">← Voltar</a>
-    <a href="/admin/novo-admin" class="btn small">Novo Admin</a>
-  </div>
-  {% with messages = get_flashed_messages(with_categories=true) %}
-    {% if messages %}
-      {% for category, msg in messages %}
-        <div class="flash flash-{{category}}">{{ msg }}</div>
-      {% endfor %}
-    {% endif %}
-  {% endwith %}
-  <h3>Administradores cadastrados</h3>
-  <table style="width:100%;border-collapse:collapse;margin-top:12px;">
-    <thead>
-      <tr style="background:#f3f7f9;">
-        <th style="padding:8px 6px;text-align:left;">Nome</th>
-        <th style="padding:8px 6px;text-align:left;">Email</th>
-        <th style="padding:8px 6px;text-align:left;">Data de Criação</th>
-        <th style="padding:8px 6px;text-align:left;">Ações</th>
-      </tr>
-    </thead>
-    <tbody>
-      {% for admin in admins %}
-      <tr style="border-bottom:1px solid #e3e8ee;">
-        <td style="padding:8px 6px;">{{ admin.nome }}{% if admin.email == admin_principal_email %}<span style="background:#d6f5f2;padding:2px 6px;border-radius:4px;font-size:0.85rem;margin-left:6px;">(Principal)</span>{% endif %}</td>
-        <td style="padding:8px 6px;">{{ admin.email }}</td>
-        <td style="padding:8px 6px;">{{ admin.data_criacao.strftime('%d/%m/%Y %H:%M') }}</td>
-        <td style="padding:8px 6px;">
-          {% if admin.email != admin_principal_email %}
-            <form method="post" action="/admin/remover-admin/{{ admin.id }}" style="display:inline;">
-              <button type="submit" class="btn btn-outline small" onclick="return confirm('Remover este administrador?')">Remover</button>
-            </form>
-          {% else %}
-            <span style="color:#888;font-size:0.9rem;">Não pode remover</span>
-          {% endif %}
-        </td>
-      </tr>
-      {% else %}
-      <tr><td colspan="4" style="text-align:center;color:#888;padding:18px;">Nenhum administrador cadastrado.</td></tr>
-      {% endfor %}
-    </tbody>
-  </table>
+{% extends 'base.html' %} {% block content %}
+<div class="how" style="max-width: 900px; margin: 40px auto 24px auto">
+    <h2>Gerenciar Administradores</h2>
+    <div style="margin-bottom: 18px; display: flex; gap: 10px">
+        <a href="/admin/dashboard" class="btn btn-outline small">← Voltar</a>
+        <a href="/admin/novo-admin" class="btn small">Novo Admin</a>
+    </div>
+    {% with messages = get_flashed_messages(with_categories=true) %} {% if
+    messages %} {% for category, msg in messages %}
+    <div class="flash flash-{{category}}">{{ msg }}</div>
+    {% endfor %} {% endif %} {% endwith %}
+    <h3>Administradores cadastrados</h3>
+    <table style="width: 100%; border-collapse: collapse; margin-top: 12px">
+        <thead>
+            <tr style="background: #f3f7f9">
+                <th style="padding: 8px 6px; text-align: left">Nome</th>
+                <th style="padding: 8px 6px; text-align: left">Email</th>
+                <th style="padding: 8px 6px; text-align: left">
+                    Data de Criação
+                </th>
+                <th style="padding: 8px 6px; text-align: left">Ações</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for admin in admins %}
+            <tr style="border-bottom: 1px solid #e3e8ee">
+                <td style="padding: 8px 6px">
+                    {{ admin.nome }}{% if admin.email == admin_principal_email
+                    %}<span
+                        style="
+                            background: #d6f5f2;
+                            padding: 2px 6px;
+                            border-radius: 4px;
+                            font-size: 0.85rem;
+                            margin-left: 6px;
+                        "
+                        >(Principal)</span
+                    >{% endif %}
+                </td>
+                <td style="padding: 8px 6px">{{ admin.email }}</td>
+                <td style="padding: 8px 6px">
+                    {{ admin.data_criacao.strftime('%d/%m/%Y %H:%M') }}
+                </td>
+                <td style="padding: 8px 6px">
+                    {% if admin.email != admin_principal_email %}
+                    <form
+                        method="post"
+                        action="/admin/remover-admin/{{ admin.id }}"
+                        style="display: inline"
+                    >
+                        <input
+                            type="hidden"
+                            name="csrf_token"
+                            value="{{ csrf_token() }}"
+                        />
+                        <button
+                            type="submit"
+                            class="btn btn-outline small"
+                            onclick="
+                                return confirm('Remover este administrador?');
+                            "
+                        >
+                            Remover
+                        </button>
+                    </form>
+                    {% else %}
+                    <span style="color: #888; font-size: 0.9rem"
+                        >Não pode remover</span
+                    >
+                    {% endif %}
+                </td>
+            </tr>
+            {% else %}
+            <tr>
+                <td
+                    colspan="4"
+                    style="text-align: center; color: #888; padding: 18px"
+                >
+                    Nenhum administrador cadastrado.
+                </td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
 </div>
 {% endblock %}
