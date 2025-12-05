@@ -570,7 +570,15 @@ def teachers():
     if disp:
         query = query.filter(Teacher.disponibilidade.ilike(f"%{disp}%"))
 
-    results = query.order_by(Teacher.id.desc()).all()
+    # Ordenar por média de avaliações (melhores primeiro), depois por ID
+    from sqlalchemy import func
+
+    results = (
+        query.outerjoin(Avaliacao)
+        .group_by(Teacher.id)
+        .order_by(func.coalesce(func.avg(Avaliacao.nota), 0).desc(), Teacher.id.desc())
+        .all()
+    )
     return render_template(
         "teachers.html",
         teachers=results,

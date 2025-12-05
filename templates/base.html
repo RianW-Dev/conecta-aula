@@ -45,6 +45,7 @@
                         "
                         >Buscar professores</a
                     >
+                    {% if current_user.is_authenticated %}
                     <a
                         href="/teachers"
                         style="
@@ -52,9 +53,8 @@
                             text-decoration: none;
                             font-size: 0.95rem;
                         "
-                        >Encontrar professor</a
+                        >Encontrar professores</a
                     >
-                    {% if current_user.is_authenticated %}
                     <a
                         href="/profile"
                         style="
