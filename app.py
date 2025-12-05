@@ -53,6 +53,7 @@ logging.basicConfig(level=logging.INFO)
 logger = logging.getLogger(__name__)
 
 app.secret_key = os.environ.get("SECRET_KEY") or secrets.token_hex(32)
+app.config["SECURITY_PASSWORD_HASH"] = "pbkdf2_sha256"
 app.config["SESSION_COOKIE_HTTPONLY"] = True
 app.config["SESSION_COOKIE_SECURE"] = bool(is_production)
 app.config["SESSION_COOKIE_SAMESITE"] = "Lax"
@@ -293,7 +294,9 @@ def signup():
                 user = User(
                     nome=nome,
                     email=email,
-                    password_hash=generate_password_hash(password),
+                    password_hash=generate_password_hash(
+                        password, method="pbkdf2:sha256"
+                    ),
                 )
                 db.session.add(user)
                 db.session.commit()
@@ -747,7 +750,7 @@ def admin_reset_password(token):
         elif senha != confirmacao:
             flash("Senhas não conferem.", "error")
         else:
-            admin.password_hash = generate_password_hash(senha)
+            admin.password_hash = generate_password_hash(senha, method="pbkdf2:sha256")
             admin.reset_token = None
             admin.reset_token_expiry = None
             db.session.commit()
@@ -833,7 +836,9 @@ def admin_novo():
             return render_template("admin_novo.html", nome=nome, email=email)
 
         admin = Admin(
-            nome=nome, email=email, password_hash=generate_password_hash(senha)
+            nome=nome,
+            email=email,
+            password_hash=generate_password_hash(senha, method="pbkdf2:sha256"),
         )
         db.session.add(admin)
         db.session.commit()
@@ -960,7 +965,7 @@ def create_admin_seed():
         admin = Admin(
             nome="Administrador",
             email="admin@admin.com",
-            password_hash=generate_password_hash("admin123"),
+            password_hash=generate_password_hash("admin123", method="pbkdf2:sha256"),
         )
         db.session.add(admin)
         db.session.commit()
