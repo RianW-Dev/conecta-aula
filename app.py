@@ -42,8 +42,11 @@ app = Flask(__name__, static_folder="static", template_folder="templates")
 app.instance_path = basedir
 
 # Configuração de produção
-is_production = (
-    os.environ.get("RENDER") or os.environ.get("RAILWAY") or os.environ.get("HEROKU")
+is_production = bool(
+    os.environ.get("RENDER")
+    or os.environ.get("RAILWAY")
+    or os.environ.get("HEROKU")
+    or os.environ.get("DATABASE_URL")
 )
 
 logging.basicConfig(level=logging.INFO)
@@ -1000,24 +1003,11 @@ def migrate_add_formacao_columns():
         logger.error(f"Erro ao adicionar colunas de formação: {e}")
 
 
-def init_database():
-    """Inicializa o banco de dados apenas se necessário"""
-    with app.app_context():
-        try:
-            db.create_all()
-            create_admin_seed()
-            migrate_add_aprovado_column()
-            migrate_add_formacao_columns()
-            logger.info("Banco de dados inicializado com sucesso")
-        except Exception as e:
-            logger.error(f"Erro ao inicializar banco: {e}")
-
-
-# Inicializar apenas se não estiver em produção com workers múltiplos
-if not is_production or os.environ.get("WERKZEUG_RUN_MAIN") == "true":
-    init_database()
+with app.app_context():
+    db.create_all()
+    create_admin_seed()
+    migrate_add_aprovado_column()
+    migrate_add_formacao_columns()
 
 if __name__ == "__main__":
-    port = int(os.environ.get("PORT", 5000))
-    debug_mode = not is_production
-    app.run(host="0.0.0.0", port=port, debug=debug_mode)
+    app.run(host="0.0.0.0", port=5000, debug=False)
