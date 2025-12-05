@@ -260,6 +260,11 @@ def termos():
     return render_template("termos.html")
 
 
+@app.route("/procurar-professores")
+def procurar_professores():
+    return render_template("procurar_professores.html")
+
+
 @app.route("/privacidade")
 def privacidade():
     return render_template("privacidade.html")
