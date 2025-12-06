@@ -45,6 +45,15 @@
                         "
                         >Encontrar professores</a
                     >
+                    <a
+                        href="/contato"
+                        style="
+                            color: var(--accent-dark);
+                            text-decoration: none;
+                            font-size: 0.95rem;
+                        "
+                        >Contato</a
+                    >
                     {% if current_user.is_authenticated %}
                     <a
                         href="/profile"
@@ -63,16 +72,6 @@
                             font-size: 0.95rem;
                         "
                         >Logout</a
-                    >
-                    {% else %}
-                    <a
-                        href="/login"
-                        style="
-                            color: var(--accent-dark);
-                            text-decoration: none;
-                            font-size: 0.95rem;
-                        "
-                        >Login</a
                     >
                     {% endif %}
                 </nav>
