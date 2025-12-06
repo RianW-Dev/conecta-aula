@@ -45,6 +45,7 @@
                         "
                         >Encontrar professores</a
                     >
+                    {% if current_user.is_authenticated %}
                     <a
                         href="/profile"
                         style="
