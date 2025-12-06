@@ -395,7 +395,17 @@ def profile():
             )
             flash("Perfil atualizado com sucesso!", "success")
             return redirect(url_for("profile"))
-    return render_template("profile.html")
+
+    # Calcular estatísticas para o perfil
+    # Verificar se o usuário é professor cadastrado
+    teacher = Teacher.query.filter_by(nome=current_user.nome, aprovado=True).first()
+    num_disciplinas = 0
+    if teacher and teacher.materias:
+        # Contar disciplinas separadas por vírgula
+        disciplinas = [d.strip() for d in teacher.materias.split(",")]
+        num_disciplinas = len(disciplinas)
+
+    return render_template("profile.html", num_disciplinas=num_disciplinas)
 
 
 @login_required

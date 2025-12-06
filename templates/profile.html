@@ -256,11 +256,8 @@
                     <div class="stat-label">Conta Ativa</div>
                 </div>
                 <div class="stat-card">
-                    <div class="stat-number">
-                        {{ current_user.nome.split()|length if current_user.nome
-                        else 0 }}
-                    </div>
-                    <div class="stat-label">Nomes</div>
+                    <div class="stat-number">{{ num_disciplinas }}</div>
+                    <div class="stat-label">Disciplinas</div>
                 </div>
             </div>
         </div>
