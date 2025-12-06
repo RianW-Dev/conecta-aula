@@ -52,19 +52,12 @@ is_production = bool(
 logging.basicConfig(level=logging.INFO)
 logger = logging.getLogger(__name__)
 
-# Garantir que a SECRET_KEY seja consistente
-if os.environ.get("SECRET_KEY"):
-    app.secret_key = os.environ.get("SECRET_KEY")
-else:
-    # Em desenvolvimento, usar uma chave fixa para consistência
-    app.secret_key = "dev_key_conecta_aula_2024_fixed"
-
+app.secret_key = os.environ.get("SECRET_KEY") or secrets.token_hex(32)
 app.config["SECURITY_PASSWORD_HASH"] = "pbkdf2_sha256"
 app.config["SESSION_COOKIE_HTTPONLY"] = True
-app.config["SESSION_COOKIE_SECURE"] = False  # Permitir HTTP em desenvolvimento
+app.config["SESSION_COOKIE_SECURE"] = bool(is_production)
 app.config["SESSION_COOKIE_SAMESITE"] = "Lax"
 app.config["PERMANENT_SESSION_LIFETIME"] = timedelta(hours=24)
-app.config["SESSION_PERMANENT"] = True
 
 
 db_path = os.path.join(basedir, "teachers.db")
@@ -310,8 +303,6 @@ def signup():
                 )
                 flash("Cadastro realizado com sucesso!", "success")
                 login_user(user)
-                # Tornar a sessão permanente
-                session.permanent = True
                 return redirect(url_for("profile"))
             except Exception as e:
                 db.session.rollback()
@@ -334,8 +325,6 @@ def login():
             registrar_log(
                 "login_user", f"Usuário {user.id} logou", "user", get_client_ip()
             )
-            # Tornar a sessão permanente
-            session.permanent = True
             next_p = request.args.get("next")
             return redirect(next_p) if next_p else redirect(url_for("profile"))
         else:
