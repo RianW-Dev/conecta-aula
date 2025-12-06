@@ -271,6 +271,34 @@ def privacidade():
     return render_template("privacidade.html")
 
 
+@app.route("/contato", methods=["GET", "POST"])
+def contato():
+    if request.method == "POST":
+        nome = sanitize_input(request.form.get("nome", "").strip())
+        email = sanitize_input(request.form.get("email", "").strip())
+        tipo = sanitize_input(request.form.get("tipo", "").strip())
+        assunto = sanitize_input(request.form.get("assunto", "").strip())
+        mensagem = sanitize_input(request.form.get("mensagem", "").strip())
+
+        if nome and email and assunto and mensagem:
+            registrar_log(
+                "contato",
+                f"Mensagem de {nome} ({email}): {assunto}",
+                "público",
+                get_client_ip(),
+            )
+            flash("Mensagem enviada com sucesso! Responderemos em breve.", "success")
+        else:
+            flash("Por favor, preencha todos os campos obrigatórios.", "error")
+
+    return render_template("contato.html")
+
+
+@app.route("/faq")
+def faq():
+    return render_template("faq.html")
+
+
 @app.route("/signup", methods=["GET", "POST"])
 def signup():
     if current_user.is_authenticated:

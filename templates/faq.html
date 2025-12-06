@@ -1,0 +1,387 @@
+{% extends 'base.html' %} {% block content %}
+<style>
+    .faq-container {
+        max-width: 800px;
+        margin: 0 auto;
+        padding: 40px 20px;
+    }
+
+    .faq-hero {
+        text-align: center;
+        margin-bottom: 50px;
+    }
+
+    .faq-title {
+        font-size: 2.8em;
+        font-weight: 300;
+        color: #2d3748;
+        margin-bottom: 20px;
+    }
+
+    .faq-subtitle {
+        font-size: 1.3em;
+        color: #4a5568;
+        margin-bottom: 30px;
+    }
+
+    .faq-categories {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 30px;
+        margin-bottom: 40px;
+    }
+
+    .category {
+        background: white;
+        border-radius: 15px;
+        padding: 25px;
+        box-shadow: 0 5px 20px rgba(0, 0, 0, 0.08);
+        border: 1px solid #f0f4f8;
+    }
+
+    .category-title {
+        font-size: 1.4em;
+        color: #2d3748;
+        margin-bottom: 20px;
+        font-weight: 600;
+        border-bottom: 2px solid #e8f2f7;
+        padding-bottom: 10px;
+    }
+
+    .faq-item {
+        margin-bottom: 20px;
+        border-bottom: 1px solid #e2e8f0;
+        padding-bottom: 15px;
+    }
+
+    .faq-item:last-child {
+        border-bottom: none;
+        margin-bottom: 0;
+        padding-bottom: 0;
+    }
+
+    .faq-question {
+        font-weight: 600;
+        color: #2d3748;
+        margin-bottom: 8px;
+        cursor: pointer;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding: 10px 0;
+        transition: color 0.3s ease;
+    }
+
+    .faq-question:hover {
+        color: #667eea;
+    }
+
+    .faq-answer {
+        color: #4a5568;
+        line-height: 1.6;
+        margin-left: 0;
+        display: none;
+        padding-top: 10px;
+    }
+
+    .faq-answer.show {
+        display: block;
+        animation: fadeIn 0.3s ease;
+    }
+
+    .faq-toggle {
+        font-size: 1.2em;
+        color: #667eea;
+        font-weight: bold;
+        transition: transform 0.3s ease;
+    }
+
+    .faq-toggle.active {
+        transform: rotate(45deg);
+    }
+
+    @keyframes fadeIn {
+        from { opacity: 0; }
+        to { opacity: 1; }
+    }
+
+    .contact-section {
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        color: white;
+        border-radius: 15px;
+        padding: 30px;
+        text-align: center;
+        margin-top: 40px;
+    }
+
+    .contact-title {
+        font-size: 1.5em;
+        margin-bottom: 15px;
+        font-weight: 600;
+    }
+
+    .contact-text {
+        margin-bottom: 20px;
+        opacity: 0.9;
+    }
+
+    .contact-button {
+        background: rgba(255, 255, 255, 0.2);
+        backdrop-filter: blur(10px);
+        color: white;
+        text-decoration: none;
+        padding: 12px 30px;
+        border-radius: 25px;
+        font-weight: 600;
+        transition: all 0.3s ease;
+        display: inline-block;
+        border: 2px solid rgba(255, 255, 255, 0.3);
+    }
+
+    .contact-button:hover {
+        background: rgba(255, 255, 255, 0.3);
+        transform: translateY(-1px);
+    }
+
+    @media (max-width: 768px) {
+        .faq-container {
+            padding: 20px 15px;
+        }
+
+        .faq-title {
+            font-size: 2.2em;
+        }
+
+        .faq-subtitle {
+            font-size: 1.1em;
+        }
+
+        .faq-categories {
+            grid-template-columns: 1fr;
+            gap: 20px;
+        }
+
+        .category {
+            padding: 20px 15px;
+        }
+
+        .contact-section {
+            padding: 20px 15px;
+        }
+    }
+</style>
+
+<div class="faq-container">
+    <div class="faq-hero">
+        <h1 class="faq-title">Perguntas Frequentes</h1>
+        <p class="faq-subtitle">
+            Encontre respostas para as dúvidas mais comuns sobre o Conecta Aula
+        </p>
+    </div>
+
+    <div class="faq-categories">
+        <div class="category">
+            <h2 class="category-title">Para quem procura professores</h2>
+
+            <div class="faq-item">
+                <div class="faq-question">
+                    Como encontro um professor específico?
+                    <span class="faq-toggle">+</span>
+                </div>
+                <div class="faq-answer">
+                    Após fazer login, acesse "Encontrar Professores" e use os filtros por matéria, cidade e modalidade para encontrar o professor ideal para suas necessidades.
+                </div>
+            </div>
+
+            <div class="faq-item">
+                <div class="faq-question">
+                    Como entro em contato com um professor?
+                    <span class="faq-toggle">+</span>
+                </div>
+                <div class="faq-answer">
+                    No perfil do professor, você encontrará um botão "Entrar em Contato" que te direciona para WhatsApp ou Telegram, permitindo comunicação direta.
+                </div>
+            </div>
+
+            <div class="faq-item">
+                <div class="faq-question">
+                    Como funcionam as avaliações?
+                    <span class="faq-toggle">+</span>
+                </div>
+                <div class="faq-answer">
+                    Após ter aulas com um professor, você pode avaliá-lo com uma nota de 1 a 5 estrelas e deixar um comentário opcional. Isso ajuda outros usuários a escolherem.
+                </div>
+            </div>
+
+            <div class="faq-item">
+                <div class="faq-question">
+                    É gratuito usar a plataforma?
+                    <span class="faq-toggle">+</span>
+                </div>
+                <div class="faq-answer">
+                    Sim! O uso da plataforma é totalmente gratuito. Você paga apenas pelas aulas diretamente ao professor escolhido.
+                </div>
+            </div>
+        </div>
+
+        <div class="category">
+            <h2 class="category-title">Para professores</h2>
+
+            <div class="faq-item">
+                <div class="faq-question">
+                    Como me cadastro como professor?
+                    <span class="faq-toggle">+</span>
+                </div>
+                <div class="faq-answer">
+                    Clique em "Sou Professor" na página inicial, preencha o formulário completo com suas informações, qualificações e disponibilidade. Aguarde nossa aprovação.
+                </div>
+            </div>
+
+            <div class="faq-item">
+                <div class="faq-question">
+                    Quanto tempo demora a aprovação?
+                    <span class="faq-toggle">+</span>
+                </div>
+                <div class="faq-answer">
+                    A análise do perfil é feita em até 48 horas úteis. Verificamos qualificações, experiência e documentação fornecida.
+                </div>
+            </div>
+
+            <div class="faq-item">
+                <div class="faq-question">
+                    Posso definir meus próprios preços?
+                    <span class="faq-toggle">+</span>
+                </div>
+                <div class="faq-answer">
+                    Sim! Você define o valor por hora das suas aulas. Os preços ficam visíveis no seu perfil para que interessados possam avaliar.
+                </div>
+            </div>
+
+            <div class="faq-item">
+                <div class="faq-question">
+                    Como recebo contatos de interessados?
+                    <span class="faq-toggle">+</span>
+                </div>
+                <div class="faq-answer">
+                    Interessados entrarão em contato diretamente via WhatsApp ou Telegram através do seu perfil. Certifique-se de manter seus dados de contato atualizados.
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="faq-categories">
+        <div class="category">
+            <h2 class="category-title">Segurança e Qualidade</h2>
+
+            <div class="faq-item">
+                <div class="faq-question">
+                    Como vocês verificam os professores?
+                    <span class="faq-toggle">+</span>
+                </div>
+                <div class="faq-answer">
+                    Analisamos qualificações acadêmicas, experiência profissional, documentos e referências. Também temos um sistema de avaliações contínuas.
+                </div>
+            </div>
+
+            <div class="faq-item">
+                <div class="faq-question">
+                    E se eu não ficar satisfeito com um professor?
+                    <span class="faq-toggle">+</span>
+                </div>
+                <div class="faq-answer">
+                    Você pode deixar uma avaliação honesta e procurar outro professor. Nossa plataforma oferece muitas opções para você encontrar alguém adequado.
+                </div>
+            </div>
+
+            <div class="faq-item">
+                <div class="faq-question">
+                    Meus dados estão seguros?
+                    <span class="faq-toggle">+</span>
+                </div>
+                <div class="faq-answer">
+                    Sim! Utilizamos criptografia e seguimos as melhores práticas de segurança para proteger suas informações pessoais e dados de contato.
+                </div>
+            </div>
+        </div>
+
+        <div class="category">
+            <h2 class="category-title">Problemas Técnicos</h2>
+
+            <div class="faq-item">
+                <div class="faq-question">
+                    Esqueci minha senha, como recupero?
+                    <span class="faq-toggle">+</span>
+                </div>
+                <div class="faq-answer">
+                    Na tela de login, clique em "Esqueci minha senha", digite seu email e siga as instruções que enviaremos para redefinir sua senha.
+                </div>
+            </div>
+
+            <div class="faq-item">
+                <div class="faq-question">
+                    O site não está funcionando corretamente
+                    <span class="faq-toggle">+</span>
+                </div>
+                <div class="faq-answer">
+                    Tente limpar o cache do navegador ou usar modo privado. Se o problema persistir, entre em contato conosco com detalhes do erro.
+                </div>
+            </div>
+
+            <div class="faq-item">
+                <div class="faq-question">
+                    Como atualizo meu perfil?
+                    <span class="faq-toggle">+</span>
+                </div>
+                <div class="faq-answer">
+                    Após fazer login, clique em "Meu Perfil" no menu superior. Lá você pode editar suas informações pessoais e foto de perfil.
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="contact-section">
+        <h3 class="contact-title">Não encontrou sua resposta?</h3>
+        <p class="contact-text">
+            Nossa equipe de suporte está pronta para ajudar você com qualquer dúvida específica.
+        </p>
+        <a href="/contato" class="contact-button">
+            Entre em Contato
+        </a>
+    </div>
+</div>
+
+<script>
+    document.addEventListener('DOMContentLoaded', function() {
+        const faqQuestions = document.querySelectorAll('.faq-question');
+
+        faqQuestions.forEach(question => {
+            question.addEventListener('click', function() {
+                const answer = this.nextElementSibling;
+                const toggle = this.querySelector('.faq-toggle');
+
+                // Fechar outras perguntas
+                faqQuestions.forEach(otherQuestion => {
+                    if (otherQuestion !== this) {
+                        const otherAnswer = otherQuestion.nextElementSibling;
+                        const otherToggle = otherQuestion.querySelector('.faq-toggle');
+                        otherAnswer.classList.remove('show');
+                        otherToggle.classList.remove('active');
+                        otherToggle.textContent = '+';
+                    }
+                });
+
+                // Toggle da pergunta atual
+                if (answer.classList.contains('show')) {
+                    answer.classList.remove('show');
+                    toggle.classList.remove('active');
+                    toggle.textContent = '+';
+                } else {
+                    answer.classList.add('show');
+                    toggle.classList.add('active');
+                    toggle.textContent = '×';
+                }
+            });
+        });
+    });
+</script>
+{% endblock %}

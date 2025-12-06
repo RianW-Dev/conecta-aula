@@ -28,24 +28,33 @@
                         >Página inicial</a
                     >
                     <a
-                        href="/register"
+                        href="/sobre"
                         style="
                             color: var(--accent-dark);
                             text-decoration: none;
                             font-size: 0.95rem;
                         "
-                        >Cadastrar professor</a
+                        >Sobre</a
+                    >
+                    <a
+                        href="/como-funciona"
+                        style="
+                            color: var(--accent-dark);
+                            text-decoration: none;
+                            font-size: 0.95rem;
+                        "
+                        >Como Funciona</a
+                    >
+                    <a
+                        href="/contato"
+                        style="
+                            color: var(--accent-dark);
+                            text-decoration: none;
+                            font-size: 0.95rem;
+                        "
+                        >Contato</a
                     >
                     {% if current_user.is_authenticated %}
-                    <a
-                        href="/teachers"
-                        style="
-                            color: var(--accent-dark);
-                            text-decoration: none;
-                            font-size: 0.95rem;
-                        "
-                        >Encontrar professores</a
-                    >
                     <a
                         href="/profile"
                         style="
@@ -110,6 +119,11 @@
                             href="/privacidade"
                             style="color: #888; text-decoration: none"
                             >Privacidade</a
+                        >
+                        <a
+                            href="/faq"
+                            style="color: #888; text-decoration: none"
+                            >FAQ</a
                         >
                     </nav>
                 </div>
