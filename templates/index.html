@@ -1,35 +1,328 @@
 {% extends 'base.html' %} {% block content %}
-<section class="hero">
-    <h2>Plataforma para Conexão e Substituição de Professores</h2>
-    <p>
-        O Conecta Aula é uma iniciativa dedicada a facilitar a conexão entre
-        educadores, resolvendo o desafio de substituições eficientes em
-        instituições de ensino. Nossa plataforma permite que professores se
-        cadastrem como possíveis substitutos, enquanto outros podem encontrá-los
-        rapidamente com base em critérios como matéria, cidade e modalidade de
-        ensino.
-    </p>
-    <p>
-        Objetivo: Promover colaboradores e oferecer soluções práticas para
-        instituições educacionais, garantindo continuidade no aprendizado dos
-        estudantes.
-    </p>
-</section>
-<section class="how">
-    <h3>Como funciona</h3>
-    <ul>
-        <li>
-            Professores preenchem um formulário simples com suas informações e
-            disponibilidade.
-        </li>
-        <li>
-            Outros professores filtram por matéria, cidade e modalidade para
-            encontrar substitutos.
-        </li>
-        <li>
-            Contato direto via WhatsApp ou Telegram para combinar a
-            substituição.
-        </li>
-    </ul>
-</section>
+<style>
+    .home-container {
+        max-width: 1100px;
+        margin: 0 auto;
+        padding: 40px 20px;
+    }
+
+    .hero-section {
+        text-align: center;
+        margin-bottom: 60px;
+    }
+
+    .hero-title {
+        font-size: 3.2em;
+        font-weight: 300;
+        color: #2d3748;
+        margin-bottom: 20px;
+        line-height: 1.2;
+    }
+
+    .hero-subtitle {
+        font-size: 1.3em;
+        color: #4a5568;
+        margin-bottom: 40px;
+        max-width: 800px;
+        margin-left: auto;
+        margin-right: auto;
+        line-height: 1.5;
+    }
+
+    .explanation-section {
+        background: #f7fafc;
+        border-radius: 20px;
+        padding: 40px;
+        margin-bottom: 50px;
+        text-align: center;
+        border: 1px solid #e2e8f0;
+    }
+
+    .explanation-title {
+        font-size: 1.8em;
+        color: #2d3748;
+        margin-bottom: 20px;
+        font-weight: 600;
+    }
+
+    .explanation-text {
+        font-size: 1.1em;
+        color: #4a5568;
+        line-height: 1.6;
+        max-width: 700px;
+        margin: 0 auto;
+    }
+
+    .profile-cards {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 40px;
+        margin-bottom: 60px;
+    }
+
+    .profile-card {
+        background: white;
+        border-radius: 20px;
+        padding: 40px;
+        box-shadow: 0 10px 30px rgba(0, 0, 0, 0.1);
+        text-align: center;
+        transition: all 0.3s ease;
+        border: 2px solid transparent;
+        position: relative;
+        overflow: hidden;
+    }
+
+    .profile-card:hover {
+        transform: translateY(-5px);
+        box-shadow: 0 15px 40px rgba(0, 0, 0, 0.15);
+    }
+
+    .profile-card.search-card {
+        background: linear-gradient(135deg, #48bb78 0%, #38a169 100%);
+        color: white;
+    }
+
+    .profile-card.teacher-card {
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        color: white;
+    }
+
+    .card-icon {
+        font-size: 4em;
+        margin-bottom: 20px;
+        opacity: 0.9;
+    }
+
+    .card-title {
+        font-size: 2.2em;
+        font-weight: 600;
+        margin-bottom: 15px;
+    }
+
+    .card-description {
+        font-size: 1.1em;
+        margin-bottom: 25px;
+        opacity: 0.9;
+        line-height: 1.5;
+    }
+
+    .card-features {
+        list-style: none;
+        padding: 0;
+        margin: 25px 0;
+        text-align: left;
+    }
+
+    .card-features li {
+        padding: 8px 0;
+        opacity: 0.9;
+        position: relative;
+        padding-left: 25px;
+    }
+
+    .card-features li::before {
+        content: "✓";
+        position: absolute;
+        left: 0;
+        font-weight: bold;
+        color: rgba(255, 255, 255, 0.8);
+    }
+
+    .card-button {
+        background: rgba(255, 255, 255, 0.2);
+        backdrop-filter: blur(10px);
+        color: white;
+        border: 2px solid rgba(255, 255, 255, 0.3);
+        padding: 15px 40px;
+        font-size: 1.2em;
+        font-weight: 600;
+        border-radius: 50px;
+        cursor: pointer;
+        transition: all 0.3s ease;
+        text-decoration: none;
+        display: inline-block;
+    }
+
+    .card-button:hover {
+        background: rgba(255, 255, 255, 0.3);
+        border-color: rgba(255, 255, 255, 0.5);
+        transform: scale(1.05);
+    }
+
+    .how-it-works {
+        background: white;
+        border-radius: 20px;
+        padding: 40px;
+        box-shadow: 0 5px 20px rgba(0, 0, 0, 0.08);
+        border: 1px solid #f0f4f8;
+    }
+
+    .how-title {
+        font-size: 2em;
+        color: #2d3748;
+        text-align: center;
+        margin-bottom: 40px;
+        font-weight: 600;
+    }
+
+    .steps {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+        gap: 30px;
+    }
+
+    .step {
+        text-align: center;
+        padding: 20px;
+    }
+
+    .step-number {
+        background: #667eea;
+        color: white;
+        width: 50px;
+        height: 50px;
+        border-radius: 50%;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-weight: bold;
+        font-size: 1.3em;
+        margin: 0 auto 15px auto;
+    }
+
+    .step-title {
+        font-size: 1.2em;
+        font-weight: 600;
+        margin-bottom: 10px;
+        color: #2d3748;
+    }
+
+    .step-description {
+        color: #4a5568;
+        line-height: 1.5;
+    }
+
+    @media (max-width: 768px) {
+        .home-container {
+            padding: 20px 15px;
+        }
+
+        .hero-title {
+            font-size: 2.5em;
+        }
+
+        .hero-subtitle {
+            font-size: 1.1em;
+        }
+
+        .profile-cards {
+            grid-template-columns: 1fr;
+            gap: 30px;
+        }
+
+        .profile-card {
+            padding: 30px 20px;
+        }
+
+        .card-title {
+            font-size: 1.8em;
+        }
+
+        .explanation-section {
+            padding: 25px 20px;
+        }
+
+        .how-it-works {
+            padding: 25px 20px;
+        }
+
+        .steps {
+            grid-template-columns: 1fr;
+        }
+    }
+</style>
+
+<div class="home-container">
+    <div class="hero-section">
+        <h1 class="hero-title">Conecta Aula</h1>
+        <p class="hero-subtitle">
+            A plataforma que conecta educadores qualificados com quem precisa de
+            ensino de qualidade
+        </p>
+    </div>
+
+    <div class="explanation-section">
+        <h2 class="explanation-title">Como você quer usar nossa plataforma?</h2>
+        <p class="explanation-text">
+            Nossa plataforma atende dois perfis distintos: pessoas que buscam
+            professores qualificados para aulas particulares, substituições ou
+            projetos educacionais, e professores que desejam oferecer seus
+            serviços e encontrar novos alunos. Escolha sua opção abaixo:
+        </p>
+    </div>
+
+    <div class="profile-cards">
+        <div class="profile-card search-card">
+            <div class="card-icon">🔍</div>
+            <h2 class="card-title">Procuro Professores</h2>
+            <p class="card-description">
+                Você é pai, mãe, coordenador ou responsável por uma instituição
+                e precisa encontrar professores qualificados?
+            </p>
+            <ul class="card-features">
+                <li>Acesse nossa base de professores verificados</li>
+                <li>Filtre por matéria, cidade e modalidade</li>
+                <li>Veja avaliações de outros usuários</li>
+                <li>Entre em contato direto via WhatsApp</li>
+            </ul>
+            <a href="/login" class="card-button">Fazer Login e Buscar</a>
+        </div>
+
+        <div class="profile-card teacher-card">
+            <div class="card-icon">👨‍🏫</div>
+            <h2 class="card-title">Sou Professor</h2>
+            <p class="card-description">
+                Você é educador e quer oferecer seus serviços para aulas
+                particulares, substituições ou projetos educacionais?
+            </p>
+            <ul class="card-features">
+                <li>Cadastre seu perfil e qualificações</li>
+                <li>Receba contatos de interessados</li>
+                <li>Defina suas modalidades e preços</li>
+                <li>Construa sua reputação com avaliações</li>
+            </ul>
+            <a href="/register" class="card-button">Cadastrar como Professor</a>
+        </div>
+    </div>
+
+    <div class="how-it-works">
+        <h3 class="how-title">Como Funciona</h3>
+        <div class="steps">
+            <div class="step">
+                <div class="step-number">1</div>
+                <h4 class="step-title">Escolha seu Perfil</h4>
+                <p class="step-description">
+                    Defina se você procura professores ou quer se cadastrar como
+                    educador
+                </p>
+            </div>
+            <div class="step">
+                <div class="step-number">2</div>
+                <h4 class="step-title">Complete seu Cadastro</h4>
+                <p class="step-description">
+                    Preencha suas informações e, se for professor, aguarde a
+                    aprovação
+                </p>
+            </div>
+            <div class="step">
+                <div class="step-number">3</div>
+                <h4 class="step-title">Conecte-se</h4>
+                <p class="step-description">
+                    Encontre o professor ideal ou receba contatos de
+                    interessados em suas aulas
+                </p>
+            </div>
+        </div>
+    </div>
+</div>
 {% endblock %}
