@@ -292,7 +292,7 @@
             professor.modalidade }} • R$ {{ professor.preco }}
         </div>
         {% if media %}
-        <div class="rating-badge">⭐ {{ media }} / 5.0</div>
+        <div class="rating-badge">{{ media }} / 5.0</div>
         {% else %}
         <div class="rating-badge">Novo Professor</div>
         {% endif %}
@@ -362,7 +362,7 @@
 
     <div class="evaluation-section">
         <h3 style="margin: 0 0 20px 0; color: #2d3748; font-size: 1.5em">
-            ⭐ Avaliações
+            Avaliações
         </h3>
 
         {% with messages = get_flashed_messages(with_categories=true) %} {% if
@@ -417,7 +417,6 @@
             {% if avaliacoes %} {% for a in avaliacoes %}
             <div class="evaluation-item">
                 <div class="stars">
-                    {% for i in range(a.nota) %}⭐{% endfor %}
                     <strong>{{ a.nota }}/5</strong>
                 </div>
                 {% if a.comentario %}
