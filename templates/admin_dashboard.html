@@ -1,67 +1,140 @@
-{% extends 'base.html' %}
-{% block content %}
-<div class="how" style="max-width:900px;margin:40px auto 24px auto;">
-  <h2>Painel Administrativo</h2>
-  <div style="margin-bottom:18px;">
-    <a href="/admin/logout" class="btn btn-outline small">Sair</a>
-    <a href="/admin/logs" class="btn btn-outline small" style="margin-left:8px;">Ver Logs</a>
-    <a href="/admin/administradores" class="btn btn-outline small" style="margin-left:8px;">Gerenciar Admins</a>
-  </div>
-  {% with messages = get_flashed_messages(with_categories=true) %}
-    {% if messages %}
-      {% for category, msg in messages %}
-        <div class="flash flash-{{category}}">{{ msg }}</div>
-      {% endfor %}
-    {% endif %}
-  {% endwith %}
-  <h3>Professores cadastrados</h3>
-  <table style="width:100%;border-collapse:collapse;margin-top:12px;">
-    <thead>
-      <tr style="background:#f3f7f9;">
-        <th style="padding:8px 6px;text-align:left;">Nome</th>
-        <th style="padding:8px 6px;text-align:left;">Matérias</th>
-        <th style="padding:8px 6px;text-align:left;">Cidade</th>
-        <th style="padding:8px 6px;text-align:left;">Modalidade</th>
-        <th style="padding:8px 6px;text-align:left;">Status</th>
-        <th style="padding:8px 6px;text-align:left;">Ações</th>
-      </tr>
-    </thead>
-    <tbody>
-      {% for t in teachers %}
-      <tr style="border-bottom:1px solid #e3e8ee;">
-        <td style="padding:8px 6px;">{{ t.nome }}</td>
-        <td style="padding:8px 6px;">{{ t.materias }}</td>
-        <td style="padding:8px 6px;">{{ t.cidade }}</td>
-        <td style="padding:8px 6px;">{{ t.modalidade }}</td>
-        <td style="padding:8px 6px;">
-          {% if t.aprovado %}
-            <span style="color:#28a745;font-weight:bold;">✓ Aprovado</span>
-          {% else %}
-            <span style="color:#ffc107;font-weight:bold;">⏳ Pendente</span>
-          {% endif %}
-        </td>
-        <td style="padding:8px 6px;">
-          {% if not t.aprovado %}
-            <form method="post" action="/admin/aprovar/{{ t.id }}" style="display:inline;">
-              <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-              <button type="submit" class="btn small" style="background:#28a745;color:white;margin-right:4px;">Aprovar</button>
-            </form>
-            <form method="post" action="/admin/rejeitar/{{ t.id }}" style="display:inline;">
-              <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-              <button type="submit" class="btn btn-outline small" onclick="return confirm('Rejeitar e remover este professor?')">Rejeitar</button>
-            </form>
-          {% else %}
-            <form method="post" action="/admin/remove/{{ t.id }}" style="display:inline;">
-              <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-              <button type="submit" class="btn btn-outline small" onclick="return confirm('Remover este professor?')">Remover</button>
-            </form>
-          {% endif %}
-        </td>
-      </tr>
-      {% else %}
-      <tr><td colspan="6" style="text-align:center;color:#888;padding:18px;">Nenhum professor cadastrado.</td></tr>
-      {% endfor %}
-    </tbody>
-  </table>
+{% extends 'base.html' %} {% block content %}
+<div class="how" style="max-width: 900px; margin: 40px auto 24px auto">
+    <h2>Painel Administrativo</h2>
+    <div style="margin-bottom: 18px">
+        <a href="/admin/logout" class="btn btn-outline small">Sair</a>
+        <a
+            href="/admin/mensagens"
+            class="btn btn-outline small"
+            style="margin-left: 8px"
+            >Mensagens</a
+        >
+        <a
+            href="/admin/logs"
+            class="btn btn-outline small"
+            style="margin-left: 8px"
+            >Ver Logs</a
+        >
+        <a
+            href="/admin/administradores"
+            class="btn btn-outline small"
+            style="margin-left: 8px"
+            >Gerenciar Admins</a
+        >
+    </div>
+    {% with messages = get_flashed_messages(with_categories=true) %} {% if
+    messages %} {% for category, msg in messages %}
+    <div class="flash flash-{{category}}">{{ msg }}</div>
+    {% endfor %} {% endif %} {% endwith %}
+    <h3>Professores cadastrados</h3>
+    <table style="width: 100%; border-collapse: collapse; margin-top: 12px">
+        <thead>
+            <tr style="background: #f3f7f9">
+                <th style="padding: 8px 6px; text-align: left">Nome</th>
+                <th style="padding: 8px 6px; text-align: left">Matérias</th>
+                <th style="padding: 8px 6px; text-align: left">Cidade</th>
+                <th style="padding: 8px 6px; text-align: left">Modalidade</th>
+                <th style="padding: 8px 6px; text-align: left">Status</th>
+                <th style="padding: 8px 6px; text-align: left">Ações</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for t in teachers %}
+            <tr style="border-bottom: 1px solid #e3e8ee">
+                <td style="padding: 8px 6px">{{ t.nome }}</td>
+                <td style="padding: 8px 6px">{{ t.materias }}</td>
+                <td style="padding: 8px 6px">{{ t.cidade }}</td>
+                <td style="padding: 8px 6px">{{ t.modalidade }}</td>
+                <td style="padding: 8px 6px">
+                    {% if t.aprovado %}
+                    <span style="color: #28a745; font-weight: bold"
+                        >✓ Aprovado</span
+                    >
+                    {% else %}
+                    <span style="color: #ffc107; font-weight: bold"
+                        >⏳ Pendente</span
+                    >
+                    {% endif %}
+                </td>
+                <td style="padding: 8px 6px">
+                    {% if not t.aprovado %}
+                    <form
+                        method="post"
+                        action="/admin/aprovar/{{ t.id }}"
+                        style="display: inline"
+                    >
+                        <input
+                            type="hidden"
+                            name="csrf_token"
+                            value="{{ csrf_token() }}"
+                        />
+                        <button
+                            type="submit"
+                            class="btn small"
+                            style="
+                                background: #28a745;
+                                color: white;
+                                margin-right: 4px;
+                            "
+                        >
+                            Aprovar
+                        </button>
+                    </form>
+                    <form
+                        method="post"
+                        action="/admin/rejeitar/{{ t.id }}"
+                        style="display: inline"
+                    >
+                        <input
+                            type="hidden"
+                            name="csrf_token"
+                            value="{{ csrf_token() }}"
+                        />
+                        <button
+                            type="submit"
+                            class="btn btn-outline small"
+                            onclick="
+                                return confirm(
+                                    'Rejeitar e remover este professor?',
+                                );
+                            "
+                        >
+                            Rejeitar
+                        </button>
+                    </form>
+                    {% else %}
+                    <form
+                        method="post"
+                        action="/admin/remove/{{ t.id }}"
+                        style="display: inline"
+                    >
+                        <input
+                            type="hidden"
+                            name="csrf_token"
+                            value="{{ csrf_token() }}"
+                        />
+                        <button
+                            type="submit"
+                            class="btn btn-outline small"
+                            onclick="return confirm('Remover este professor?');"
+                        >
+                            Remover
+                        </button>
+                    </form>
+                    {% endif %}
+                </td>
+            </tr>
+            {% else %}
+            <tr>
+                <td
+                    colspan="6"
+                    style="text-align: center; color: #888; padding: 18px"
+                >
+                    Nenhum professor cadastrado.
+                </td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
 </div>
 {% endblock %}

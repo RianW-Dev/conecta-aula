@@ -1,0 +1,147 @@
+{% extends 'base.html' %}
+{% block content %}
+<div class="how" style="max-width:800px;margin:40px auto 24px auto;">
+  <div style="margin-bottom:24px;">
+    <a href="/admin/mensagens" class="btn btn-outline small">← Voltar às Mensagens</a>
+  </div>
+
+  {% with messages = get_flashed_messages(with_categories=true) %}
+    {% if messages %}
+      {% for category, msg in messages %}
+        <div class="flash flash-{{category}}">{{ msg }}</div>
+      {% endfor %}
+    {% endif %}
+  {% endwith %}
+
+  <!-- Cabeçalho da Mensagem -->
+  <div style="background:white;border:1px solid #e3e8ee;border-radius:8px;padding:24px;margin-bottom:24px;">
+    <div style="display:flex;justify-content:space-between;align-items:start;margin-bottom:16px;">
+      <h2 style="margin:0;color:#333;">{{ mensagem.assunto }}</h2>
+      <div style="display:flex;gap:8px;">
+        {% if not mensagem.lida %}
+          <span style="background:#ffc107;color:white;font-size:12px;padding:4px 8px;border-radius:4px;">NOVA</span>
+        {% endif %}
+        {% if mensagem.respondida %}
+          <span style="background:#28a745;color:white;font-size:12px;padding:4px 8px;border-radius:4px;">RESPONDIDA</span>
+        {% else %}
+          <span style="background:#dc3545;color:white;font-size:12px;padding:4px 8px;border-radius:4px;">PENDENTE</span>
+        {% endif %}
+      </div>
+    </div>
+
+    <!-- Informações do Remetente -->
+    <div style="background:#f8f9fa;padding:16px;border-radius:6px;margin-bottom:20px;">
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:16px;">
+        <div>
+          <strong style="color:#666;font-size:14px;">REMETENTE:</strong>
+          <div style="margin-top:4px;font-size:16px;">{{ mensagem.nome }}</div>
+        </div>
+        <div>
+          <strong style="color:#666;font-size:14px;">EMAIL:</strong>
+          <div style="margin-top:4px;font-size:16px;">
+            <a href="mailto:{{ mensagem.email }}" style="color:#007bff;text-decoration:none;">{{ mensagem.email }}</a>
+          </div>
+        </div>
+        {% if mensagem.tipo %}
+        <div>
+          <strong style="color:#666;font-size:14px;">TIPO:</strong>
+          <div style="margin-top:4px;font-size:16px;">{{ mensagem.tipo|title }}</div>
+        </div>
+        {% endif %}
+        <div>
+          <strong style="color:#666;font-size:14px;">DATA:</strong>
+          <div style="margin-top:4px;font-size:16px;">{{ mensagem.data.strftime('%d/%m/%Y às %H:%M') }}</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Mensagem Original -->
+    <div>
+      <strong style="color:#666;font-size:14px;display:block;margin-bottom:8px;">MENSAGEM:</strong>
+      <div style="background:#fff;border:1px solid #e3e8ee;padding:16px;border-radius:6px;line-height:1.6;">
+        {{ mensagem.mensagem|replace('\n', '<br>')|safe }}
+      </div>
+    </div>
+  </div>
+
+  <!-- Resposta Existente ou Formulário -->
+  {% if mensagem.respondida %}
+    <div style="background:#d4edda;border:1px solid #c3e6cb;border-radius:8px;padding:24px;margin-bottom:24px;">
+      <h3 style="margin:0 0 12px 0;color:#155724;">✓ Resposta Enviada</h3>
+      <div style="margin-bottom:12px;font-size:14px;color:#155724;">
+        Respondida em {{ mensagem.data_resposta.strftime('%d/%m/%Y às %H:%M') }}
+      </div>
+      <div style="background:white;border:1px solid #c3e6cb;padding:16px;border-radius:6px;line-height:1.6;">
+        {{ mensagem.resposta|replace('\n', '<br>')|safe }}
+      </div>
+    </div>
+  {% else %}
+    <!-- Formulário de Resposta -->
+    <div style="background:white;border:1px solid #e3e8ee;border-radius:8px;padding:24px;">
+      <h3 style="margin:0 0 16px 0;color:#333;">Enviar Resposta</h3>
+      <form method="POST">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+        <div style="margin-bottom:16px;">
+          <label style="display:block;margin-bottom:8px;font-weight:500;color:#555;">
+            Resposta para {{ mensagem.nome }}:
+          </label>
+          <textarea
+            name="resposta"
+            rows="8"
+            style="width:100%;padding:12px;border:1px solid #ddd;border-radius:6px;font-family:inherit;resize:vertical;"
+            placeholder="Digite sua resposta aqui..."
+            required
+          ></textarea>
+        </div>
+
+        <div style="display:flex;gap:12px;justify-content:flex-end;">
+          <button type="submit" class="btn" style="background:#28a745;color:white;">Enviar Resposta</button>
+        </div>
+      </form>
+    </div>
+  {% endif %}
+
+  <!-- Ações -->
+  <div style="margin-top:24px;padding-top:24px;border-top:1px solid #e3e8ee;">
+    <div style="display:flex;gap:12px;justify-content:space-between;align-items:center;">
+      <div></div>
+        <form method="post" action="/admin/mensagem/{{ mensagem.id }}/marcar-lida" style="display:inline;">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <button type="submit" class="btn btn-outline small">
+            {% if mensagem.lida %}Marcar como Não Lida{% else %}Marcar como Lida{% endif %}
+          </button>
+        </form>
+      </div>
+
+      <div>
+        <form method="post" action="/admin/mensagem/{{ mensagem.id }}/excluir" style="display:inline;">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <button type="submit" class="btn btn-outline small" style="color:#dc3545;" onclick="return confirm('Excluir esta mensagem permanentemente?')">
+            🗑️ Excluir Mensagem
+          </button>
+        </form>
+      </div>
+    </div>
+  </div>
+</div>
+
+<style>
+.flash {
+  padding: 12px 16px;
+  margin-bottom: 16px;
+  border-radius: 6px;
+  font-weight: 500;
+}
+.flash-success {
+  background-color: #d4edda;
+  border: 1px solid #c3e6cb;
+  color: #155724;
+}
+.flash-error {
+  background-color: #f8d7da;
+  border: 1px solid #f5c6cb;
+  color: #721c24;
+}
+</style>
+{% endblock %}

@@ -1,0 +1,150 @@
+{% extends 'base.html' %}
+{% block content %}
+<div class="how" style="max-width:1000px;margin:40px auto 24px auto;">
+  <h2>Mensagens de Contato</h2>
+  <div style="margin-bottom:18px;">
+    <a href="/admin/dashboard" class="btn btn-outline small">← Voltar ao Dashboard</a>
+  </div>
+
+  {% with messages = get_flashed_messages(with_categories=true) %}
+    {% if messages %}
+      {% for category, msg in messages %}
+        <div class="flash flash-{{category}}">{{ msg }}</div>
+      {% endfor %}
+    {% endif %}
+  {% endwith %}
+
+  <!-- Estatísticas -->
+  <div style="display:flex;gap:20px;margin-bottom:24px;">
+    <div style="background:#f8f9fa;padding:16px;border-radius:8px;text-align:center;flex:1;">
+      <div style="font-size:24px;font-weight:bold;color:#007bff;">{{ stats.total }}</div>
+      <div style="color:#666;font-size:14px;">Total de Mensagens</div>
+    </div>
+    <div style="background:#fff3cd;padding:16px;border-radius:8px;text-align:center;flex:1;">
+      <div style="font-size:24px;font-weight:bold;color:#856404;">{{ stats.nao_lidas }}</div>
+      <div style="color:#666;font-size:14px;">Não Lidas</div>
+    </div>
+    <div style="background:#f8d7da;padding:16px;border-radius:8px;text-align:center;flex:1;">
+      <div style="font-size:24px;font-weight:bold;color:#721c24;">{{ stats.nao_respondidas }}</div>
+      <div style="color:#666;font-size:14px;">Não Respondidas</div>
+    </div>
+  </div>
+
+  <!-- Filtros -->
+  <form method="GET" style="background:#f8f9fa;padding:16px;border-radius:8px;margin-bottom:24px;">
+    <div style="display:flex;gap:16px;align-items:end;flex-wrap:wrap;">
+      <div>
+        <label style="display:block;margin-bottom:4px;font-weight:500;">Status:</label>
+        <select name="status" style="padding:8px;border:1px solid #ddd;border-radius:4px;">
+          <option value="todas" {% if status_atual == 'todas' %}selected{% endif %}>Todas</option>
+          <option value="nao_lidas" {% if status_atual == 'nao_lidas' %}selected{% endif %}>Não Lidas</option>
+          <option value="lidas" {% if status_atual == 'lidas' %}selected{% endif %}>Lidas</option>
+          <option value="nao_respondidas" {% if status_atual == 'nao_respondidas' %}selected{% endif %}>Não Respondidas</option>
+          <option value="respondidas" {% if status_atual == 'respondidas' %}selected{% endif %}>Respondidas</option>
+        </select>
+      </div>
+      <div>
+        <label style="display:block;margin-bottom:4px;font-weight:500;">Tipo:</label>
+        <select name="tipo" style="padding:8px;border:1px solid #ddd;border-radius:4px;">
+          <option value="todos" {% if tipo_atual == 'todos' %}selected{% endif %}>Todos</option>
+          <option value="duvida" {% if tipo_atual == 'duvida' %}selected{% endif %}>Dúvida</option>
+          <option value="sugestao" {% if tipo_atual == 'sugestao' %}selected{% endif %}>Sugestão</option>
+          <option value="reclamacao" {% if tipo_atual == 'reclamacao' %}selected{% endif %}>Reclamação</option>
+          <option value="elogio" {% if tipo_atual == 'elogio' %}selected{% endif %}>Elogio</option>
+          <option value="outro" {% if tipo_atual == 'outro' %}selected{% endif %}>Outro</option>
+        </select>
+      </div>
+      <button type="submit" class="btn small">Filtrar</button>
+      <a href="/admin/mensagens" class="btn btn-outline small">Limpar</a>
+    </div>
+  </form>
+
+  <!-- Lista de Mensagens -->
+  {% if mensagens.items %}
+    <div style="background:white;border:1px solid #e3e8ee;border-radius:8px;overflow:hidden;">
+      {% for mensagem in mensagens.items %}
+        <div style="border-bottom:1px solid #e3e8ee;padding:16px;{% if not mensagem.lida %}background:#fff3cd;{% endif %}">
+          <div style="display:flex;justify-content:space-between;align-items:start;margin-bottom:8px;">
+            <div>
+              <h4 style="margin:0;color:#333;">
+                <a href="/admin/mensagem/{{ mensagem.id }}" style="text-decoration:none;color:inherit;">
+                  {{ mensagem.assunto }}
+                </a>
+                {% if not mensagem.lida %}
+                  <span style="background:#ffc107;color:white;font-size:12px;padding:2px 6px;border-radius:3px;margin-left:8px;">NOVA</span>
+                {% endif %}
+                {% if mensagem.respondida %}
+                  <span style="background:#28a745;color:white;font-size:12px;padding:2px 6px;border-radius:3px;margin-left:8px;">RESPONDIDA</span>
+                {% endif %}
+              </h4>
+              <div style="color:#666;font-size:14px;margin-top:4px;">
+                <strong>{{ mensagem.nome }}</strong> ({{ mensagem.email }})
+                {% if mensagem.tipo %} • {{ mensagem.tipo|title }}{% endif %}
+              </div>
+            </div>
+            <div style="color:#888;font-size:13px;">
+              {{ mensagem.data.strftime('%d/%m/%Y %H:%M') }}
+            </div>
+          </div>
+
+          <p style="margin:8px 0;color:#555;line-height:1.4;">
+            {{ mensagem.mensagem[:200] }}{% if mensagem.mensagem|length > 200 %}...{% endif %}
+          </p>
+
+          <div style="display:flex;gap:8px;margin-top:12px;">
+            <a href="/admin/mensagem/{{ mensagem.id }}" class="btn small">Ver Detalhes</a>
+            <form method="post" action="/admin/mensagem/{{ mensagem.id }}/marcar-lida" style="display:inline;">
+              <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+              <button type="submit" class="btn btn-outline small">
+                {% if mensagem.lida %}Marcar como Não Lida{% else %}Marcar como Lida{% endif %}
+              </button>
+            </form>
+            <form method="post" action="/admin/mensagem/{{ mensagem.id }}/excluir" style="display:inline;">
+              <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+              <button type="submit" class="btn btn-outline small" style="color:#dc3545;" onclick="return confirm('Excluir esta mensagem?')">Excluir</button>
+            </form>
+          </div>
+        </div>
+      {% endfor %}
+    </div>
+
+    <!-- Paginação -->
+    {% if mensagens.pages > 1 %}
+      <div style="margin-top:24px;text-align:center;">
+        {% if mensagens.has_prev %}
+          <a href="{{ url_for('admin_mensagens', page=mensagens.prev_num, status=status_atual, tipo=tipo_atual) }}" class="btn btn-outline small">« Anterior</a>
+        {% endif %}
+
+        {% for page_num in mensagens.iter_pages() %}
+          {% if page_num %}
+            {% if page_num != mensagens.page %}
+              <a href="{{ url_for('admin_mensagens', page=page_num, status=status_atual, tipo=tipo_atual) }}" class="btn btn-outline small" style="margin:0 2px;">{{ page_num }}</a>
+            {% else %}
+              <span class="btn small" style="margin:0 2px;background:#007bff;color:white;">{{ page_num }}</span>
+            {% endif %}
+          {% else %}
+            <span style="margin:0 4px;">...</span>
+          {% endif %}
+        {% endfor %}
+
+        {% if mensagens.has_next %}
+          <a href="{{ url_for('admin_mensagens', page=mensagens.next_num, status=status_atual, tipo=tipo_atual) }}" class="btn btn-outline small">Próxima »</a>
+        {% endif %}
+      </div>
+
+      <div style="text-align:center;color:#666;font-size:14px;margin-top:12px;">
+        Mostrando {{ mensagens.per_page * (mensagens.page - 1) + 1 }} a
+        {{ mensagens.per_page * mensagens.page if mensagens.page < mensagens.pages else mensagens.total }}
+        de {{ mensagens.total }} mensagens
+      </div>
+    {% endif %}
+
+  {% else %}
+    <div style="text-align:center;padding:48px;color:#666;">
+      <div style="font-size:48px;margin-bottom:16px;">📫</div>
+      <h3 style="margin:0 0 8px 0;color:#333;">Nenhuma mensagem encontrada</h3>
+      <p style="margin:0;">{% if status_atual != 'todas' or tipo_atual != 'todos' %}Tente ajustar os filtros ou{% endif %} aguarde novas mensagens chegarem.</p>
+    </div>
+  {% endif %}
+</div>
+{% endblock %}

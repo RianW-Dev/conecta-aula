@@ -209,6 +209,21 @@ class User(UserMixin, db.Model):
     data_criacao = db.Column(db.DateTime, default=datetime.utcnow)
 
 
+class Mensagem(db.Model):
+    id = db.Column(db.Integer, primary_key=True)
+    nome = db.Column(db.String(120), nullable=False)
+    email = db.Column(db.String(120), nullable=False)
+    tipo = db.Column(db.String(50))
+    assunto = db.Column(db.String(200), nullable=False)
+    mensagem = db.Column(db.Text, nullable=False)
+    data = db.Column(db.DateTime, default=datetime.utcnow)
+    lida = db.Column(db.Boolean, default=False)
+    respondida = db.Column(db.Boolean, default=False)
+    resposta = db.Column(db.Text)
+    data_resposta = db.Column(db.DateTime)
+    admin_id = db.Column(db.Integer, db.ForeignKey("admin.id"))
+
+
 def registrar_log(tipo, mensagem, usuario="sistema", ip=None):
     if ip is None:
         ip = get_client_ip()
@@ -281,6 +296,14 @@ def contato():
         mensagem = sanitize_input(request.form.get("mensagem", "").strip())
 
         if nome and email and assunto and mensagem:
+            # Salvar mensagem na tabela específica
+            nova_mensagem = Mensagem(
+                nome=nome, email=email, tipo=tipo, assunto=assunto, mensagem=mensagem
+            )
+            db.session.add(nova_mensagem)
+            db.session.commit()
+
+            # Registrar no log para auditoria
             registrar_log(
                 "contato",
                 f"Mensagem de {nome} ({email}): {assunto}",
@@ -853,6 +876,130 @@ def admin_dashboard():
 def admin_logs():
     logs = Log.query.order_by(Log.data.desc()).all()
     return render_template("admin_logs.html", logs=logs)
+
+
+@app.route("/admin/mensagens", methods=["GET"])
+@admin_login_required
+def admin_mensagens():
+    page = request.args.get("page", 1, type=int)
+    per_page = 20
+
+    # Filtros
+    status = request.args.get("status", "todas")
+    tipo = request.args.get("tipo", "todos")
+
+    query = Mensagem.query
+
+    if status == "nao_lidas":
+        query = query.filter_by(lida=False)
+    elif status == "lidas":
+        query = query.filter_by(lida=True)
+    elif status == "respondidas":
+        query = query.filter_by(respondida=True)
+    elif status == "nao_respondidas":
+        query = query.filter_by(respondida=False)
+
+    if tipo != "todos":
+        query = query.filter_by(tipo=tipo)
+
+    mensagens = query.order_by(Mensagem.data.desc()).paginate(
+        page=page, per_page=per_page, error_out=False
+    )
+
+    # Estatísticas
+    total = Mensagem.query.count()
+    nao_lidas = Mensagem.query.filter_by(lida=False).count()
+    nao_respondidas = Mensagem.query.filter_by(respondida=False).count()
+
+    stats = {"total": total, "nao_lidas": nao_lidas, "nao_respondidas": nao_respondidas}
+
+    return render_template(
+        "admin_mensagens.html",
+        mensagens=mensagens,
+        stats=stats,
+        status_atual=status,
+        tipo_atual=tipo,
+    )
+
+
+@app.route("/admin/mensagem/<int:mensagem_id>", methods=["GET", "POST"])
+@admin_login_required
+def admin_mensagem_detalhes(mensagem_id):
+    mensagem = Mensagem.query.get_or_404(mensagem_id)
+
+    # Marcar como lida se ainda não foi
+    if not mensagem.lida:
+        mensagem.lida = True
+        db.session.commit()
+        registrar_log(
+            "mensagem_lida",
+            f"Mensagem #{mensagem.id} marcada como lida",
+            f"admin_{session.get('admin_id')}",
+            get_client_ip(),
+        )
+
+    if request.method == "POST":
+        resposta = sanitize_input(request.form.get("resposta", "").strip())
+
+        if resposta:
+            mensagem.resposta = resposta
+            mensagem.respondida = True
+            mensagem.data_resposta = datetime.utcnow()
+            mensagem.admin_id = session.get("admin_id")
+            db.session.commit()
+
+            registrar_log(
+                "mensagem_respondida",
+                f"Resposta enviada para mensagem #{mensagem.id}",
+                f"admin_{session.get('admin_id')}",
+                get_client_ip(),
+            )
+
+            flash("Resposta salva com sucesso!", "success")
+            return redirect(url_for("admin_mensagem_detalhes", mensagem_id=mensagem_id))
+        else:
+            flash("Por favor, digite uma resposta.", "error")
+
+    return render_template("admin_mensagem_detalhes.html", mensagem=mensagem)
+
+
+@app.route("/admin/mensagem/<int:mensagem_id>/marcar-lida", methods=["POST"])
+@admin_login_required
+def admin_marcar_lida(mensagem_id):
+    mensagem = Mensagem.query.get_or_404(mensagem_id)
+    mensagem.lida = not mensagem.lida
+    db.session.commit()
+
+    status = "lida" if mensagem.lida else "não lida"
+    registrar_log(
+        "mensagem_status",
+        f"Mensagem #{mensagem.id} marcada como {status}",
+        f"admin_{session.get('admin_id')}",
+        get_client_ip(),
+    )
+
+    flash(f"Mensagem marcada como {status}.", "success")
+    return redirect(url_for("admin_mensagens"))
+
+
+@app.route("/admin/mensagem/<int:mensagem_id>/excluir", methods=["POST"])
+@admin_login_required
+def admin_excluir_mensagem(mensagem_id):
+    mensagem = Mensagem.query.get_or_404(mensagem_id)
+
+    # Registrar exclusão antes de excluir
+    registrar_log(
+        "mensagem_excluida",
+        f"Mensagem excluída: {mensagem.nome} ({mensagem.email}) - {mensagem.assunto}",
+        f"admin_{session.get('admin_id')}",
+        get_client_ip(),
+    )
+
+    db.session.delete(mensagem)
+    db.session.commit()
+
+    flash("Mensagem excluída com sucesso.", "success")
+    return redirect(url_for("admin_mensagens"))
 
 
 @app.route("/admin/administradores", methods=["GET"])

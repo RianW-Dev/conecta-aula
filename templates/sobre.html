@@ -1,225 +1,53 @@
-{% extends 'base.html' %} {% block content %}
-<style>
-    .sobre-container {
-        max-width: 800px;
-        margin: 0 auto;
-        padding: 40px 20px;
-    }
+{% extends 'base.html' %}
+{% block content %}
+  <div class="hero">
+    <h2>Sobre Conecta Aula</h2>
+    <p>Somos uma plataforma que conecta professores entre si, facilitando substituições e colaborações no mercado de educação.</p>
+  </div>
 
-    .sobre-hero {
-        text-align: center;
-        margin-bottom: 50px;
-    }
+  <div class="how">
+    <h3>Objetivo</h3>
+    <p>
+      O Conecta Aula foi criado para resolver um problema comum no setor educacional: 
+      professores precisam encontrar colegas confiáveis para substituições de aula, seja por doença, 
+      compromisso pessoal ou falta de alunos em determinado período. Nossa plataforma simplifica esse processo, 
+      criando um espaço seguro e eficiente onde professores se encontram e colaboram.
+    </p>
+  </div>
 
-    .sobre-title {
-        font-size: 2.8em;
-        font-weight: 300;
-        color: #2d3748;
-        margin-bottom: 20px;
-    }
+  <div class="how">
+    <h3>Para Quem Serve</h3>
+    <ul>
+      <li>Professores particulares que precisam de substitutos</li>
+      <li>Professores que buscam oportunidades de aulas adicionais</li>
+      <li>Institutos e escolas que precisam de professores pontuais</li>
+      <li>Profissionais autônomos da educação</li>
+    </ul>
+  </div>
 
-    .sobre-subtitle {
-        font-size: 1.3em;
-        color: #4a5568;
-        margin-bottom: 30px;
-    }
+  <div class="how">
+    <h3>Como Começar</h3>
+    <ul>
+      <li><strong>Cadastre-se:</strong> Preencha seu perfil com informações sobre suas matérias, disponibilidade e modalidade (online/presencial).</li>
+      <li><strong>Encontre Colegas:</strong> Navegue pela plataforma e filtre professores por cidade, matéria e modalidade.</li>
+      <li><strong>Entre em Contato:</strong> Comunique-se diretamente via WhatsApp ou Telegram para combinar as substituições.</li>
+      <li><strong>Colabore:</strong> Avalie seus colegas e construa uma rede de confiança na educação.</li>
+    </ul>
+  </div>
 
-    .sobre-content {
-        background: white;
-        border-radius: 15px;
-        padding: 40px;
-        box-shadow: 0 5px 20px rgba(0, 0, 0, 0.08);
-        border: 1px solid #f0f4f8;
-        margin-bottom: 30px;
-    }
+  <div class="how">
+    <h3>Por Que Usar Conecta Aula</h3>
+    <ul>
+      <li>Rede de professores verificados e confiáveis</li>
+      <li>Busca rápida e filtragem por critérios específicos</li>
+      <li>Sistema de avaliações para garantir qualidade</li>
+      <li>Contato direto e seguro entre profissionais</li>
+      <li>Sem taxas ou burocracias</li>
+    </ul>
+  </div>
 
-    .section-title {
-        font-size: 1.8em;
-        color: #2d3748;
-        margin-bottom: 20px;
-        font-weight: 600;
-        border-bottom: 2px solid #e8f2f7;
-        padding-bottom: 10px;
-    }
-
-    .section-text {
-        font-size: 1.1em;
-        color: #4a5568;
-        line-height: 1.6;
-        margin-bottom: 25px;
-    }
-
-    .mission-vision {
-        display: grid;
-        grid-template-columns: 1fr 1fr;
-        gap: 30px;
-        margin: 40px 0;
-    }
-
-    .mission-card,
-    .vision-card {
-        background: #f7fafc;
-        padding: 25px;
-        border-radius: 12px;
-        border-left: 4px solid #667eea;
-    }
-
-    .card-title {
-        font-size: 1.4em;
-        font-weight: 600;
-        color: #2d3748;
-        margin-bottom: 15px;
-    }
-
-    .card-text {
-        color: #4a5568;
-        line-height: 1.5;
-    }
-
-    .values-list {
-        list-style: none;
-        padding: 0;
-        margin: 20px 0;
-    }
-
-    .values-list li {
-        padding: 10px 0;
-        border-bottom: 1px solid #e2e8f0;
-        font-size: 1.1em;
-        color: #4a5568;
-        position: relative;
-        padding-left: 30px;
-    }
-
-    .values-list li:before {
-        content: "✓";
-        position: absolute;
-        left: 0;
-        color: #48bb78;
-        font-weight: bold;
-        font-size: 1.2em;
-    }
-
-    @media (max-width: 768px) {
-        .sobre-container {
-            padding: 20px 15px;
-        }
-
-        .sobre-title {
-            font-size: 2.2em;
-        }
-
-        .sobre-subtitle {
-            font-size: 1.1em;
-        }
-
-        .sobre-content {
-            padding: 25px 20px;
-        }
-
-        .section-title {
-            font-size: 1.5em;
-        }
-
-        .section-text {
-            font-size: 1em;
-        }
-
-        .mission-vision {
-            grid-template-columns: 1fr;
-            gap: 20px;
-        }
-    }
-</style>
-
-<div class="sobre-container">
-    <div class="sobre-hero">
-        <h1 class="sobre-title">Sobre o Conecta Aula</h1>
-        <p class="sobre-subtitle">
-            Conectando educadores qualificados com quem precisa de ensino de
-            qualidade
-        </p>
-    </div>
-
-    <div class="sobre-content">
-        <h2 class="section-title">Nossa História</h2>
-        <p class="section-text">
-            O Conecta Aula nasceu da necessidade de resolver um problema real
-            enfrentado por instituições de ensino, escolas e famílias: encontrar
-            professores qualificados de forma rápida e eficiente. Percebemos que
-            muitos educadores talentosos estavam disponíveis, mas não havia uma
-            forma organizada de conectá-los com quem precisava de seus serviços.
-        </p>
-        <p class="section-text">
-            Nossa plataforma foi desenvolvida com foco na qualidade, segurança e
-            facilidade de uso, proporcionando uma experiência confiável tanto
-            para educadores quanto para quem busca seus serviços.
-        </p>
-    </div>
-
-    <div class="mission-vision">
-        <div class="mission-card">
-            <h3 class="card-title">Nossa Missão</h3>
-            <p class="card-text">
-                Facilitar a conexão entre educadores qualificados e pessoas que
-                necessitam de serviços educacionais, promovendo a continuidade
-                do aprendizado e a valorização do ensino de qualidade.
-            </p>
-        </div>
-        <div class="vision-card">
-            <h3 class="card-title">Nossa Visão</h3>
-            <p class="card-text">
-                Ser a principal plataforma de conexão educacional, reconhecida
-                pela qualidade de nossos profissionais e pela eficiência em
-                atender as necessidades educacionais de nossa comunidade.
-            </p>
-        </div>
-    </div>
-
-    <div class="sobre-content">
-        <h2 class="section-title">Nossos Valores</h2>
-        <ul class="values-list">
-            <li>
-                <strong>Qualidade:</strong> Priorizamos educadores qualificados
-                e experientes
-            </li>
-            <li>
-                <strong>Confiança:</strong> Sistema de avaliações e verificação
-                de perfis
-            </li>
-            <li>
-                <strong>Acessibilidade:</strong> Plataforma simples e fácil de
-                usar
-            </li>
-            <li>
-                <strong>Transparência:</strong> Informações claras sobre preços
-                e qualificações
-            </li>
-            <li>
-                <strong>Continuidade:</strong> Garantir que o aprendizado não
-                pare
-            </li>
-            <li>
-                <strong>Inovação:</strong> Sempre buscando melhorar nossa
-                plataforma
-            </li>
-        </ul>
-    </div>
-
-    <div class="sobre-content">
-        <h2 class="section-title">Como Garantimos a Qualidade</h2>
-        <p class="section-text">
-            Todos os professores cadastrados passam por um processo de
-            verificação que inclui análise de qualificações, experiência e
-            documentação. Além disso, nosso sistema de avaliações permite que
-            usuários compartilhem suas experiências, criando um ambiente de
-            transparência e confiança mútua.
-        </p>
-        <p class="section-text">
-            Trabalhamos continuamente para melhorar nossa plataforma,
-            implementando novas funcionalidades baseadas no feedback de nossos
-            usuários e nas necessidades do mercado educacional.
-        </p>
-    </div>
-</div>
+  <div style="text-align:center;margin:40px 0;">
+    <a href="/register" class="btn large">Cadastre-se Agora</a>
+    <a href="/teachers" class="btn large btn-outline">Explore Professores</a>
+  </div>
 {% endblock %}
