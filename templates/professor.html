@@ -302,7 +302,7 @@
         <div class="main-content">
             {% if professor.status_formacao %}
             <div class="info-card">
-                <h3>🎓 Formação e Experiência</h3>
+                <h3>Formação e Experiência</h3>
                 <div class="formation-badge">
                     {% if professor.status_formacao == 'formado' %}
                     Formado/Licenciado {% elif professor.status_formacao ==
@@ -317,19 +317,19 @@
             {% endif %}
 
             <div class="info-card">
-                <h3>📝 Sobre o Professor</h3>
+                <h3>Sobre o Professor</h3>
                 <p>{{ professor.descricao }}</p>
             </div>
 
             <div class="info-card">
-                <h3>📅 Disponibilidade</h3>
+                <h3>Disponibilidade</h3>
                 <p>{{ professor.disponibilidade }}</p>
             </div>
         </div>
 
         <div class="sidebar">
             <div class="contact-card">
-                <h3>💬 Contato</h3>
+                <h3>Contato</h3>
                 <div class="contact-number">{{ professor.contato }}</div>
                 <a
                     href="{{ contact_url }}"
@@ -343,7 +343,7 @@
 
             {% if professor.curriculo %}
             <div class="curriculum-card">
-                <h3>📄 Currículo</h3>
+                <h3>Currículo</h3>
                 <p style="margin: 0 0 15px 0; opacity: 0.9">
                     Visualizar currículo completo
                 </p>
