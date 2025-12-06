@@ -232,7 +232,10 @@
 <div class="user-container">
     <div class="user-hero">
         <h2>Meu Perfil</h2>
-        <p>Gerencie suas informações pessoais e encontre os melhores professores</p>
+        <p>
+            Gerencie suas informações pessoais e encontre os melhores
+            professores
+        </p>
     </div>
 
     <div class="user-card">
@@ -292,7 +295,9 @@
                         rows="4"
                         class="form-textarea"
                         placeholder="Conte um pouco sobre você, sua área de interesse, tipo de professor que procura..."
-                    >{{ current_user.bio or '' }}</textarea>
+                    >
+{{ current_user.bio or '' }}</textarea
+                    >
                 </div>
 
                 <div class="form-group">
@@ -312,16 +317,25 @@
                 <h3 class="section-title">Foto de Perfil</h3>
 
                 <div class="form-group">
-                    <label for="profile_pic" class="form-label">Escolher nova foto</label>
+                    <label for="profile_pic" class="form-label"
+                        >Escolher nova foto</label
+                    >
                     <input
                         type="file"
                         id="profile_pic"
                         name="profile_pic"
                         accept="image/*"
                         class="form-input"
-                        style="padding: 10px;"
+                        style="padding: 10px"
                     />
-                    <small style="color: #718096; font-size: 0.85em; margin-top: 5px; display: block;">
+                    <small
+                        style="
+                            color: #718096;
+                            font-size: 0.85em;
+                            margin-top: 5px;
+                            display: block;
+                        "
+                    >
                         Formatos aceitos: JPG, PNG, GIF (máx. 5MB)
                     </small>
                 </div>
@@ -332,7 +346,7 @@
 
         <div class="actions-section">
             <h3 class="section-title">Ações Rápidas</h3>
-            <p style="color: #4a5568; margin-bottom: 20px;">
+            <p style="color: #4a5568; margin-bottom: 20px">
                 O que você gostaria de fazer hoje?
             </p>
 
@@ -340,9 +354,37 @@
                 Encontrar Professores
             </a>
 
-            <a href="/register" class="action-button" style="background: linear-gradient(135deg, #ed8936 0%, #dd6b20 100%); box-shadow: 0 4px 15px rgba(237, 137, 54, 0.3);">
+            {% if teacher_profile %}
+            <a
+                href="/professor-profile"
+                class="action-button"
+                style="
+                    background: linear-gradient(
+                        135deg,
+                        #9f7aea 0%,
+                        #805ad5 100%
+                    );
+                    box-shadow: 0 4px 15px rgba(159, 122, 234, 0.3);
+                "
+            >
+                Meu Perfil de Professor
+            </a>
+            {% else %}
+            <a
+                href="/register"
+                class="action-button"
+                style="
+                    background: linear-gradient(
+                        135deg,
+                        #ed8936 0%,
+                        #dd6b20 100%
+                    );
+                    box-shadow: 0 4px 15px rgba(237, 137, 54, 0.3);
+                "
+            >
                 Cadastrar como Professor
             </a>
+            {% endif %}
         </div>
     </div>
 </div>

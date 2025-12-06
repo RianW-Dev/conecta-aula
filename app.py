@@ -407,8 +407,29 @@ def profile():
             num_disciplinas = len(disciplinas)
         return render_template("profile.html", num_disciplinas=num_disciplinas)
     else:
-        # É usuário comum - usar template de usuário
-        return render_template("profile_user.html")
+        # É usuário comum - verificar se tem perfil de professor (mesmo não aprovado)
+        teacher_profile = Teacher.query.filter_by(nome=current_user.nome).first()
+        return render_template("profile_user.html", teacher_profile=teacher_profile)
+
+
+@app.route("/professor-profile")
+@login_required
+def professor_profile_edit():
+    # Buscar perfil de professor do usuário logado
+    teacher = Teacher.query.filter_by(nome=current_user.nome).first()
+    if not teacher:
+        flash("Você não possui um perfil de professor cadastrado.", "error")
+        return redirect(url_for("profile"))
+
+    # Calcular estatísticas
+    num_disciplinas = 0
+    if teacher.materias:
+        disciplinas = [d.strip() for d in teacher.materias.split(",")]
+        num_disciplinas = len(disciplinas)
+
+    return render_template(
+        "profile.html", num_disciplinas=num_disciplinas, teacher=teacher
+    )
 
 
 @login_required
