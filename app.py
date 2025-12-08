@@ -208,6 +208,13 @@ class User(UserMixin, db.Model):
     cidade = db.Column(db.String(60))
     data_criacao = db.Column(db.DateTime, default=datetime.utcnow)
 
+    @property
+    def is_teacher(self):
+        """Verifica se o usuário é um professor aprovado"""
+        teacher = Teacher.query.filter_by(nome=self.nome, aprovado=True).first()
+        return teacher is not None
+
+
 
 class Mensagem(db.Model):
     id = db.Column(db.Integer, primary_key=True)
