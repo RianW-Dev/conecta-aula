@@ -261,6 +261,27 @@
                 </div>
             </div>
         </div>
+            <!-- Botão para editar perfil de professor -->
+            <div style="text-align: center; margin-top: 20px">
+                <a
+                    href="/professor-profile"
+                    style="
+                        display: inline-block;
+                        background: linear-gradient(135deg, #9f7aea 0%, #805ad5 100%);
+                        color: white;
+                        text-decoration: none;
+                        padding: 12px 30px;
+                        border-radius: 50px;
+                        font-weight: 600;
+                        transition: all 0.3s ease;
+                        box-shadow: 0 4px 15px rgba(159, 122, 234, 0.3);
+                    "
+                    onmouseover="this.style.transform='translateY(-2px)'; this.style.boxShadow='0 6px 20px rgba(159, 122, 234, 0.4)'"
+                    onmouseout="this.style.transform='translateY(0)'; this.style.boxShadow='0 4px 15px rgba(159, 122, 234, 0.3)'"
+                >
+                    ✏️ Editar Perfil de Professor
+                </a>
+            </div>
 
         <form method="post" enctype="multipart/form-data">
             <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />

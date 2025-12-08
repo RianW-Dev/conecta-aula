@@ -1,0 +1,338 @@
+{% extends 'base.html' %} {% block content %}
+<style>
+    .professor-edit-container {
+        max-width: 900px;
+        margin: 0 auto;
+        padding: 20px;
+    }
+
+    .professor-hero {
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        color: white;
+        padding: 40px 30px;
+        border-radius: 15px;
+        text-align: center;
+        margin-bottom: 30px;
+        box-shadow: 0 8px 25px rgba(102, 126, 234, 0.3);
+    }
+
+    .professor-hero h2 {
+        margin: 0 0 10px 0;
+        font-size: 2.2em;
+        font-weight: 300;
+    }
+
+    .professor-hero p {
+        margin: 0;
+        opacity: 0.9;
+        font-size: 1.1em;
+    }
+
+    .status-badge {
+        display: inline-block;
+        padding: 8px 20px;
+        border-radius: 50px;
+        font-weight: 600;
+        margin-top: 15px;
+        font-size: 0.95em;
+    }
+
+    .status-badge.aprovado {
+        background: #48bb78;
+        color: white;
+    }
+
+    .status-badge.pendente {
+        background: #ed8936;
+        color: white;
+    }
+
+    .edit-card {
+        background: white;
+        border-radius: 15px;
+        padding: 35px;
+        box-shadow: 0 5px 20px rgba(0, 0, 0, 0.08);
+        border: 1px solid #f0f4f8;
+        margin-bottom: 20px;
+    }
+
+    .form-section {
+        margin-bottom: 30px;
+    }
+
+    .section-title {
+        color: #2d3748;
+        font-size: 1.3em;
+        font-weight: 600;
+        margin-bottom: 20px;
+        padding-bottom: 10px;
+        border-bottom: 2px solid #e8f2f7;
+    }
+
+    .form-group {
+        margin-bottom: 20px;
+    }
+
+    .form-label {
+        display: block;
+        margin-bottom: 8px;
+        font-weight: 600;
+        color: #2d3748;
+        font-size: 0.95em;
+    }
+
+    .form-input,
+    .form-select,
+    .form-textarea {
+        width: 100%;
+        padding: 12px 15px;
+        border: 2px solid #e2e8f0;
+        border-radius: 10px;
+        font-size: 1em;
+        transition: all 0.3s ease;
+        background-color: #f8fafc;
+        box-sizing: border-box;
+        font-family: inherit;
+    }
+
+    .form-textarea {
+        resize: vertical;
+        min-height: 100px;
+    }
+
+    .form-input:focus,
+    .form-select:focus,
+    .form-textarea:focus {
+        outline: none;
+        border-color: #667eea;
+        background-color: white;
+        box-shadow: 0 0 0 3px rgba(102, 126, 234, 0.1);
+    }
+
+    .form-help {
+        font-size: 0.85em;
+        color: #718096;
+        margin-top: 5px;
+        display: block;
+    }
+
+    .save-button {
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        color: white;
+        border: none;
+        padding: 15px 40px;
+        font-size: 1.1em;
+        font-weight: 600;
+        border-radius: 50px;
+        cursor: pointer;
+        transition: all 0.3s ease;
+        box-shadow: 0 4px 15px rgba(102, 126, 234, 0.3);
+        width: 100%;
+    }
+
+    .save-button:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 6px 20px rgba(102, 126, 234, 0.4);
+    }
+
+    .back-link {
+        display: inline-block;
+        color: #667eea;
+        text-decoration: none;
+        font-weight: 600;
+        margin-bottom: 20px;
+        transition: all 0.3s ease;
+    }
+
+    .back-link:hover {
+        color: #764ba2;
+    }
+
+    @media (max-width: 768px) {
+        .professor-edit-container {
+            padding: 15px;
+        }
+
+        .professor-hero {
+            padding: 25px 20px;
+        }
+
+        .edit-card {
+            padding: 25px 20px;
+        }
+
+        .professor-hero h2 {
+            font-size: 1.8em;
+        }
+    }
+</style>
+
+<div class="professor-edit-container">
+    <a href="/profile" class="back-link">← Voltar ao Perfil</a>
+
+    <div class="professor-hero">
+        <h2>Editar Perfil de Professor</h2>
+        <p>Mantenha suas informações atualizadas para atrair mais alunos</p>
+        {% if teacher.aprovado %}
+        <span class="status-badge aprovado">✓ Perfil Aprovado</span>
+        {% else %}
+        <span class="status-badge pendente">⏳ Aguardando Aprovação</span>
+        {% endif %}
+    </div>
+
+    <div class="edit-card">
+        <form method="post" enctype="multipart/form-data">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+
+            <div class="form-section">
+                <h3 class="section-title">Informações Básicas</h3>
+
+                <div class="form-group">
+                    <label for="materias" class="form-label">Matérias que ensina *</label>
+                    <input type="text" id="materias" name="materias" value="{{ teacher.materias }}" required
+                        class="form-input" placeholder="Ex: Matemática, Física, Química" />
+                    <small class="form-help">Separe as matérias por vírgula</small>
+                </div>
+
+                <div class="form-group">
+                    <label for="cidade" class="form-label">Cidade *</label>
+                    <input type="text" id="cidade" name="cidade" value="{{ teacher.cidade }}" required
+                        class="form-input" placeholder="Ex: São Paulo" />
+                </div>
+
+                <div class="form-group">
+                    <label for="modalidade" class="form-label">Modalidade *</label>
+                    <select id="modalidade" name="modalidade" required class="form-select">
+                        <option value="">Selecione...</option>
+                        <option value="Presencial" {% if teacher.modalidade=="Presencial" %}selected{% endif %}>
+                            Presencial
+                        </option>
+                        <option value="Online" {% if teacher.modalidade=="Online" %}selected{% endif %}>
+                            Online
+                        </option>
+                        <option value="Ambos" {% if teacher.modalidade=="Ambos" %}selected{% endif %}>
+                            Presencial e Online
+                        </option>
+                    </select>
+                </div>
+
+                <div class="form-group">
+                    <label for="preco" class="form-label">Preço por hora</label>
+                    <input type="text" id="preco" name="preco" value="{{ teacher.preco or '' }}" class="form-input"
+                        placeholder="Ex: R$ 50/hora ou A combinar" />
+                </div>
+            </div>
+
+            <div class="form-section">
+                <h3 class="section-title">Disponibilidade e Contato</h3>
+
+                <div class="form-group">
+                    <label for="disponibilidade" class="form-label">Disponibilidade *</label>
+                    <input type="text" id="disponibilidade" name="disponibilidade" value="{{ teacher.disponibilidade }}"
+                        required class="form-input" placeholder="Ex: Segunda a sexta, manhã e tarde" />
+                </div>
+
+                <div class="form-group">
+                    <label for="contato" class="form-label">WhatsApp ou Telegram *</label>
+                    <input type="text" id="contato" name="contato" value="{{ teacher.contato }}" required
+                        class="form-input" placeholder="Ex: (11) 98765-4321" />
+                    <small class="form-help">Digite seu número com DDD para WhatsApp ou @usuario para
+                        Telegram</small>
+                </div>
+            </div>
+
+            <div class="form-section">
+                <h3 class="section-title">Sobre Você</h3>
+
+                <div class="form-group">
+                    <label for="descricao" class="form-label">Descrição do perfil</label>
+                    <textarea id="descricao" name="descricao" rows="5" class="form-textarea"
+                        placeholder="Conte sobre sua experiência, metodologia de ensino, diferenciais...">{{ teacher.descricao or '' }}</textarea>
+                    <small class="form-help">Máximo 500 caracteres</small>
+                </div>
+            </div>
+
+            <div class="form-section">
+                <h3 class="section-title">Formação Acadêmica</h3>
+
+                <div class="form-group">
+                    <label for="status_formacao" class="form-label">Status de Formação *</label>
+                    <select id="status_formacao" name="status_formacao" required class="form-select">
+                        <option value="">Selecione...</option>
+                        <option value="Graduado" {% if teacher.status_formacao=="Graduado" %}selected{% endif %}>
+                            Graduado
+                        </option>
+                        <option value="Pós-graduado" {% if teacher.status_formacao=="Pós-graduado" %}selected{% endif
+                            %}>
+                            Pós-graduado
+                        </option>
+                        <option value="Mestre" {% if teacher.status_formacao=="Mestre" %}selected{% endif %}>
+                            Mestre
+                        </option>
+                        <option value="Doutor" {% if teacher.status_formacao=="Doutor" %}selected{% endif %}>
+                            Doutor
+                        </option>
+                        <option value="Estudante" {% if teacher.status_formacao=="Estudante" %}selected{% endif %}>
+                            Estudante
+                        </option>
+                        <option value="Outro" {% if teacher.status_formacao=="Outro" %}selected{% endif %}>
+                            Outro
+                        </option>
+                    </select>
+                </div>
+
+                <div class="form-group">
+                    <label for="detalhes_formacao" class="form-label">Detalhes da Formação</label>
+                    <input type="text" id="detalhes_formacao" name="detalhes_formacao"
+                        value="{{ teacher.detalhes_formacao or '' }}" class="form-input"
+                        placeholder="Ex: Licenciatura em Matemática - USP" />
+                </div>
+            </div>
+
+            <div class="form-section">
+                <h3 class="section-title">Currículo</h3>
+
+                <div class="form-group">
+                    {% if teacher.curriculo %}
+                    <p style="color: #48bb78; margin-bottom: 10px">
+                        ✓ Você já possui um currículo cadastrado
+                    </p>
+                    <a href="/static/{{ teacher.curriculo }}" target="_blank" style="
+                            color: #667eea;
+                            text-decoration: none;
+                            font-weight: 600;
+                        ">Ver currículo atual</a>
+                    <p style="margin-top: 15px; margin-bottom: 8px; color: #718096">
+                        Deseja atualizar o currículo?
+                    </p>
+                    {% endif %}
+
+                    <label for="curriculo" class="form-label">Upload de Currículo (PDF)</label>
+                    <input type="file" id="curriculo" name="curriculo" accept=".pdf" class="form-input"
+                        style="padding: 10px" />
+                    <small class="form-help">Apenas arquivos PDF, máximo 2MB</small>
+                </div>
+            </div>
+
+            <button type="submit" class="save-button">
+                Salvar Alterações
+            </button>
+        </form>
+    </div>
+</div>
+
+<script>
+    // Adicionar efeito de foco suave nos inputs
+    document
+        .querySelectorAll(".form-input, .form-select, .form-textarea")
+        .forEach((input) => {
+            input.addEventListener("focus", function () {
+                this.style.transform = "translateY(-1px)";
+            });
+
+            input.addEventListener("blur", function () {
+                this.style.transform = "translateY(0)";
+            });
+        });
+</script>
+{% endblock %}

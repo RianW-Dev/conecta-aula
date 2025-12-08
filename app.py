@@ -463,7 +463,7 @@ def profile():
         return render_template("profile_user.html", teacher_profile=teacher_profile)
 
 
-@app.route("/professor-profile")
+@app.route("/professor-profile", methods=["GET", "POST"])
 @login_required
 def professor_profile_edit():
     # Buscar perfil de professor do usuário logado
@@ -472,6 +472,112 @@ def professor_profile_edit():
         flash("Você não possui um perfil de professor cadastrado.", "error")
         return redirect(url_for("profile"))
 
+    if request.method == "POST":
+        # Coletar dados do formulário
+        materias = sanitize_input(request.form.get("materias", "").strip())
+        cidade = sanitize_input(request.form.get("cidade", "").strip())
+        modalidade = request.form.get("modalidade", "").strip()
+        preco = sanitize_input(request.form.get("preco", "").strip())
+        disponibilidade = sanitize_input(
+            request.form.get("disponibilidade", "").strip()
+        )
+        descricao = sanitize_input(
+            request.form.get("descricao", "").strip(), "textarea"
+        )
+        contato = sanitize_input(request.form.get("contato", "").strip())
+        status_formacao = request.form.get("status_formacao", "").strip()
+        detalhes_formacao = sanitize_input(
+            request.form.get("detalhes_formacao", "").strip()
+        )
+
+        # Validações
+        erro = None
+
+        for field_name, field_value in [
+            ("materias", materias),
+            ("cidade", cidade),
+            ("descricao", descricao),
+        ]:
+            if field_value:
+                erro = validate_field_length(field_name, field_value)
+                if erro:
+                    break
+
+        if not erro and len(materias) < 3:
+            erro = "Matérias deve ter pelo menos 3 caracteres."
+        elif not erro and not re.match(r"^[A-Za-zÀ-ÿ,\s]+$", materias):
+            erro = "Matérias deve conter apenas letras e vírgulas."
+        elif not erro and not cidade:
+            erro = "Cidade é obrigatória."
+        elif not erro and not disponibilidade:
+            erro = "Disponibilidade é obrigatória."
+        elif not erro and not contato:
+            erro = "Contato é obrigatório."
+        elif not erro and not status_formacao:
+            erro = "Status de formação é obrigatório."
+        else:
+            if not erro:
+                contato_numeros = re.sub(r"\D", "", contato)
+                if len(contato_numeros) < 8:
+                    erro = "Contato deve ser um número de WhatsApp ou Telegram válido."
+
+        if erro:
+            flash(erro, "error")
+        else:
+            # Atualizar dados do professor
+            teacher.materias = materias
+            teacher.cidade = cidade
+            teacher.modalidade = modalidade
+            teacher.preco = preco
+            teacher.disponibilidade = disponibilidade
+            teacher.descricao = descricao
+            teacher.contato = contato
+            teacher.status_formacao = status_formacao
+            teacher.detalhes_formacao = detalhes_formacao
+
+            # Processar upload de currículo se houver
+            if "curriculo" in request.files:
+                file = request.files["curriculo"]
+                if file and file.filename != "":
+                    if not allowed_file(file.filename):
+                        flash("Currículo deve ser um arquivo PDF válido.", "error")
+                    else:
+                        filename = secure_filename(
+                            f"{hashlib.md5(f'{teacher.nome}{datetime.utcnow()}'.encode()).hexdigest()}_{file.filename}"
+                        )
+                        temp_path = os.path.join(app.config["UPLOAD_FOLDER"], filename)
+                        file.save(temp_path)
+
+                        if not validate_file_mimetype(temp_path):
+                            os.remove(temp_path)
+                            flash("Arquivo não é um PDF válido.", "error")
+                            registrar_log(
+                                "invalid_pdf",
+                                f"Tentativa de upload de arquivo inválido: {file.filename}",
+                                f"user_{current_user.id}",
+                                get_client_ip(),
+                            )
+                        else:
+                            # Remover currículo antigo se existir
+                            if teacher.curriculo:
+                                old_path = os.path.join(
+                                    basedir, "static", teacher.curriculo
+                                )
+                                if os.path.exists(old_path):
+                                    os.remove(old_path)
+
+                            teacher.curriculo = f"curriculos/{filename}"
+
+            db.session.commit()
+            registrar_log(
+                "professor_atualizado",
+                f"Professor {teacher.id} atualizou perfil",
+                f"user_{current_user.id}",
+                get_client_ip(),
+            )
+            flash("Perfil de professor atualizado com sucesso!", "success")
+            return redirect(url_for("professor_profile_edit"))
+
     # Calcular estatísticas
     num_disciplinas = 0
     if teacher.materias:
@@ -479,8 +585,9 @@ def professor_profile_edit():
         num_disciplinas = len(disciplinas)
 
     return render_template(
-        "profile.html", num_disciplinas=num_disciplinas, teacher=teacher
+        "professor_profile_edit.html", num_disciplinas=num_disciplinas, teacher=teacher
     )
+
 
 
 @login_required
