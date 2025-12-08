@@ -456,7 +456,7 @@ def profile():
         if teacher.materias:
             disciplinas = [d.strip() for d in teacher.materias.split(",")]
             num_disciplinas = len(disciplinas)
-        return render_template("profile.html", num_disciplinas=num_disciplinas)
+        return render_template("profile.html", num_disciplinas=num_disciplinas, teacher=teacher)
     else:
         # É usuário comum - verificar se tem perfil de professor (mesmo não aprovado)
         teacher_profile = Teacher.query.filter_by(nome=current_user.nome).first()
