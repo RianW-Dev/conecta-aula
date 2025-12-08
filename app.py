@@ -590,7 +590,6 @@ def professor_profile_edit():
 
 
 
-@login_required
 @app.route("/register", methods=["GET", "POST"])
 def register():
     if request.method == "POST":
@@ -604,7 +603,11 @@ def register():
             flash("Solicitação inválida.", "error")
             return redirect(url_for("register"))
 
+        # Coletar dados do formulário
         nome = sanitize_input(request.form.get("nome", "").strip())
+        email = sanitize_input(request.form.get("email", "").strip())
+        password = request.form.get("password", "")
+        confirm_password = request.form.get("confirm_password", "")
         materias = sanitize_input(request.form.get("materias", "").strip())
         cidade = sanitize_input(request.form.get("cidade", "").strip())
         modalidade = request.form.get("modalidade", "").strip()
@@ -623,16 +626,28 @@ def register():
 
         erro = None
 
-        for field_name, field_value in [
-            ("nome", nome),
-            ("materias", materias),
-            ("cidade", cidade),
-            ("descricao", descricao),
-        ]:
-            if field_value:
-                erro = validate_field_length(field_name, field_value)
-                if erro:
-                    break
+        # Validações de credenciais
+        if not email or "@" not in email:
+            erro = "Email é obrigatório e deve ser válido."
+        elif User.query.filter_by(email=email).first():
+            erro = "Este email já está cadastrado. Faça login ou use outro email."
+        elif len(password) < 6:
+            erro = "Senha deve ter pelo menos 6 caracteres."
+        elif password != confirm_password:
+            erro = "As senhas não conferem."
+        
+        # Validações de campos do professor
+        if not erro:
+            for field_name, field_value in [
+                ("nome", nome),
+                ("materias", materias),
+                ("cidade", cidade),
+                ("descricao", descricao),
+            ]:
+                if field_value:
+                    erro = validate_field_length(field_name, field_value)
+                    if erro:
+                        break
 
         if not erro and len(nome) < 3:
             erro = "Nome deve ter pelo menos 3 caracteres."
@@ -657,6 +672,7 @@ def register():
             return render_template(
                 "register.html",
                 nome=nome,
+                email=email,
                 materias=materias,
                 cidade=cidade,
                 modalidade=modalidade,
@@ -677,6 +693,7 @@ def register():
                     return render_template(
                         "register.html",
                         nome=nome,
+                        email=email,
                         materias=materias,
                         cidade=cidade,
                         modalidade=modalidade,
@@ -705,6 +722,7 @@ def register():
                     return render_template(
                         "register.html",
                         nome=nome,
+                        email=email,
                         materias=materias,
                         cidade=cidade,
                         modalidade=modalidade,
@@ -718,33 +736,75 @@ def register():
 
                 curriculo_path = f"curriculos/{filename}"
 
-        teacher = Teacher(
-            nome=nome,
-            materias=materias,
-            cidade=cidade,
-            modalidade=modalidade,
-            preco=preco,
-            disponibilidade=disponibilidade,
-            descricao=descricao,
-            contato=contato,
-            curriculo=curriculo_path,
-            aprovado=False,
-            status_formacao=status_formacao,
-            detalhes_formacao=detalhes_formacao,
-        )
-        db.session.add(teacher)
-        db.session.commit()
-        logger.info(f"✅ Professor salvo no banco: {nome} (ID: {teacher.id})")
-        registrar_log(
-            "professor_criado", f"Novo professor: {nome}", "público", get_client_ip()
-        )
-        flash(
-            "Cadastro realizado com sucesso! Aguarde aprovação do administrador.",
-            "success",
-        )
-        return redirect(url_for("teachers"))
+        try:
+            # Criar conta de usuário primeiro
+            user = User(
+                nome=nome,
+                email=email,
+                password_hash=generate_password_hash(
+                    password, method="pbkdf2:sha256"
+                ),
+                cidade=cidade,
+            )
+            db.session.add(user)
+            db.session.flush()  # Garante que o user.id está disponível
+
+            # Criar perfil de professor
+            teacher = Teacher(
+                nome=nome,
+                materias=materias,
+                cidade=cidade,
+                modalidade=modalidade,
+                preco=preco,
+                disponibilidade=disponibilidade,
+                descricao=descricao,
+                contato=contato,
+                curriculo=curriculo_path,
+                aprovado=False,
+                status_formacao=status_formacao,
+                detalhes_formacao=detalhes_formacao,
+            )
+            db.session.add(teacher)
+            db.session.commit()
+
+            logger.info(f"✅ Usuário e Professor criados: {nome} (User ID: {user.id}, Teacher ID: {teacher.id})")
+            registrar_log(
+                "professor_criado", 
+                f"Novo professor com conta: {nome} ({email})", 
+                f"user_{user.id}", 
+                get_client_ip()
+            )
+
+            # Fazer login automático
+            login_user(user)
+
+            flash(
+                "Cadastro realizado com sucesso! Aguarde aprovação do administrador para que seu perfil fique visível.",
+                "success",
+            )
+            return redirect(url_for("profile"))
+
+        except Exception as e:
+            db.session.rollback()
+            logger.error(f"Erro ao criar professor: {e}")
+            flash("Erro ao realizar cadastro. Tente novamente.", "error")
+            return render_template(
+                "register.html",
+                nome=nome,
+                email=email,
+                materias=materias,
+                cidade=cidade,
+                modalidade=modalidade,
+                preco=preco,
+                disponibilidade=disponibilidade,
+                descricao=descricao,
+                contato=contato,
+                status_formacao=status_formacao,
+                detalhes_formacao=detalhes_formacao,
+            )
 
     return render_template("register.html")
+
 
 
 @login_required
