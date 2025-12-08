@@ -241,11 +241,7 @@
     <div class="user-card">
         <div class="user-avatar-section">
             {% if current_user.profile_pic %}
-            <img
-                src="/{{ current_user.profile_pic }}"
-                alt="Foto de perfil"
-                class="user-avatar"
-            />
+            <img src="/{{ current_user.profile_pic }}" alt="Foto de perfil" class="user-avatar" />
             {% else %}
             <div class="avatar-placeholder">
                 {{ current_user.nome[0].upper() if current_user.nome else '?' }}
@@ -276,40 +272,21 @@
 
                 <div class="form-group">
                     <label for="nome" class="form-label">Nome completo</label>
-                    <input
-                        type="text"
-                        id="nome"
-                        name="nome"
-                        value="{{ current_user.nome }}"
-                        required
-                        class="form-input"
-                        placeholder="Digite seu nome completo"
-                    />
+                    <input type="text" id="nome" name="nome" value="{{ current_user.nome }}" required class="form-input"
+                        placeholder="Digite seu nome completo" />
                 </div>
 
                 <div class="form-group">
                     <label for="bio" class="form-label">Sobre você</label>
-                    <textarea
-                        id="bio"
-                        name="bio"
-                        rows="4"
-                        class="form-textarea"
-                        placeholder="Conte um pouco sobre você, sua área de interesse, tipo de professor que procura..."
-                    >
-{{ current_user.bio or '' }}</textarea
-                    >
+                    <textarea id="bio" name="bio" rows="4" class="form-textarea"
+                        placeholder="Conte um pouco sobre você, sua área de interesse, tipo de professor que procura...">
+{{ current_user.bio or '' }}</textarea>
                 </div>
 
                 <div class="form-group">
                     <label for="cidade" class="form-label">Cidade</label>
-                    <input
-                        type="text"
-                        id="cidade"
-                        name="cidade"
-                        value="{{ current_user.cidade or '' }}"
-                        class="form-input"
-                        placeholder="Em qual cidade você mora?"
-                    />
+                    <input type="text" id="cidade" name="cidade" value="{{ current_user.cidade or '' }}"
+                        class="form-input" placeholder="Em qual cidade você mora?" />
                 </div>
             </div>
 
@@ -317,25 +294,15 @@
                 <h3 class="section-title">Foto de Perfil</h3>
 
                 <div class="form-group">
-                    <label for="profile_pic" class="form-label"
-                        >Escolher nova foto</label
-                    >
-                    <input
-                        type="file"
-                        id="profile_pic"
-                        name="profile_pic"
-                        accept="image/*"
-                        class="form-input"
-                        style="padding: 10px"
-                    />
-                    <small
-                        style="
+                    <label for="profile_pic" class="form-label">Escolher nova foto</label>
+                    <input type="file" id="profile_pic" name="profile_pic" accept="image/*" class="form-input"
+                        style="padding: 10px" />
+                    <small style="
                             color: #718096;
                             font-size: 0.85em;
                             margin-top: 5px;
                             display: block;
-                        "
-                    >
+                        ">
                         Formatos aceitos: JPG, PNG, GIF (máx. 5MB)
                     </small>
                 </div>
@@ -350,38 +317,32 @@
                 O que você gostaria de fazer hoje?
             </p>
 
+            {% if not teacher_profile %}
             <a href="/teachers" class="action-button">
                 Encontrar Professores
             </a>
+            {% endif %}
 
             {% if teacher_profile %}
-            <a
-                href="/professor-profile"
-                class="action-button"
-                style="
+            <a href="/professor-profile" class="action-button" style="
                     background: linear-gradient(
                         135deg,
                         #9f7aea 0%,
                         #805ad5 100%
                     );
                     box-shadow: 0 4px 15px rgba(159, 122, 234, 0.3);
-                "
-            >
+                ">
                 Meu Perfil de Professor
             </a>
             {% else %}
-            <a
-                href="/register"
-                class="action-button"
-                style="
+            <a href="/register" class="action-button" style="
                     background: linear-gradient(
                         135deg,
                         #ed8936 0%,
                         #dd6b20 100%
                     );
                     box-shadow: 0 4px 15px rgba(237, 137, 54, 0.3);
-                "
-            >
+                ">
                 Cadastrar como Professor
             </a>
             {% endif %}
