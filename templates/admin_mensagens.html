@@ -86,11 +86,7 @@
                 >
                     <option
                         value="todas"
-                        {%
-                        if
-                        status_atual=""
-                        ="todas"
-                        %}selected{%
+                        {% if status_atual == "todas" %}selected{%
                         endif
                         %}
                     >
@@ -98,11 +94,7 @@
                     </option>
                     <option
                         value="nao_lidas"
-                        {%
-                        if
-                        status_atual=""
-                        ="nao_lidas"
-                        %}selected{%
+                        {% if status_atual == "nao_lidas" %}selected{%
                         endif
                         %}
                     >
@@ -110,11 +102,7 @@
                     </option>
                     <option
                         value="lidas"
-                        {%
-                        if
-                        status_atual=""
-                        ="lidas"
-                        %}selected{%
+                        {% if status_atual == "lidas" %}selected{%
                         endif
                         %}
                     >
@@ -122,11 +110,7 @@
                     </option>
                     <option
                         value="nao_respondidas"
-                        {%
-                        if
-                        status_atual=""
-                        ="nao_respondidas"
-                        %}selected{%
+                        {% if status_atual == "nao_respondidas" %}selected{%
                         endif
                         %}
                     >
@@ -134,11 +118,7 @@
                     </option>
                     <option
                         value="respondidas"
-                        {%
-                        if
-                        status_atual=""
-                        ="respondidas"
-                        %}selected{%
+                        {% if status_atual == "respondidas" %}selected{%
                         endif
                         %}
                     >
@@ -161,11 +141,7 @@
                 >
                     <option
                         value="todos"
-                        {%
-                        if
-                        tipo_atual=""
-                        ="todos"
-                        %}selected{%
+                        {% if tipo_atual == "todos" %}selected{%
                         endif
                         %}
                     >
@@ -173,11 +149,7 @@
                     </option>
                     <option
                         value="duvida"
-                        {%
-                        if
-                        tipo_atual=""
-                        ="duvida"
-                        %}selected{%
+                        {% if tipo_atual == "duvida" %}selected{%
                         endif
                         %}
                     >
@@ -185,11 +157,7 @@
                     </option>
                     <option
                         value="sugestao"
-                        {%
-                        if
-                        tipo_atual=""
-                        ="sugestao"
-                        %}selected{%
+                        {% if tipo_atual == "sugestao" %}selected{%
                         endif
                         %}
                     >
@@ -197,11 +165,7 @@
                     </option>
                     <option
                         value="reclamacao"
-                        {%
-                        if
-                        tipo_atual=""
-                        ="reclamacao"
-                        %}selected{%
+                        {% if tipo_atual == "reclamacao" %}selected{%
                         endif
                         %}
                     >
@@ -209,11 +173,7 @@
                     </option>
                     <option
                         value="elogio"
-                        {%
-                        if
-                        tipo_atual=""
-                        ="elogio"
-                        %}selected{%
+                        {% if tipo_atual == "elogio" %}selected{%
                         endif
                         %}
                     >
@@ -221,11 +181,7 @@
                     </option>
                     <option
                         value="outro"
-                        {%
-                        if
-                        tipo_atual=""
-                        ="outro"
-                        %}selected{%
+                        {% if tipo_atual == "outro" %}selected{%
                         endif
                         %}
                     >
