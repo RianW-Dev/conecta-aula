@@ -1,170 +1,42 @@
-{% extends 'base.html' %} {% block content %}
+{% extends 'base.html' %}
+{% block content %}
 <style>
-    .profile-container {
-        max-width: 800px;
+    /* Estilos do professor_profile_edit.html + adições */
+    .professor-edit-container {
+        max-width: 900px;
         margin: 0 auto;
         padding: 20px;
     }
 
-    .profile-hero {
+    .professor-hero {
         background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
         color: white;
         padding: 40px 30px;
         border-radius: 15px;
         text-align: center;
         margin-bottom: 30px;
-        box-shadow: 0 8px 25px rgba(0, 0, 0, 0.1);
+        box-shadow: 0 8px 25px rgba(102, 126, 234, 0.3);
     }
 
-    .profile-hero h2 {
+    .professor-hero h2 {
         margin: 0 0 10px 0;
         font-size: 2.2em;
         font-weight: 300;
     }
 
-    .profile-hero p {
+    .professor-hero p {
         margin: 0;
         opacity: 0.9;
         font-size: 1.1em;
     }
 
-    .profile-card {
+    .edit-card {
         background: white;
         border-radius: 15px;
         padding: 35px;
         box-shadow: 0 5px 20px rgba(0, 0, 0, 0.08);
         border: 1px solid #f0f4f8;
-    }
-
-    .profile-avatar-section {
-        text-align: center;
-        margin-bottom: 35px;
-        padding-bottom: 25px;
-        border-bottom: 1px solid #e8f2f7;
-    }
-
-    .profile-avatar {
-        width: 130px;
-        height: 130px;
-        border-radius: 50%;
-        object-fit: cover;
-        border: 4px solid #667eea;
-        box-shadow: 0 5px 15px rgba(102, 126, 234, 0.3);
-        margin-bottom: 15px;
-    }
-
-    .avatar-placeholder {
-        width: 130px;
-        height: 130px;
-        border-radius: 50%;
-        background: linear-gradient(135deg, #667eea, #764ba2);
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        color: white;
-        font-size: 3em;
-        font-weight: bold;
-        margin: 0 auto 15px auto;
-        box-shadow: 0 5px 15px rgba(102, 126, 234, 0.3);
-    }
-
-    .form-group {
-        margin-bottom: 25px;
-    }
-
-    .form-label {
-        display: block;
-        margin-bottom: 8px;
-        font-weight: 600;
-        color: #2d3748;
-        font-size: 0.95em;
-    }
-
-    .form-input {
-        width: 100%;
-        padding: 12px 15px;
-        border: 2px solid #e2e8f0;
-        border-radius: 10px;
-        font-size: 1em;
-        transition: all 0.3s ease;
-        background-color: #f8fafc;
-        box-sizing: border-box;
-    }
-
-    .form-input:focus {
-        outline: none;
-        border-color: #667eea;
-        background-color: white;
-        box-shadow: 0 0 0 3px rgba(102, 126, 234, 0.1);
-    }
-
-    .form-textarea {
-        width: 100%;
-        padding: 12px 15px;
-        border: 2px solid #e2e8f0;
-        border-radius: 10px;
-        font-size: 1em;
-        transition: all 0.3s ease;
-        background-color: #f8fafc;
-        resize: vertical;
-        min-height: 100px;
-        font-family: inherit;
-        box-sizing: border-box;
-    }
-
-    .form-textarea:focus {
-        outline: none;
-        border-color: #667eea;
-        background-color: white;
-        box-shadow: 0 0 0 3px rgba(102, 126, 234, 0.1);
-    }
-
-    .file-input-wrapper {
-        position: relative;
-        display: inline-block;
-        width: 100%;
-    }
-
-    .file-input {
-        width: 100%;
-        padding: 12px 15px;
-        border: 2px dashed #cbd5e0;
-        border-radius: 10px;
-        background-color: #f8fafc;
-        cursor: pointer;
-        transition: all 0.3s ease;
-        text-align: center;
-        font-size: 0.95em;
-        color: #4a5568;
-    }
-
-    .file-input:hover {
-        border-color: #667eea;
-        background-color: #f0f4f8;
-    }
-
-    .save-button {
-        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-        color: white;
-        border: none;
-        padding: 15px 40px;
-        font-size: 1.1em;
-        font-weight: 600;
-        border-radius: 50px;
-        cursor: pointer;
-        transition: all 0.3s ease;
-        box-shadow: 0 4px 15px rgba(102, 126, 234, 0.3);
-        margin-top: 20px;
-        width: 100%;
-    }
-
-    .save-button:hover {
-        transform: translateY(-2px);
-        box-shadow: 0 6px 20px rgba(102, 126, 234, 0.4);
-    }
-
-    .save-button:active {
-        transform: translateY(0);
+        margin-bottom: 20px;
     }
 
     .form-section {
@@ -180,129 +52,143 @@
         border-bottom: 2px solid #e8f2f7;
     }
 
-    .profile-stats {
-        display: grid;
-        grid-template-columns: 1fr 1fr;
-        gap: 15px;
-        margin-bottom: 25px;
+    .form-group {
+        margin-bottom: 20px;
     }
 
-    .stat-card {
-        background: #f8fafc;
-        padding: 15px;
+    .form-label {
+        display: block;
+        margin-bottom: 8px;
+        font-weight: 600;
+        color: #2d3748;
+        font-size: 0.95em;
+    }
+
+    .form-input,
+    .form-select,
+    .form-textarea {
+        width: 100%;
+        padding: 12px 15px;
+        border: 2px solid #e2e8f0;
         border-radius: 10px;
-        text-align: center;
-        border: 1px solid #e2e8f0;
+        font-size: 1em;
+        transition: all 0.3s ease;
+        background-color: #f8fafc;
+        box-sizing: border-box;
+        font-family: inherit;
     }
 
-    .stat-number {
-        font-size: 1.5em;
-        font-weight: bold;
-        color: #667eea;
-        margin-bottom: 5px;
+    .form-textarea {
+        resize: vertical;
+        min-height: 100px;
     }
 
-    .stat-label {
-        font-size: 0.9em;
+    .form-input:focus,
+    .form-select:focus,
+    .form-textarea:focus {
+        outline: none;
+        border-color: #667eea;
+        background-color: white;
+        box-shadow: 0 0 0 3px rgba(102, 126, 234, 0.1);
+    }
+
+    .form-help {
+        font-size: 0.85em;
         color: #718096;
+        margin-top: 5px;
+        display: block;
+    }
+
+    .save-button {
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        color: white;
+        border: none;
+        padding: 15px 40px;
+        font-size: 1.1em;
+        font-weight: 600;
+        border-radius: 50px;
+        cursor: pointer;
+        transition: all 0.3s ease;
+        box-shadow: 0 4px 15px rgba(102, 126, 234, 0.3);
+        width: 100%;
+    }
+
+    .save-button:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 6px 20px rgba(102, 126, 234, 0.4);
+    }
+
+    .action-buttons {
+        text-align: center;
+        margin: 20px 0;
+        display: flex;
+        gap: 15px;
+        justify-content: center;
+        flex-wrap: wrap;
+    }
+
+    .action-btn {
+        display: inline-block;
+        padding: 12px 30px;
+        border-radius: 50px;
+        font-weight: 600;
+        text-decoration: none;
+        transition: all 0.3s ease;
+        color: white;
+    }
+
+    .action-btn.green {
+        background: linear-gradient(135deg, #48bb78 0%, #38a169 100%);
+        box-shadow: 0 4px 15px rgba(72, 187, 120, 0.3);
+    }
+
+    .action-btn:hover {
+        transform: translateY(-2px);
     }
 
     @media (max-width: 768px) {
-        .profile-container {
+        .professor-edit-container {
             padding: 15px;
         }
 
-        .profile-hero {
+        .professor-hero {
             padding: 25px 20px;
         }
 
-        .profile-card {
+        .edit-card {
             padding: 25px 20px;
         }
 
-        .profile-hero h2 {
+        .professor-hero h2 {
             font-size: 1.8em;
-        }
-
-        .profile-stats {
-            grid-template-columns: 1fr;
         }
     }
 </style>
 
-<div class="profile-container">
-    <div class="profile-hero">
+<div class="professor-edit-container">
+    <div class="professor-hero">
         <h2>Meu Perfil</h2>
-        <p>Gerencie suas informações pessoais e personalize seu perfil</p>
+        <p>Gerencie suas informações pessoais{% if teacher %} e profissionais{% endif %}</p>
     </div>
 
-    <div class="profile-card">
-        <div class="profile-avatar-section">
-            {% if current_user.profile_pic %}
-            <img src="/{{ current_user.profile_pic }}" alt="Foto de perfil" class="profile-avatar" />
-            {% else %}
-            <div class="avatar-placeholder">
-                {{ current_user.nome[0].upper() if current_user.nome else '?' }}
-            </div>
-            {% endif %}
+    {% if teacher %}
+    <div class="action-buttons">
+        <a href="/professor/{{ teacher.id }}" target="_blank" class="action-btn green">
+            Ver Meu Perfil Público
+        </a>
+    </div>
+    {% endif %}
 
-            <div class="profile-stats">
-                <div class="stat-card">
-                    <div class="stat-number">1</div>
-                    <div class="stat-label">Conta Ativa</div>
-                </div>
-                <div class="stat-card">
-                    <div class="stat-number">{{ num_disciplinas }}</div>
-                    <div class="stat-label">Disciplinas</div>
-                </div>
-            </div>
-        </div>
-        <!-- Botões de ação do professor -->
-        <div
-            style="text-align: center; margin-top: 20px; display: flex; gap: 15px; justify-content: center; flex-wrap: wrap">
-            <a href="/professor-profile" style="
-                        display: inline-block;
-                        background: linear-gradient(135deg, #9f7aea 0%, #805ad5 100%);
-                        color: white;
-                        text-decoration: none;
-                        padding: 12px 30px;
-                        border-radius: 50px;
-                        font-weight: 600;
-                        transition: all 0.3s ease;
-                        box-shadow: 0 4px 15px rgba(159, 122, 234, 0.3);
-                    "
-                onmouseover="this.style.transform='translateY(-2px)'; this.style.boxShadow='0 6px 20px rgba(159, 122, 234, 0.4)'"
-                onmouseout="this.style.transform='translateY(0)'; this.style.boxShadow='0 4px 15px rgba(159, 122, 234, 0.3)'">
-                Editar Perfil de Professor
-            </a>
-
-            {% if teacher %}
-            <a href="/professor/{{ teacher.id }}" target="_blank" style="
-                        display: inline-block;
-                        background: linear-gradient(135deg, #48bb78 0%, #38a169 100%);
-                        color: white;
-                        text-decoration: none;
-                        padding: 12px 30px;
-                        border-radius: 50px;
-                        font-weight: 600;
-                        transition: all 0.3s ease;
-                        box-shadow: 0 4px 15px rgba(72, 187, 120, 0.3);
-                    "
-                onmouseover="this.style.transform='translateY(-2px)'; this.style.boxShadow='0 6px 20px rgba(72, 187, 120, 0.4)'"
-                onmouseout="this.style.transform='translateY(0)'; this.style.boxShadow='0 4px 15px rgba(72, 187, 120, 0.3)'">
-                Ver Meu Perfil Público
-            </a>
-            {% endif %}
-        </div>
-
+    <div class="edit-card">
         <form method="post" enctype="multipart/form-data">
             <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
 
+            <!-- Seção de Dados Pessoais -->
             <div class="form-section">
-                <h3 class="section-title">Informações Básicas</h3>
+                <h3 class="section-title">Informações Pessoais</h3>
 
                 <div class="form-group">
-                    <label for="nome" class="form-label">Nome completo</label>
+                    <label for="nome" class="form-label">Nome Completo *</label>
                     <input type="text" id="nome" name="nome" value="{{ current_user.nome }}" required class="form-input"
                         placeholder="Digite seu nome completo" />
                 </div>
@@ -310,58 +196,156 @@
                 <div class="form-group">
                     <label for="bio" class="form-label">Biografia</label>
                     <textarea id="bio" name="bio" rows="4" class="form-textarea"
-                        placeholder="Conte um pouco sobre você, suas experiências e interesses...">
-{{ current_user.bio or '' }}</textarea>
+                        placeholder="Conte um pouco sobre você...">{{ current_user.bio or '' }}</textarea>
                 </div>
 
                 <div class="form-group">
-                    <label for="cidade" class="form-label">Cidade</label>
-                    <input type="text" id="cidade" name="cidade" value="{{ current_user.cidade or '' }}"
-                        class="form-input" placeholder="Em qual cidade você mora?" />
+                    <label for="cidade" class="form-label">Cidade *</label>
+                    <input type="text" id="cidade" name="cidade" value="{{ current_user.cidade or '' }}" required
+                        class="form-input" placeholder="Ex: São Paulo" />
+                </div>
+
+                <div class="form-group">
+                    <label for="profile_pic" class="form-label">Foto de Perfil</label>
+                    <input type="file" id="profile_pic" name="profile_pic" accept="image/*" class="form-input"
+                        style="padding: 10px" />
+                    <small class="form-help">Formatos aceitos: JPG, PNG, GIF (máx. 5MB)</small>
+                </div>
+            </div>
+
+            <!-- Seção de Dados Profissionais (só para professores) -->
+            {% if teacher %}
+            <div class="form-section">
+                <h3 class="section-title">Dados Profissionais</h3>
+
+                <div class="form-group">
+                    <label for="materias" class="form-label">Matérias que Ensina *</label>
+                    <input type="text" id="materias" name="materias" value="{{ teacher.materias }}" required
+                        class="form-input" placeholder="Ex: Matemática, Física, Química" />
+                    <small class="form-help">Separe as matérias por vírgula</small>
+                </div>
+
+                <div class="form-group">
+                    <label for="modalidade" class="form-label">Modalidade *</label>
+                    <select id="modalidade" name="modalidade" required class="form-select">
+                        <option value="">Selecione...</option>
+                        <option value="Presencial" {% if teacher.modalidade=="Presencial" %}selected{% endif %}>
+                            Presencial
+                        </option>
+                        <option value="Online" {% if teacher.modalidade=="Online" %}selected{% endif %}>
+                            Online
+                        </option>
+                        <option value="Ambos" {% if teacher.modalidade=="Ambos" %}selected{% endif %}>
+                            Presencial e Online
+                        </option>
+                    </select>
+                </div>
+
+                <div class="form-group">
+                    <label for="preco" class="form-label">Preço por Hora</label>
+                    <input type="text" id="preco" name="preco" value="{{ teacher.preco or '' }}" class="form-input"
+                        placeholder="Ex: R$ 50/hora ou A combinar" />
+                </div>
+
+                <div class="form-group">
+                    <label for="disponibilidade" class="form-label">Disponibilidade *</label>
+                    <input type="text" id="disponibilidade" name="disponibilidade" value="{{ teacher.disponibilidade }}"
+                        required class="form-input" placeholder="Ex: Segunda a sexta, manhã e tarde" />
+                </div>
+
+                <div class="form-group">
+                    <label for="contato" class="form-label">WhatsApp ou Telegram *</label>
+                    <input type="text" id="contato" name="contato" value="{{ teacher.contato }}" required
+                        class="form-input" placeholder="Ex: (11) 98765-4321 ou @usuario" />
+                    <small class="form-help">Digite seu número com DDD ou @usuario do Telegram</small>
+                </div>
+
+                <div class="form-group">
+                    <label for="descricao" class="form-label">Descrição do Perfil</label>
+                    <textarea id="descricao" name="descricao" rows="5" class="form-textarea"
+                        placeholder="Conte sobre sua experiência, metodologia de ensino...">{{ teacher.descricao or '' }}</textarea>
+                    <small class="form-help">Máximo 500 caracteres</small>
                 </div>
             </div>
 
             <div class="form-section">
-                <h3 class="section-title">Foto de Perfil</h3>
+                <h3 class="section-title">Formação Acadêmica</h3>
 
                 <div class="form-group">
-                    <label for="profile_pic" class="form-label">Escolher nova foto</label>
-                    <div class="file-input-wrapper">
-                        <input type="file" id="profile_pic" name="profile_pic" accept="image/*" class="file-input" />
-                    </div>
-                    <small style="
-                            color: #718096;
-                            font-size: 0.85em;
-                            margin-top: 5px;
-                            display: block;
-                        ">
-                        document
-                        .getElementById("profile_pic")
-                        .addEventListener("change", function (e) {
-                        const fileName = e.target.files[0]?.name;
-                        const wrapper = e.target.closest(".file-input-wrapper");
+                    <label for="status_formacao" class="form-label">Status de Formação *</label>
+                    <select id="status_formacao" name="status_formacao" required class="form-select">
+                        <option value="">Selecione...</option>
+                        <option value="Graduado" {% if teacher.status_formacao=="Graduado" %}selected{% endif %}>
+                            Graduado
+                        </option>
+                        <option value="Pós-graduado" {% if teacher.status_formacao=="Pós-graduado" %}selected{% endif
+                            %}>
+                            Pós-graduado
+                        </option>
+                        <option value="Mestre" {% if teacher.status_formacao=="Mestre" %}selected{% endif %}>
+                            Mestre
+                        </option>
+                        <option value="Doutor" {% if teacher.status_formacao=="Doutor" %}selected{% endif %}>
+                            Doutor
+                        </option>
+                        <option value="Estudante" {% if teacher.status_formacao=="Estudante" %}selected{% endif %}>
+                            Estudante
+                        </option>
+                        <option value="Outro" {% if teacher.status_formacao=="Outro" %}selected{% endif %}>
+                            Outro
+                        </option>
+                    </select>
+                </div>
 
-                        if (fileName) {
-                        e.target.style.color = "#667eea";
-                        e.target.style.fontWeight = "600";
-                        e.target.setAttribute("data-text", `${fileName}`);
-                        } else {
-                        e.target.style.color = "#4a5568";
-                        e.target.style.fontWeight = "normal";
-                        }
-                        });
+                <div class="form-group">
+                    <label for="detalhes_formacao" class="form-label">Detalhes da Formação</label>
+                    <input type="text" id="detalhes_formacao" name="detalhes_formacao"
+                        value="{{ teacher.detalhes_formacao or '' }}" class="form-input"
+                        placeholder="Ex: Licenciatura em Matemática - USP" />
+                </div>
 
-                        // Adicionar efeito de foco suave nos inputs
-                        document
-                        .querySelectorAll(".form-input, .form-textarea")
-                        .forEach((input) => {
-                        input.addEventListener("focus", function () {
-                        this.style.transform = "translateY(-1px)";
-                        });
+                <div class="form-group">
+                    {% if teacher.curriculo %}
+                    <p style="color: #48bb78; margin-bottom: 10px">
+                        ✓ Você já possui um currículo cadastrado
+                    </p>
+                    <a href="/static/{{ teacher.curriculo }}" target="_blank" style="
+                            color: #667eea;
+                            text-decoration: none;
+                            font-weight: 600;
+                        ">Ver currículo atual</a>
+                    <p style="margin-top: 15px; margin-bottom: 8px; color: #718096">
+                        Deseja atualizar o currículo?
+                    </p>
+                    {% endif %}
 
-                        input.addEventListener("blur", function () {
-                        this.style.transform = "translateY(0)";
-                        });
-                        });
-                        </script>
-                        {% endblock %}
+                    <label for="curriculo" class="form-label">Upload de Currículo (PDF)</label>
+                    <input type="file" id="curriculo" name="curriculo" accept=".pdf" class="form-input"
+                        style="padding: 10px" />
+                    <small class="form-help">Apenas arquivos PDF, máximo 2MB</small>
+                </div>
+            </div>
+            {% endif %}
+
+            <button type="submit" class="save-button">
+                Salvar Alterações
+            </button>
+        </form>
+    </div>
+</div>
+
+<script>
+    // Adicionar efeito de foco suave nos inputs
+    document
+        .querySelectorAll(".form-input, .form-select, .form-textarea")
+        .forEach((input) => {
+            input.addEventListener("focus", function () {
+                this.style.transform = "translateY(-1px)";
+            });
+
+            input.addEventListener("blur", function () {
+                this.style.transform = "translateY(0)";
+            });
+        });
+</script>
+{% endblock %}
