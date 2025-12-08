@@ -1,0 +1,176 @@
+{% extends 'base.html' %}
+{% block content %}
+<style>
+    .admin-container {
+        max-width: 600px;
+        margin: 40px auto;
+        padding: 20px;
+    }
+
+    .admin-header {
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        color: white;
+        padding: 25px;
+        border-radius: 15px;
+        text-align: center;
+        margin-bottom: 30px;
+    }
+
+    .admin-header h2 {
+        margin: 0 0 10px 0;
+        font-size: 1.8em;
+    }
+
+    .admin-header p {
+        margin: 0;
+        opacity: 0.9;
+    }
+
+    .form-card {
+        background: white;
+        border-radius: 15px;
+        padding: 30px;
+        box-shadow: 0 5px 20px rgba(0, 0, 0, 0.08);
+    }
+
+    .teacher-info {
+        background: #f7fafc;
+        padding: 15px;
+        border-radius: 10px;
+        margin-bottom: 25px;
+        border-left: 4px solid #667eea;
+    }
+
+    .teacher-info p {
+        margin: 5px 0;
+        color: #2d3748;
+    }
+
+    .teacher-info strong {
+        color: #667eea;
+    }
+
+    .form-group {
+        margin-bottom: 20px;
+    }
+
+    .form-label {
+        display: block;
+        margin-bottom: 6px;
+        font-weight: 600;
+        color: #2d3748;
+        font-size: 0.95em;
+    }
+
+    .form-input {
+        width: 100%;
+        padding: 12px;
+        border: 2px solid #e2e8f0;
+        border-radius: 8px;
+        font-size: 1em;
+        transition: all 0.3s ease;
+        background-color: #f8fafc;
+        box-sizing: border-box;
+    }
+
+    .form-input:focus {
+        outline: none;
+        border-color: #667eea;
+        background-color: white;
+        box-shadow: 0 0 0 3px rgba(102, 126, 234, 0.1);
+    }
+
+    .form-help {
+        font-size: 0.85em;
+        color: #718096;
+        margin-top: 5px;
+    }
+
+    .submit-button {
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        color: white;
+        border: none;
+        padding: 14px 30px;
+        font-size: 1.05em;
+        font-weight: 600;
+        border-radius: 50px;
+        cursor: pointer;
+        transition: all 0.3s ease;
+        box-shadow: 0 4px 15px rgba(102, 126, 234, 0.3);
+        width: 100%;
+    }
+
+    .submit-button:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 6px 20px rgba(102, 126, 234, 0.4);
+    }
+
+    .cancel-link {
+        display: block;
+        text-align: center;
+        margin-top: 15px;
+        color: #718096;
+        text-decoration: none;
+        font-weight: 600;
+    }
+
+    .cancel-link:hover {
+        color: #667eea;
+    }
+</style>
+
+<div class="admin-container">
+    <div class="admin-header">
+        <h2>Criar Conta para Professor</h2>
+        <p>Crie credenciais de acesso para o professor</p>
+    </div>
+
+    <div class="form-card">
+        <div class="teacher-info">
+            <p><strong>Professor:</strong> {{ teacher.nome }}</p>
+            <p><strong>Matérias:</strong> {{ teacher.materias }}</p>
+            <p><strong>Cidade:</strong> {{ teacher.cidade }}</p>
+        </div>
+
+        <form method="post">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+            <div class="form-group">
+                <label for="email" class="form-label">Email *</label>
+                <input type="email" id="email" name="email" required class="form-input"
+                    placeholder="professor@email.com">
+                <small class="form-help">Este será o email de login do professor</small>
+            </div>
+
+            <div class="form-group">
+                <label for="password" class="form-label">Senha *</label>
+                <input type="password" id="password" name="password" required class="form-input"
+                    placeholder="Mínimo 6 caracteres" minlength="6">
+            </div>
+
+            <div class="form-group">
+                <label for="confirm_password" class="form-label">Confirmar Senha *</label>
+                <input type="password" id="confirm_password" name="confirm_password" required class="form-input"
+                    placeholder="Digite a senha novamente" minlength="6">
+            </div>
+
+            <button type="submit" class="submit-button">Criar Conta</button>
+            <a href="/admin/dashboard" class="cancel-link">Cancelar</a>
+        </form>
+    </div>
+</div>
+
+<script>
+    // Validar senhas iguais
+    document.querySelector('form').addEventListener('submit', function (e) {
+        const password = document.getElementById('password').value;
+        const confirmPassword = document.getElementById('confirm_password').value;
+
+        if (password !== confirmPassword) {
+            e.preventDefault();
+            alert('As senhas não conferem. Por favor, verifique.');
+            document.getElementById('confirm_password').focus();
+        }
+    });
+</script>
+{% endblock %}

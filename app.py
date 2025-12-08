@@ -815,36 +815,42 @@ def teachers():
     modalidade = request.args.get("modalidade", "").strip()
     disp = sanitize_input(request.args.get("disponibilidade", "").strip())
 
-    query = Teacher.query.filter_by(aprovado=True)
-    if materia:
-        query = query.filter(Teacher.materias.ilike(f"%{materia}%"))
-    if cidade:
-        query = query.filter(Teacher.cidade.ilike(f"%{cidade}%"))
-    if modalidade:
-        query = query.filter(Teacher.modalidade.ilike(f"%{modalidade}%"))
-    if disp:
-        query = query.filter(Teacher.disponibilidade.ilike(f"%{disp}%"))
+    # Só buscar professores se houver pelo menos um filtro aplicado
+    results = []
+    has_filters = materia or cidade or modalidade or disp
+    
+    if has_filters:
+        query = Teacher.query.filter_by(aprovado=True)
+        if materia:
+            query = query.filter(Teacher.materias.ilike(f"%{materia}%"))
+        if cidade:
+            query = query.filter(Teacher.cidade.ilike(f"%{cidade}%"))
+        if modalidade:
+            query = query.filter(Teacher.modalidade.ilike(f"%{modalidade}%"))
+        if disp:
+            query = query.filter(Teacher.disponibilidade.ilike(f"%{disp}%"))
 
-    # Buscar professores com suas avaliações
-    teachers = query.all()
+        # Buscar professores com suas avaliações
+        teachers = query.all()
 
-    # Calcular média de avaliações para cada professor
-    teachers_with_ratings = []
-    for teacher in teachers:
-        avaliacoes = Avaliacao.query.filter_by(professor_id=teacher.id).all()
-        if avaliacoes:
-            media = sum(av.nota for av in avaliacoes) / len(avaliacoes)
-        else:
-            media = 0
-        teachers_with_ratings.append((teacher, media))
+        # Calcular média de avaliações para cada professor
+        teachers_with_ratings = []
+        for teacher in teachers:
+            avaliacoes = Avaliacao.query.filter_by(professor_id=teacher.id).all()
+            if avaliacoes:
+                media = sum(av.nota for av in avaliacoes) / len(avaliacoes)
+            else:
+                media = 0
+            teachers_with_ratings.append((teacher, media))
 
-    # Ordenar por média (melhores primeiro), depois por ID
-    teachers_with_ratings.sort(key=lambda x: (x[1], x[0].id), reverse=True)
-    results = [teacher for teacher, rating in teachers_with_ratings]
+        # Ordenar por média (melhores primeiro), depois por ID
+        teachers_with_ratings.sort(key=lambda x: (x[1], x[0].id), reverse=True)
+        results = [teacher for teacher, rating in teachers_with_ratings]
 
     return render_template(
         "teachers.html",
         teachers=results,
+        has_filters=has_filters,
         filters={
             "materia": materia,
             "cidade": cidade,
@@ -1335,6 +1341,47 @@ def admin_rejeitar_teacher(teacher_id):
     flash("Professor rejeitado e removido.", "success")
     return redirect(url_for("admin_dashboard"))
 
+
+
+
+# Rota admin: Criar conta para professor existente
+@app.route("/admin/criar-conta-professor/<int:teacher_id>", methods=["GET", "POST"])
+@admin_login_required
+def admin_criar_conta_professor(teacher_id):
+    teacher = Teacher.query.get_or_404(teacher_id)
+    existing_user = User.query.filter_by(nome=teacher.nome).first()
+    if existing_user:
+        flash(f"Professor {teacher.nome} já possui uma conta User vinculada.", "error")
+        return redirect(url_for("admin_dashboard"))
+    if request.method == "POST":
+        email = sanitize_input(request.form.get("email", "").strip())
+        password = request.form.get("password", "")
+        confirm_password = request.form.get("confirm_password", "")
+        erro = None
+        if not email or "@" not in email:
+            erro = "Email é obrigatório e deve ser válido."
+        elif User.query.filter_by(email=email).first():
+            erro = "Este email já está em uso."
+        elif len(password) < 6:
+            erro = "Senha deve ter pelo menos 6 caracteres."
+        elif password != confirm_password:
+            erro = "As senhas não conferem."
+        if erro:
+            flash(erro, "error")
+        else:
+            try:
+                user = User(nome=teacher.nome, email=email, password_hash=generate_password_hash(password, method="pbkdf2:sha256"), cidade=teacher.cidade)
+                db.session.add(user)
+                db.session.commit()
+                logger.info(f"Admin criou conta para professor: {teacher.nome}")
+                registrar_log("admin_criou_conta", f"Admin criou conta para professor {teacher.nome} ({email})", f"admin_{session.get('admin_id')}", get_client_ip())
+                flash(f"Conta criada com sucesso para {teacher.nome}! Email: {email}", "success")
+                return redirect(url_for("admin_dashboard"))
+            except Exception as e:
+                db.session.rollback()
+                logger.error(f"Erro ao criar conta para professor: {e}")
+                flash("Erro ao criar conta. Tente novamente.", "error")
+    return render_template("admin_criar_conta_professor.html", teacher=teacher)
 
 def create_admin_seed():
     # Sempre recriar o admin principal para garantir hash compatível

@@ -1,8 +1,168 @@
 {% extends 'base.html' %}
 {% block content %}
-  <h2>Professores</h2>
+<style>
+  .search-container {
+    max-width: 900px;
+    margin: 40px auto;
+    padding: 20px;
+  }
+
+  .search-header {
+    text-align: center;
+    margin-bottom: 30px;
+  }
+
+  .search-header h2 {
+    font-size: 2.2em;
+    color: #2d3748;
+    margin-bottom: 10px;
+  }
+
+  .search-header p {
+    color: #718096;
+    font-size: 1.1em;
+  }
+
+  .filters {
+    background: white;
+    padding: 25px;
+    border-radius: 15px;
+    box-shadow: 0 5px 20px rgba(0, 0, 0, 0.08);
+    margin-bottom: 30px;
+  }
+
+  .filters input,
+  .filters select {
+    width: 100%;
+    padding: 12px;
+    margin-bottom: 15px;
+    border: 2px solid #e2e8f0;
+    border-radius: 8px;
+    font-size: 1em;
+    background-color: #f8fafc;
+    box-sizing: border-box;
+  }
+
+  .filters input:focus,
+  .filters select:focus {
+    outline: none;
+    border-color: #667eea;
+    background-color: white;
+  }
+
+  .filter-buttons {
+    display: flex;
+    gap: 10px;
+  }
+
+  .filter-buttons button,
+  .filter-buttons a {
+    flex: 1;
+    padding: 12px;
+    border-radius: 50px;
+    font-weight: 600;
+    text-align: center;
+    text-decoration: none;
+    transition: all 0.3s ease;
+  }
+
+  .btn {
+    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    color: white;
+    border: none;
+    cursor: pointer;
+  }
+
+  .btn:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 4px 15px rgba(102, 126, 234, 0.3);
+  }
+
+  .btn-outline {
+    background: white;
+    color: #667eea;
+    border: 2px solid #667eea;
+  }
+
+  .btn-outline:hover {
+    background: #f7fafc;
+  }
+
+  .empty-state {
+    text-align: center;
+    padding: 60px 20px;
+    background: white;
+    border-radius: 15px;
+    box-shadow: 0 5px 20px rgba(0, 0, 0, 0.08);
+  }
+
+  .empty-state-icon {
+    font-size: 4em;
+    margin-bottom: 20px;
+    opacity: 0.5;
+  }
+
+  .empty-state h3 {
+    color: #2d3748;
+    font-size: 1.5em;
+    margin-bottom: 10px;
+  }
+
+  .empty-state p {
+    color: #718096;
+    font-size: 1.1em;
+  }
+
+  .list {
+    display: grid;
+    gap: 20px;
+  }
+
+  .card {
+    background: white;
+    padding: 25px;
+    border-radius: 15px;
+    box-shadow: 0 5px 20px rgba(0, 0, 0, 0.08);
+    transition: all 0.3s ease;
+    border: 2px solid transparent;
+  }
+
+  .card:hover {
+    transform: translateY(-3px);
+    box-shadow: 0 8px 25px rgba(0, 0, 0, 0.12);
+    border-color: #667eea;
+  }
+
+  .card h3 {
+    color: #2d3748;
+    margin-bottom: 10px;
+  }
+
+  .card .meta {
+    color: #718096;
+    margin-bottom: 10px;
+  }
+
+  .card .desc {
+    color: #4a5568;
+    margin-bottom: 15px;
+  }
+
+  .card .small {
+    display: inline-block;
+    padding: 8px 20px;
+    font-size: 0.9em;
+  }
+</style>
+
+<div class="search-container">
+  <div class="search-header">
+    <h2>Buscar Professores</h2>
+    <p>Use os filtros abaixo para encontrar o professor ideal</p>
+  </div>
+
   <form method="get" class="filters">
-    <input type="text" name="materia" placeholder="Matéria" value="{{ filters.materia }}">
+    <input type="text" name="materia" placeholder="Matéria (ex: Matemática, Física...)" value="{{ filters.materia }}">
     <input type="text" name="cidade" placeholder="Cidade" value="{{ filters.cidade }}">
     <select name="modalidade">
       <option value="">Qualquer modalidade</option>
@@ -16,21 +176,37 @@
       <option value="tarde" {% if filters.disponibilidade=='tarde' %}selected{% endif %}>Tarde</option>
       <option value="noite" {% if filters.disponibilidade=='noite' %}selected{% endif %}>Noite</option>
     </select>
-    <button type="submit" class="btn">Filtrar</button>
-    <a href="/teachers" class="btn btn-outline">Limpar</a>
+    <div class="filter-buttons">
+      <button type="submit" class="btn">Buscar</button>
+      <a href="/teachers" class="btn-outline">Limpar Filtros</a>
+    </div>
   </form>
+
+  {% if not has_filters %}
+  <div class="empty-state">
+    <div class="empty-state-icon">🔍</div>
+    <h3>Pronto para encontrar um professor?</h3>
+    <p>Use os filtros acima para buscar professores por matéria, cidade, modalidade ou horário</p>
+  </div>
+  {% elif teachers %}
   <div class="list">
     {% for t in teachers %}
-      <a href="/professor/{{ t.id }}" style="text-decoration:none;color:inherit;">
-        <div class="card" style="cursor:pointer;">
-          <h3>{{ t.nome }}</h3>
-          <p class="meta">{{ t.materias }} • {{ t.cidade }} • {{ t.modalidade }} • R$ {{ t.preco }}</p>
-          <p class="desc">{{ t.disponibilidade }}</p>
-          <span class="btn small btn-outline" style="pointer-events:none;">Ver Perfil</span>
-        </div>
-      </a>
-    {% else %}
-      <p>Nenhum professor encontrado.</p>
+    <a href="/professor/{{ t.id }}" style="text-decoration:none;color:inherit;">
+      <div class="card" style="cursor:pointer;">
+        <h3>{{ t.nome }}</h3>
+        <p class="meta">{{ t.materias }} • {{ t.cidade }} • {{ t.modalidade }} • R$ {{ t.preco }}</p>
+        <p class="desc">{{ t.disponibilidade }}</p>
+        <span class="btn small btn-outline" style="pointer-events:none;">Ver Perfil</span>
+      </div>
+    </a>
     {% endfor %}
   </div>
+  {% else %}
+  <div class="empty-state">
+    <div class="empty-state-icon">😕</div>
+    <h3>Nenhum professor encontrado</h3>
+    <p>Tente ajustar os filtros ou limpar a busca para ver mais resultados</p>
+  </div>
+  {% endif %}
+</div>
 {% endblock %}
