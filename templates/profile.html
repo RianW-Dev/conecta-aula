@@ -335,45 +335,33 @@
                             margin-top: 5px;
                             display: block;
                         ">
-                        Formatos aceitos: JPG, PNG, GIF (máx. 5MB)
-                    </small>
-                </div>
-            </div>
+                        document
+                        .getElementById("profile_pic")
+                        .addEventListener("change", function (e) {
+                        const fileName = e.target.files[0]?.name;
+                        const wrapper = e.target.closest(".file-input-wrapper");
 
-            <button type="submit" class="save-button">Salvar Alterações</button>
-        </form>
-    </div>
-</div>
+                        if (fileName) {
+                        e.target.style.color = "#667eea";
+                        e.target.style.fontWeight = "600";
+                        e.target.setAttribute("data-text", `${fileName}`);
+                        } else {
+                        e.target.style.color = "#4a5568";
+                        e.target.style.fontWeight = "normal";
+                        }
+                        });
 
-<script>
-    // Melhorar a experiência do input de arquivo
-    document
-        .getElementById("profile_pic")
-        .addEventListener("change", function (e) {
-            const fileName = e.target.files[0]?.name;
-            const wrapper = e.target.closest(".file-input-wrapper");
+                        // Adicionar efeito de foco suave nos inputs
+                        document
+                        .querySelectorAll(".form-input, .form-textarea")
+                        .forEach((input) => {
+                        input.addEventListener("focus", function () {
+                        this.style.transform = "translateY(-1px)";
+                        });
 
-            if (fileName) {
-                e.target.style.color = "#667eea";
-                e.target.style.fontWeight = "600";
-                e.target.setAttribute("data-text", `${fileName}`);
-            } else {
-                e.target.style.color = "#4a5568";
-                e.target.style.fontWeight = "normal";
-            }
-        });
-
-    // Adicionar efeito de foco suave nos inputs
-    document
-        .querySelectorAll(".form-input, .form-textarea")
-        .forEach((input) => {
-            input.addEventListener("focus", function () {
-                this.style.transform = "translateY(-1px)";
-            });
-
-            input.addEventListener("blur", function () {
-                this.style.transform = "translateY(0)";
-            });
-        });
-</script>
-{% endblock %}
+                        input.addEventListener("blur", function () {
+                        this.style.transform = "translateY(0)";
+                        });
+                        });
+                        </script>
+                        {% endblock %}

@@ -405,20 +405,25 @@ def logout():
 @app.route("/profile", methods=["GET", "POST"])
 @login_required
 def profile():
+    # Buscar perfil de professor se existir
+    teacher = Teacher.query.filter_by(nome=current_user.nome).first()
+    
     if request.method == "POST":
+        # Processar dados pessoais
         nome = sanitize_input(request.form.get("nome", "").strip())
         bio = sanitize_input(request.form.get("bio", "").strip(), "textarea")
         cidade = sanitize_input(request.form.get("cidade", "").strip())
+        
         erro = None
         if len(nome) < 3:
             erro = "Nome deve ter pelo menos 3 caracteres."
-        if erro:
-            flash(erro, "error")
-        else:
+        
+        if not erro:
             current_user.nome = nome
             current_user.bio = bio
             current_user.cidade = cidade
-            profile_pic_path = None
+            
+            # Processar foto de perfil
             if "profile_pic" in request.files:
                 file = request.files["profile_pic"]
                 if file and file.filename != "":
@@ -436,7 +441,6 @@ def profile():
                         )
                         file.save(temp_path)
                         profile_pic_path = f"profile_pics/{filename}"
-                        # Remove old pic if exists
                         if current_user.profile_pic:
                             old_path = os.path.join(
                                 basedir, "static", current_user.profile_pic
@@ -444,30 +448,83 @@ def profile():
                             if os.path.exists(old_path):
                                 os.remove(old_path)
                         current_user.profile_pic = profile_pic_path
-            db.session.commit()
-            registrar_log(
-                "profile_updated",
-                f"Perfil atualizado: {current_user.id}",
-                "user",
-                get_client_ip(),
-            )
-            flash("Perfil atualizado com sucesso!", "success")
-            return redirect(url_for("profile"))
+            
+            # Se for professor, processar dados de professor também
+            if teacher:
+                materias = sanitize_input(request.form.get("materias", "").strip())
+                modalidade = request.form.get("modalidade", "").strip()
+                preco = sanitize_input(request.form.get("preco", "").strip())
+                disponibilidade = sanitize_input(request.form.get("disponibilidade", "").strip())
+                descricao = sanitize_input(request.form.get("descricao", "").strip(), "textarea")
+                contato = sanitize_input(request.form.get("contato", "").strip())
+                status_formacao = request.form.get("status_formacao", "").strip()
+                detalhes_formacao = sanitize_input(request.form.get("detalhes_formacao", "").strip())
+                
+                # Validações de professor
+                if materias and len(materias) < 3:
+                    erro = "Matérias deve ter pelo menos 3 caracteres."
+                elif materias and not re.match(r"^[A-Za-zÀ-ÿ,\s]+$", materias):
+                    erro = "Matérias deve conter apenas letras e vírgulas."
+                elif contato:
+                    contato_numeros = re.sub(r"\D", "", contato)
+                    if len(contato_numeros) < 8:
+                        erro = "Contato deve ser um número válido."
+                
+                if not erro:
+                    teacher.materias = materias
+                    teacher.cidade = cidade
+                    teacher.modalidade = modalidade
+                    teacher.preco = preco
+                    teacher.disponibilidade = disponibilidade
+                    teacher.descricao = descricao
+                    teacher.contato = contato
+                    teacher.status_formacao = status_formacao
+                    teacher.detalhes_formacao = detalhes_formacao
+                    
+                    # Processar currículo se houver
+                    if "curriculo" in request.files:
+                        file = request.files["curriculo"]
+                        if file and file.filename != "":
+                            if not allowed_file(file.filename):
+                                flash("Currículo deve ser um arquivo PDF válido.", "error")
+                            else:
+                                filename = secure_filename(
+                                    f"{hashlib.md5(f'{teacher.nome}{datetime.utcnow()}'.encode()).hexdigest()}_{file.filename}"
+                                )
+                                temp_path = os.path.join(app.config["UPLOAD_FOLDER"], filename)
+                                file.save(temp_path)
+                                if validate_file_mimetype(temp_path):
+                                    teacher.curriculo = f"curriculos/{filename}"
+                                else:
+                                    os.remove(temp_path)
+                                    flash("Arquivo não é um PDF válido.", "error")
+            
+            if erro:
+                flash(erro, "error")
+            else:
+                db.session.commit()
+                registrar_log(
+                    "profile_updated",
+                    f"Perfil atualizado: {current_user.id}",
+                    "user",
+                    get_client_ip(),
+                )
+                flash("Perfil atualizado com sucesso!", "success")
+                return redirect(url_for("profile"))
+        else:
+            flash(erro, "error")
 
-    # Verificar se o usuário é professor cadastrado
-    teacher = Teacher.query.filter_by(nome=current_user.nome, aprovado=True).first()
-
-    if teacher:
-        # É professor - usar template de professor
+    # Renderizar template apropriado
+    if teacher and teacher.aprovado:
+        # É professor aprovado - template completo
         num_disciplinas = 0
         if teacher.materias:
             disciplinas = [d.strip() for d in teacher.materias.split(",")]
             num_disciplinas = len(disciplinas)
         return render_template("profile.html", num_disciplinas=num_disciplinas, teacher=teacher)
     else:
-        # É usuário comum - verificar se tem perfil de professor (mesmo não aprovado)
-        teacher_profile = Teacher.query.filter_by(nome=current_user.nome).first()
-        return render_template("profile_user.html", teacher_profile=teacher_profile)
+        # É usuário comum
+        return render_template("profile_user.html", teacher_profile=teacher)
 
 
 @app.route("/professor-profile", methods=["GET", "POST"])
