@@ -46,21 +46,37 @@
     }
 
     .login-card.professor {
-        border-color: #667eea;
+        border-color: #e2e8f0;
         background: linear-gradient(135deg, #f8f9ff 0%, #f0f2ff 100%);
     }
 
-    .login-card.professor:hover {
-        border-color: #764ba2;
+    .login-card.professor.selected {
+        border-color: #667eea;
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        color: white;
+        box-shadow: 0 8px 25px rgba(102, 126, 234, 0.4);
+    }
+
+    .login-card.professor.selected .card-title,
+    .login-card.professor.selected .card-description {
+        color: white;
     }
 
     .login-card.student {
-        border-color: #48bb78;
+        border-color: #e2e8f0;
         background: linear-gradient(135deg, #f7fef9 0%, #f0fdf4 100%);
     }
 
-    .login-card.student:hover {
-        border-color: #38a169;
+    .login-card.student.selected {
+        border-color: #48bb78;
+        background: linear-gradient(135deg, #48bb78 0%, #38a169 100%);
+        color: white;
+        box-shadow: 0 8px 25px rgba(72, 187, 120, 0.4);
+    }
+
+    .login-card.student.selected .card-title,
+    .login-card.student.selected .card-description {
+        color: white;
     }
 
     .card-icon {
@@ -94,6 +110,7 @@
         color: #2d3748;
         margin-bottom: 10px;
         text-align: center;
+        transition: all 0.3s ease;
     }
 
     .form-subtitle {
@@ -195,7 +212,7 @@
     </div>
 
     <div class="login-cards">
-        <div class="login-card professor">
+        <div class="login-card professor" id="professor-card">
             <div class="card-icon">👨‍🏫</div>
             <div class="card-title">Sou Professor</div>
             <div class="card-description">
@@ -204,7 +221,7 @@
             </div>
         </div>
 
-        <div class="login-card student">
+        <div class="login-card student" id="student-card">
             <div class="card-icon">📚</div>
             <div class="card-title">Sou Aluno</div>
             <div class="card-description">
@@ -215,7 +232,7 @@
     </div>
 
     <div class="login-form-section">
-        <h3 class="form-title">Faça seu login</h3>
+        <h3 class="form-title" id="form-title">Faça seu login</h3>
         <p class="form-subtitle">
             Use suas credenciais para acessar sua conta
         </p>
@@ -225,27 +242,14 @@
 
             <div class="form-group">
                 <label for="email" class="form-label">Email:</label>
-                <input
-                    type="email"
-                    id="email"
-                    name="email"
-                    value="{{ email or '' }}"
-                    required
-                    class="form-input"
-                    placeholder="seu@email.com"
-                />
+                <input type="email" id="email" name="email" value="{{ email or '' }}" required class="form-input"
+                    placeholder="seu@email.com" />
             </div>
 
             <div class="form-group">
                 <label for="password" class="form-label">Senha:</label>
-                <input
-                    type="password"
-                    id="password"
-                    name="password"
-                    required
-                    class="form-input"
-                    placeholder="Digite sua senha"
-                />
+                <input type="password" id="password" name="password" required class="form-input"
+                    placeholder="Digite sua senha" />
             </div>
 
             <button type="submit" class="login-button">Entrar</button>
@@ -259,6 +263,35 @@
 </div>
 
 <script>
+    // Elementos
+    const professorCard = document.getElementById("professor-card");
+    const studentCard = document.getElementById("student-card");
+    const formTitle = document.getElementById("form-title");
+
+    // Função para selecionar card de professor
+    professorCard.addEventListener("click", function () {
+        // Remove seleção do card de aluno
+        studentCard.classList.remove("selected");
+
+        // Adiciona seleção ao card de professor
+        professorCard.classList.add("selected");
+
+        // Muda o texto do formulário
+        formTitle.textContent = "Faça seu login como professor";
+    });
+
+    // Função para selecionar card de aluno
+    studentCard.addEventListener("click", function () {
+        // Remove seleção do card de professor
+        professorCard.classList.remove("selected");
+
+        // Adiciona seleção ao card de aluno
+        studentCard.classList.add("selected");
+
+        // Muda o texto do formulário
+        formTitle.textContent = "Faça seu login como aluno";
+    });
+
     // Adicionar efeito de foco suave nos inputs
     document.querySelectorAll(".form-input").forEach((input) => {
         input.addEventListener("focus", function () {
