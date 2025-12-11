@@ -193,7 +193,7 @@ Acesse o painel em: `http://127.0.0.1:5000/admin/login`
 
 ---
 
-## 🔄 Atualizações Recentes (Dezembro 2024)
+## 🔄 Atualizações Recentes (Dezembro 2025)
 
 - ✅ Sistema de login unificado com email/senha
 - ✅ Cadastro de professor com criação automática de conta User
