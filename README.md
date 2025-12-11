@@ -215,4 +215,4 @@ Este projeto é um MVP educacional.
 
 ## 👨‍💻 Desenvolvedor
 
-Desenvolvido com ❤️ usando Flask, SQLite e boas práticas de desenvolvimento web.
+Desenvolvido usando Flask, SQLite e boas práticas de desenvolvimento web.
