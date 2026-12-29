@@ -1,0 +1,80 @@
+{% extends 'base.html' %}
+{% block content %}
+<div class="gestao-page">
+  <div class="gestao-header">
+    <div>
+      <p class="gestao-eyebrow">Área do professor</p>
+      <h1 class="gestao-title">Minhas candidaturas</h1>
+      <p class="gestao-lead">Acompanhe suas oportunidades, veja o andamento de cada processo e saiba quando uma instituição selecionar seu perfil.</p>
+    </div>
+    <a class="gestao-button" href="{{ url_for('public_opportunities') }}">Explorar oportunidades</a>
+  </div>
+
+  {% if not teacher.aprovado %}
+  <div class="gestao-notice">Seu perfil profissional ainda está aguardando aprovação. Assim que for aprovado, você poderá se candidatar às oportunidades publicadas.</div>
+  {% endif %}
+
+  <div class="gestao-grid">
+    <div class="gestao-stat"><span>Total de candidaturas</span><strong>{{ stats.total }}</strong></div>
+    <div class="gestao-stat"><span>Em análise</span><strong>{{ stats.pending }}</strong></div>
+    <div class="gestao-stat"><span>Selecionado</span><strong>{{ stats.selected }}</strong></div>
+  </div>
+
+  <div class="gestao-list">
+    {% for application in applications %}
+    {% set opportunity = application.opportunity %}
+    <article class="gestao-opportunity">
+      <div style="display:flex;align-items:flex-start;justify-content:space-between;gap:14px;flex-wrap:wrap">
+        <div>
+          <h3>{{ opportunity.title }}</h3>
+          <div class="gestao-meta">
+            <span>{{ opportunity.institution.name }}</span>
+            <span>{{ opportunity.subject }}</span>
+            <span>{{ opportunity.city }}/{{ opportunity.state }}</span>
+          </div>
+        </div>
+        {% if application.status == 'pending' and opportunity.status == 'closed' %}
+          <span class="gestao-status closed">Processo encerrado</span>
+        {% else %}
+          <span class="gestao-status {{ application.status }}">{{ {'pending':'Em análise','selected':'Selecionado','rejected':'Não selecionado','not_selected':'Vaga preenchida'}.get(application.status, application.status) }}</span>
+        {% endif %}
+      </div>
+
+      <div class="gestao-meta">
+        <span>Data: {{ opportunity.start_date.strftime('%d/%m/%Y') }}</span>
+        <span>Horário: {{ opportunity.start_time.strftime('%H:%M') }}–{{ opportunity.end_time.strftime('%H:%M') }}</span>
+        <span>Modalidade: {{ {'presencial':'Presencial','online':'Online','hibrido':'Híbrido'}.get(opportunity.modality, opportunity.modality) }}</span>
+      </div>
+
+      {% if opportunity.remuneration is not none %}
+      <p><strong>Remuneração informada:</strong> R$ {{ '%.2f'|format(opportunity.remuneration) }}</p>
+      {% else %}
+      <p class="gestao-help">Remuneração a combinar com a instituição.</p>
+      {% endif %}
+
+      {% if application.cover_letter %}
+      <div class="gestao-notice"><strong>Sua apresentação</strong><br>{{ application.cover_letter }}</div>
+      {% endif %}
+
+      <div class="gestao-meta">
+        <span>Candidatura enviada em {{ application.created_at.strftime('%d/%m/%Y às %H:%M') }}</span>
+      </div>
+
+      {% if application.status == 'selected' %}
+      <div class="gestao-notice"><strong>Boa notícia!</strong> A instituição selecionou seu perfil. Fique atento ao email e aos canais de contato informados no seu cadastro.</div>
+      {% elif application.status == 'pending' and opportunity.status == 'open' %}
+      <p class="gestao-help">Sua candidatura foi recebida e está aguardando avaliação da instituição.</p>
+      {% elif application.status in ['rejected', 'not_selected'] %}
+      <p class="gestao-help">Esta oportunidade seguiu com outro profissional. Continue acompanhando novas oportunidades.</p>
+      {% endif %}
+    </article>
+    {% else %}
+    <div class="gestao-empty">
+      <strong>Você ainda não enviou nenhuma candidatura.</strong>
+      <p>Explore as oportunidades disponíveis e demonstre interesse naquelas que combinam com seu perfil.</p>
+      <a class="gestao-button" href="{{ url_for('public_opportunities') }}">Encontrar oportunidades</a>
+    </div>
+    {% endfor %}
+  </div>
+</div>
+{% endblock %}
