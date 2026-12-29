@@ -1,53 +1,104 @@
 {% extends 'base.html' %}
 {% block content %}
-  <div class="hero">
-    <h2>Sobre Conecta Aula</h2>
-    <p>Somos uma plataforma que conecta professores entre si, facilitando substituições e colaborações no mercado de educação.</p>
-  </div>
+<main class="about-page">
+  <section class="about-hero">
+    <div class="about-hero-copy">
+      <p class="about-eyebrow"><span></span> Sobre o Conecta Aula</p>
+      <h1>Educação se faz com pessoas. <em>Conexões fazem a diferença.</em></h1>
+      <p class="about-hero-text">O Conecta Aula é um espaço para aproximar quem procura aprender, quem quer ensinar e as instituições que precisam encontrar bons profissionais.</p>
+      <div class="about-hero-actions">
+        <a href="/teachers" class="btn">Encontrar professores</a>
+        <a href="/para-instituicoes" class="btn btn-outline">Conhecer para escolas</a>
+      </div>
+    </div>
+    <div class="about-visual" aria-label="Alunos, professores e instituições conectados pelo Conecta Aula">
+      <div class="about-visual-heading"><span>Uma plataforma</span><strong>Três caminhos que se encontram</strong></div>
+      <div class="about-visual-network">
+        <div class="about-network-line about-line-one"></div>
+        <div class="about-network-line about-line-two"></div>
+        <div class="about-network-line about-line-three"></div>
+        <div class="about-center-mark">
+          <svg viewBox="0 0 48 48" aria-hidden="true"><path d="M6 11.5c6.4-2.1 12.2-.9 18 3.1v25c-5.8-4-11.6-5.2-18-3.1z"></path><path d="M42 11.5c-6.4-2.1-12.2-.9-18 3.1v25c5.8-4 11.6-5.2 18-3.1z"></path><path d="M24 14.6v25"></path></svg>
+          <strong>Conecta<br>Aula</strong>
+        </div>
+        <div class="about-network-node about-node-students">
+          <span class="about-node-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m3 9 9-5 9 5-9 5z"></path><path d="M7 11.2v4.2c2.8 2.1 7.2 2.1 10 0v-4.2"></path><path d="M21 9v6"></path></svg></span>
+          <span><strong>Alunos</strong><small>Encontram quem ensina</small></span>
+        </div>
+        <div class="about-network-node about-node-teachers">
+          <span class="about-node-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"></path><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2Z"></path><path d="M8 7h8M8 11h7"></path></svg></span>
+          <span><strong>Professores</strong><small>Apresentam seu trabalho</small></span>
+        </div>
+        <div class="about-network-node about-node-schools">
+          <span class="about-node-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m3 10 9-7 9 7"></path><path d="M5 9v12h14V9"></path><path d="M9 21v-7h6v7"></path><path d="M9 10h.01M15 10h.01"></path></svg></span>
+          <span><strong>Instituições</strong><small>Divulgam oportunidades</small></span>
+        </div>
+      </div>
+      <p class="about-visual-caption">Mais facilidade para encontrar, ensinar e aprender.</p>
+    </div>
+  </section>
 
-  <div class="how">
-    <h3>Objetivo</h3>
-    <p>
-      O Conecta Aula foi criado para resolver um problema comum no setor educacional: 
-      professores precisam encontrar colegas confiáveis para substituições de aula, seja por doença, 
-      compromisso pessoal ou falta de alunos em determinado período. Nossa plataforma simplifica esse processo, 
-      criando um espaço seguro e eficiente onde professores se encontram e colaboram.
-    </p>
-  </div>
+  <section class="about-purpose">
+    <div class="about-purpose-heading">
+      <p class="about-eyebrow"><span></span> Nossa proposta</p>
+      <h2>Aproximar pessoas e tornar os caminhos da educação mais simples.</h2>
+    </div>
+    <div class="about-purpose-copy">
+      <p>Sabemos que encontrar um professor, divulgar o próprio trabalho ou buscar profissionais para uma escola nem sempre é tão simples. Muitas vezes, falta apenas um lugar que reúna essas possibilidades.</p>
+      <p>É nisso que o Conecta Aula quer ajudar: oferecer um ambiente onde essas conexões possam acontecer de forma mais organizada, com informações claras e contato direto entre as pessoas.</p>
+    </div>
+  </section>
 
-  <div class="how">
-    <h3>Para Quem Serve</h3>
-    <ul>
-      <li>Professores particulares que precisam de substitutos</li>
-      <li>Professores que buscam oportunidades de aulas adicionais</li>
-      <li>Institutos e escolas que precisam de professores pontuais</li>
-      <li>Profissionais autônomos da educação</li>
-    </ul>
-  </div>
+  <section class="about-audiences">
+    <div class="about-section-heading">
+      <p class="about-eyebrow"><span></span> Para quem estamos construindo</p>
+      <h2>Três públicos. Um objetivo em comum.</h2>
+      <p>Cada pessoa chega à plataforma com uma necessidade diferente — e o Conecta Aula busca atender a essas diferentes jornadas.</p>
+    </div>
+    <div class="about-audience-grid">
+      <article class="about-audience-card">
+        <span class="about-card-number">01</span>
+        <h3>Quem quer aprender</h3>
+        <p>Pode procurar professores por matéria, cidade e modalidade de ensino, conhecer seus perfis e entrar em contato para combinar as aulas.</p>
+        <a href="/teachers">Encontrar um professor <span aria-hidden="true">↗</span></a>
+      </article>
+      <article class="about-audience-card about-audience-featured">
+        <span class="about-card-number">02</span>
+        <h3>Quem quer ensinar</h3>
+        <p>Pode criar um perfil, apresentar sua formação e experiência, informar disponibilidade e acompanhar oportunidades divulgadas por instituições.</p>
+        <a href="/register">Criar perfil de professor <span aria-hidden="true">↗</span></a>
+      </article>
+      <article class="about-audience-card">
+        <span class="about-card-number">03</span>
+        <h3>Escolas e instituições</h3>
+        <p>Podem apresentar oportunidades, receber candidaturas e acompanhar os profissionais interessados em fazer parte de suas equipes.</p>
+        <a href="/para-instituicoes">Conhecer o Conecta Gestão <span aria-hidden="true">↗</span></a>
+      </article>
+    </div>
+  </section>
 
-  <div class="how">
-    <h3>Como Começar</h3>
-    <ul>
-      <li><strong>Cadastre-se:</strong> Preencha seu perfil com informações sobre suas matérias, disponibilidade e modalidade (online/presencial).</li>
-      <li><strong>Encontre Colegas:</strong> Navegue pela plataforma e filtre professores por cidade, matéria e modalidade.</li>
-      <li><strong>Entre em Contato:</strong> Comunique-se diretamente via WhatsApp ou Telegram para combinar as substituições.</li>
-      <li><strong>Colabore:</strong> Avalie seus colegas e construa uma rede de confiança na educação.</li>
-    </ul>
-  </div>
+  <section class="about-beliefs">
+    <div>
+      <p class="about-eyebrow"><span></span> O que nos guia</p>
+      <h2>Tecnologia como ferramenta. Educação como propósito.</h2>
+    </div>
+    <div class="about-beliefs-list">
+      <div class="about-belief"><span>01</span><div><h3>Conexões úteis</h3><p>Queremos facilitar encontros que façam sentido para alunos, professores e instituições.</p></div></div>
+      <div class="about-belief"><span>02</span><div><h3>Informação clara</h3><p>Perfis e oportunidades organizados ajudam cada pessoa a entender melhor suas possibilidades.</p></div></div>
+      <div class="about-belief"><span>03</span><div><h3>Um projeto em evolução</h3><p>Estamos construindo e melhorando a plataforma passo a passo, ouvindo necessidades reais da área da educação.</p></div></div>
+    </div>
+  </section>
 
-  <div class="how">
-    <h3>Por Que Usar Conecta Aula</h3>
-    <ul>
-      <li>Rede de professores verificados e confiáveis</li>
-      <li>Busca rápida e filtragem por critérios específicos</li>
-      <li>Sistema de avaliações para garantir qualidade</li>
-      <li>Contato direto e seguro entre profissionais</li>
-      <li>Sem taxas ou burocracias</li>
-    </ul>
-  </div>
-
-  <div style="text-align:center;margin:40px 0;">
-    <a href="/register" class="btn large">Cadastre-se Agora</a>
-    <a href="/teachers" class="btn large btn-outline">Explore Professores</a>
-  </div>
+  <section class="about-final">
+    <div>
+      <p class="about-eyebrow"><span></span> Faça parte</p>
+      <h2>Boas oportunidades começam com uma boa conexão.</h2>
+      <p>Conheça a plataforma e veja como o Conecta Aula pode fazer parte da sua jornada.</p>
+    </div>
+    <div class="about-final-actions">
+      <a href="/register" class="btn">Começar agora</a>
+      <a href="/como-funciona" class="about-final-link">Entender como funciona <span aria-hidden="true">↗</span></a>
+    </div>
+  </section>
+</main>
 {% endblock %}
