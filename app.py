@@ -1874,21 +1874,22 @@ def public_opportunities():
     ).all()
 
     can_apply = False
+    applied_opportunity_ids = []
     if current_user.is_authenticated:
-        account = TeacherAccount.query.filter_by(user_id=current_user.id).first()
-        if account:
-            teacher = Teacher.query.get(account.teacher_id)
-            can_apply = bool(teacher and teacher.aprovado)
-        else:
-            teacher_matches = Teacher.query.filter_by(nome=current_user.nome).all()
-            user_matches = User.query.filter_by(nome=current_user.nome).all()
-            can_apply = len(teacher_matches) == 1 and len(user_matches) == 1 and teacher_matches[0].aprovado
+        teacher = get_teacher_for_user(current_user)
+        if teacher:
+            can_apply = bool(teacher.aprovado)
+            applied_opportunity_ids = [
+                application.opportunity_id
+                for application in Application.query.filter_by(teacher_id=teacher.id).all()
+            ]
 
     return render_template(
         "opportunities.html",
         opportunities=opportunities,
         filters={"disciplina": subject, "cidade": city},
         can_apply=can_apply,
+        applied_opportunity_ids=applied_opportunity_ids,
     )
 
 
@@ -1933,7 +1934,37 @@ def apply_opportunity(opportunity_id):
     db.session.add(application)
     db.session.commit()
     flash("Candidatura enviada com sucesso.", "success")
-    return redirect(url_for("public_opportunities"))
+    return redirect(url_for("my_applications"))
+
+
+@app.route("/minhas-candidaturas")
+@login_required
+def my_applications():
+    teacher = get_teacher_for_user(current_user)
+    if not teacher:
+        flash(
+            "Não encontramos um perfil profissional vinculado à sua conta. "
+            "Cadastre-se como professor ou entre em contato com o suporte.",
+            "error",
+        )
+        return redirect(url_for("profile"))
+
+    applications = (
+        Application.query.filter_by(teacher_id=teacher.id)
+        .order_by(Application.created_at.desc())
+        .all()
+    )
+    stats = {
+        "total": len(applications),
+        "pending": sum(1 for item in applications if item.status == "pending"),
+        "selected": sum(1 for item in applications if item.status == "selected"),
+    }
+    return render_template(
+        "my_applications.html",
+        teacher=teacher,
+        applications=applications,
+        stats=stats,
+    )
 
 
 def create_admin_seed():
