@@ -228,3 +228,136 @@
   .gestao-opportunity { padding: 18px; }
   .gestao-page .gestao-button { min-height: 42px; }
 }
+
+
+/* Conecta Gestão — mesma paleta, leitura mais sóbria e responsiva */
+:root {
+  --gestao-ink: #20343a;
+  --gestao-muted: #697a79;
+  --gestao-line: #dedfd6;
+  --gestao-surface: #fffefa;
+  --gestao-bg: #f4f2eb;
+  --gestao-primary: #285b52;
+  --gestao-primary-dark: #1d443d;
+  --gestao-soft: #e8efea;
+  --gestao-success: #326b54;
+  --gestao-warning: #95652f;
+  --gestao-danger: #a44743;
+}
+.gestao-page { max-width: 1160px; margin-top: 17px; color: var(--gestao-ink); }
+.gestao-eyebrow { color: #71806e; font-size: .67rem; letter-spacing: .14em; }
+.gestao-title {
+  color: var(--gestao-ink);
+  font-family: Georgia, "Times New Roman", serif;
+  font-size: clamp(1.9rem, 4vw, 2.6rem);
+  font-weight: 600;
+  letter-spacing: -.04em;
+}
+.gestao-lead { color: #697a74; font-size: .92rem; }
+.gestao-card {
+  padding: clamp(18px, 2.7vw, 25px);
+  border: 1px solid var(--gestao-line);
+  border-radius: 9px;
+  background: #fffefa;
+  box-shadow: 0 2px 9px rgba(28, 48, 43, .04);
+}
+.gestao-card h2, .gestao-card h3 { color: #2a423e; font-family: Georgia, "Times New Roman", serif; font-weight: 600; }
+.gestao-grid { gap: 12px; }
+.gestao-stat {
+  padding: 19px;
+  border: 1px solid #dedfd6;
+  border-radius: 8px;
+  background: #f9f8f2;
+  box-shadow: none;
+}
+.gestao-stat strong { color: #285b52; font-family: Georgia, "Times New Roman", serif; font-size: 2rem; font-weight: 600; }
+.gestao-stat span { color: #64756e; font-size: .8rem; }
+.gestao-stat small { color: #879087; }
+.gestao-field label { color: #435651; font-size: .82rem; }
+.gestao-field input, .gestao-field select, .gestao-field textarea {
+  min-height: 45px;
+  padding: 10px 12px;
+  border-color: #d4d8cf;
+  border-radius: 7px;
+  background: #fffefa;
+  font-size: .92rem;
+}
+.gestao-field input:focus, .gestao-field select:focus, .gestao-field textarea:focus {
+  border-color: #285b52;
+  box-shadow: 0 0 0 3px rgba(40, 91, 82, .1);
+}
+.gestao-button {
+  min-height: 43px;
+  padding-inline: 16px;
+  border: 1px solid #285b52;
+  border-radius: 7px;
+  background: #285b52;
+  box-shadow: none;
+  font-size: .84rem;
+  font-weight: 700;
+}
+.gestao-button:hover { background: #1d443d; box-shadow: none; transform: translateY(-1px); }
+.gestao-button.secondary { border-color: #d2d7cd; background: #fffefa; color: #405650 !important; }
+.gestao-button.secondary:hover { border-color: #aebdb1; background: #f2f3ec; }
+.gestao-button.danger { border-color: #e3c6c1; background: #fffefa; color: #a44743 !important; }
+.gestao-opportunity {
+  padding: 19px 20px;
+  border: 1px solid #dedfd6;
+  border-radius: 8px;
+  background: #fffefa;
+  box-shadow: none;
+}
+.gestao-opportunity:hover { border-color: #bfcbbf; box-shadow: 0 5px 14px rgba(28, 48, 43, .05); }
+.gestao-opportunity h3 { color: #29423d; font-family: Georgia, "Times New Roman", serif; font-size: 1.1rem; font-weight: 600; }
+.gestao-meta { color: #728079; font-size: .78rem; gap: 7px 13px; }
+.gestao-status { border-radius: 4px; font-size: .68rem; letter-spacing: .01em; }
+.gestao-status.open, .gestao-status.selected { background: #e4eee6; color: #326b54; }
+.gestao-status.pending { background: #f3eadc; color: #95652f; }
+.gestao-status.rejected, .gestao-status.closed { background: #f6e6e3; color: #a44743; }
+.gestao-status.filled { background: #e8ece8; color: #4b635a; }
+.gestao-empty { border: 1px dashed #c9cec2; border-radius: 8px; background: #f9f8f2; }
+.gestao-notice { border-color: #ded3bc; border-radius: 7px; background: #f5efe3; color: #705a3d; }
+.gestao-page th { background: #f0efe8; color: #68766e; }
+.gestao-page td { color: #465b54; }
+.gestao-page tbody tr:hover { background: #f8f7f1; }
+.institution-home {
+  padding: clamp(25px, 4vw, 43px);
+  border: 1px solid #d8ddd2;
+  border-left: 4px solid #b47c3d;
+  border-radius: 9px;
+  background: #e9eee7;
+  color: #20343a;
+  box-shadow: none;
+}
+.institution-home::after { display: none; }
+.institution-home h2 {
+  color: #243c39;
+  font-family: Georgia, "Times New Roman", serif;
+  font-size: clamp(1.6rem, 3vw, 2.1rem);
+  font-weight: 600;
+}
+.institution-home p { color: #61746a; }
+.institution-home .gestao-eyebrow { color: #8b704a; }
+.institution-home .gestao-button {
+  border-color: #285b52;
+  background: #285b52;
+  color: #fff !important;
+}
+.institution-home .gestao-button:hover { background: #1d443d; }
+.gestao-divider { border-top-color: #dedfd6; }
+@media (max-width: 760px) {
+  .gestao-page { margin-top: 11px; }
+  .gestao-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .gestao-form-grid { grid-template-columns: 1fr; }
+  .gestao-header { align-items: flex-start; gap: 14px; }
+  .gestao-actions { gap: 8px; }
+  .gestao-actions > .gestao-button { flex: 1 1 100%; }
+  .institution-home { padding: 24px 19px; }
+  .gestao-page table { display: block; max-width: 100%; overflow-x: auto; white-space: nowrap; }
+}
+@media (max-width: 480px) {
+  .gestao-grid { grid-template-columns: 1fr; }
+  .gestao-card, .gestao-opportunity { padding: 17px; }
+  .gestao-button { width: 100%; }
+  .gestao-inline-form { width: 100%; }
+}

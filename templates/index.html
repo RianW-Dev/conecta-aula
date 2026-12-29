@@ -4,46 +4,64 @@
 <div class="home-page">
     <section class="home-hero">
         <div class="home-hero-copy">
-            <p class="home-eyebrow"><span></span> Educação que aproxima</p>
-            <h1>O conhecimento certo pode mudar o seu <em>próximo passo.</em></h1>
-            <p class="home-hero-lead">Uma plataforma para aproximar quem quer aprender, professores que querem ensinar e instituições que precisam de bons profissionais.</p>
+            <p class="home-eyebrow"><span></span> Uma rede feita para educação</p>
+            <h1>Conhecimento cresce quando encontra <em>o lugar certo.</em></h1>
+            <p class="home-hero-lead">O Conecta Aula aproxima estudantes, professores e instituições. Um espaço para encontrar apoio, apresentar seu trabalho e descobrir novas oportunidades.</p>
             <div class="home-hero-actions">
                 <a class="btn large" href="{{ url_for('public_opportunities') }}">Explorar oportunidades <span aria-hidden="true">→</span></a>
                 <a class="btn btn-outline large" href="/register">Sou professor</a>
             </div>
             <div class="home-hero-note">
-                <span class="home-note-icon" aria-hidden="true">✦</span>
-                <span>Aprendizado, conexões e novas possibilidades em um só lugar.</span>
+                <span class="home-note-rule" aria-hidden="true"></span>
+                <span>Aprender, ensinar e encontrar novas possibilidades.</span>
             </div>
         </div>
 
-        <div class="home-hero-art" aria-label="Caminhos disponíveis na plataforma">
-            <div class="home-art-orbit orbit-one"></div>
-            <div class="home-art-orbit orbit-two"></div>
-            <div class="home-art-panel">
-                <div class="home-art-topline">
-                    <span class="home-art-dot"></span>
-                    <span>CONEXÕES QUE ENSINAM</span>
+        <div class="home-hero-art" role="img" aria-label="Mapa de conexões entre estudantes, professores e instituições">
+            <div class="home-network-card">
+                <div class="home-network-meta">
+                    <span>Mapa de conexões</span>
+                    <span>CA / 01</span>
                 </div>
-                <div class="home-art-symbol" aria-hidden="true">
-                    <span>✦</span>
-                    <span>↗</span>
-                    <span>＋</span>
+                <div class="home-network-canvas">
+                    <svg class="home-network-lines" viewBox="0 0 460 300" aria-hidden="true">
+                        <path d="M230 145 C190 112 155 88 83 66"/>
+                        <path d="M230 145 C270 112 305 88 377 66"/>
+                        <path d="M230 164 C230 205 230 222 230 263"/>
+                        <circle cx="83" cy="66" r="4"/>
+                        <circle cx="377" cy="66" r="4"/>
+                        <circle cx="230" cy="263" r="4"/>
+                    </svg>
+                    <div class="home-network-node node-learning">
+                        <span class="network-node-number">01</span>
+                        <span><strong>Aprender</strong><small>Encontrar apoio</small></span>
+                    </div>
+                    <div class="home-network-node node-teaching">
+                        <span class="network-node-number">02</span>
+                        <span><strong>Ensinar</strong><small>Compartilhar saber</small></span>
+                    </div>
+                    <div class="home-network-center">
+                        <svg viewBox="0 0 48 48" aria-hidden="true">
+                            <path d="M7.5 12.5c6.6-2.6 12.1-1.7 16.5 2.2v21c-4.4-3.5-9.9-4.3-16.5-2V12.5Z"/>
+                            <path d="M40.5 12.5c-6.6-2.6-12.1-1.7-16.5 2.2v21c4.4-3.5 9.9-4.3 16.5-2V12.5Z"/>
+                            <path d="M24 7.5v6"/>
+                            <circle cx="24" cy="6.5" r="2.5"/>
+                        </svg>
+                        <strong>conecta aula</strong>
+                        <small>Conhecimento em rede</small>
+                    </div>
+                    <div class="home-network-node node-schools">
+                        <span class="network-node-number">03</span>
+                        <span><strong>Instituições</strong><small>Encontrar profissionais</small></span>
+                    </div>
                 </div>
-                <h2>Seu conhecimento tem lugar aqui.</h2>
-                <p>Encontre pessoas, compartilhe experiências e abra novos caminhos.</p>
-                <div class="home-art-tags">
-                    <span>Estudantes</span><span>Professores</span><span>Escolas</span>
+                <div class="home-network-foot">
+                    <span>Estudantes</span>
+                    <span>Professores</span>
+                    <span>Escolas</span>
                 </div>
             </div>
-            <div class="home-floating-card floating-top">
-                <span class="floating-icon teal" aria-hidden="true">⌘</span>
-                <span><strong>Conexões reais</strong><small>Pessoas e oportunidades</small></span>
-            </div>
-            <div class="home-floating-card floating-bottom">
-                <span class="floating-icon blue" aria-hidden="true">✓</span>
-                <span><strong>Novos caminhos</strong><small>Aprender e ensinar</small></span>
-            </div>
+            <p class="home-art-caption">Pessoas diferentes. Um propósito em comum.</p>
         </div>
     </section>
 
@@ -51,14 +69,16 @@
         <div class="home-section-heading">
             <div>
                 <p class="home-eyebrow"><span></span> Encontre seu espaço</p>
-                <h2>O que você veio buscar?</h2>
+                <h2>Como você quer fazer parte?</h2>
             </div>
-            <p>Escolha como quer fazer parte dessa rede de conhecimento.</p>
+            <p>Escolha o caminho que combina com o que você procura agora.</p>
         </div>
 
         <div class="home-path-grid">
             <article class="home-path-card path-student">
-                <div class="home-path-icon" aria-hidden="true">⌕</div>
+                <div class="home-path-icon" aria-hidden="true">
+                    <svg viewBox="0 0 48 48"><circle cx="20" cy="20" r="11"/><path d="m28 28 11 11"/></svg>
+                </div>
                 <p class="home-path-kicker">Para quem quer aprender</p>
                 <h3>Encontre um professor</h3>
                 <p>Busque profissionais por matéria, região e modalidade. Encontre alguém que combine com seus objetivos.</p>
@@ -66,18 +86,22 @@
             </article>
 
             <article class="home-path-card path-teacher">
-                <div class="home-path-icon" aria-hidden="true">✎</div>
+                <div class="home-path-icon" aria-hidden="true">
+                    <svg viewBox="0 0 48 48"><path d="M6 12c7-2 13-1 18 3v23c-5-4-11-5-18-3V12Z"/><path d="M42 12c-7-2-13-1-18 3v23c5-4 11-5 18-3V12Z"/><path d="M13 20c3-.5 6 0 8 1M35 20c-3-.5-6 0-8 1"/></svg>
+                </div>
                 <p class="home-path-kicker">Para quem quer ensinar</p>
-                <h3>Mostre seu trabalho</h3>
-                <p>Crie seu perfil, apresente sua experiência e fique mais perto de pessoas que procuram aulas.</p>
+                <h3>Apresente seu trabalho</h3>
+                <p>Crie seu perfil, organize sua experiência e fique mais perto de quem procura aulas.</p>
                 <a href="/register" class="home-text-link">Cadastrar como professor <span aria-hidden="true">→</span></a>
             </article>
 
             <article class="home-path-card path-school">
-                <div class="home-path-icon" aria-hidden="true">⌂</div>
+                <div class="home-path-icon" aria-hidden="true">
+                    <svg viewBox="0 0 48 48"><path d="m5 19 19-11 19 11"/><path d="M9 19v20h30V19M18 39V27h12v12M15 22h3m12 0h3"/></svg>
+                </div>
                 <p class="home-path-kicker">Para instituições</p>
                 <h3>Conecte sua escola</h3>
-                <p>Organize oportunidades de substituição, receba candidaturas e acompanhe profissionais em um painel.</p>
+                <p>Publique oportunidades, receba candidaturas e acompanhe profissionais em um só lugar.</p>
                 <a href="{{ url_for('institution_solutions') }}" class="home-text-link">Conhecer o Conecta Gestão <span aria-hidden="true">→</span></a>
             </article>
         </div>
@@ -85,15 +109,15 @@
 
     <section class="home-how">
         <div class="home-how-intro">
-            <p class="home-eyebrow"><span></span> Simples assim</p>
-            <h2>Uma conexão pode ser o começo de muita coisa.</h2>
-            <p>O Conecta Aula aproxima pessoas e oportunidades de forma simples, com ferramentas pensadas para cada etapa.</p>
+            <p class="home-eyebrow"><span></span> Simples e direto</p>
+            <h2>Uma boa conexão abre caminhos.</h2>
+            <p>O Conecta Aula organiza o encontro entre pessoas e oportunidades, com ferramentas adequadas a cada etapa.</p>
             <a href="/como-funciona" class="home-text-link">Entenda como funciona <span aria-hidden="true">→</span></a>
         </div>
         <div class="home-benefits">
             <div class="home-benefit">
                 <span class="home-benefit-number">01</span>
-                <div><h3>Encontre com facilidade</h3><p>Explore oportunidades e perfis considerando área de ensino, cidade e modalidade.</p></div>
+                <div><h3>Encontre com facilidade</h3><p>Explore oportunidades e perfis por área de ensino, cidade e modalidade.</p></div>
             </div>
             <div class="home-benefit">
                 <span class="home-benefit-number">02</span>
@@ -101,7 +125,7 @@
             </div>
             <div class="home-benefit">
                 <span class="home-benefit-number">03</span>
-                <div><h3>Acompanhe suas conexões</h3><p>Tenha acesso às ferramentas da plataforma para acompanhar contatos e candidaturas.</p></div>
+                <div><h3>Acompanhe suas conexões</h3><p>Consulte contatos e candidaturas e acompanhe cada oportunidade.</p></div>
             </div>
         </div>
     </section>
@@ -118,8 +142,8 @@
     <section class="home-final-cta">
         <div>
             <p class="home-eyebrow"><span></span> Faça parte</p>
-            <h2>Tem espaço para você no Conecta Aula.</h2>
-            <p>Crie sua conta e dê o próximo passo na sua jornada.</p>
+            <h2>Seu próximo passo começa com uma conexão.</h2>
+            <p>Crie sua conta e encontre seu lugar nessa rede.</p>
         </div>
         <div class="home-final-actions">
             <a href="/signup" class="btn large">Criar minha conta</a>
