@@ -430,3 +430,101 @@ def test_contact_form_enforces_csrf_when_enabled():
         assert "Mensagem enviada com sucesso".encode("utf-8") in accepted.data
     finally:
         ca.app.config["WTF_CSRF_ENABLED"] = original
+
+
+
+def test_curriculum_download_is_private_and_scoped_to_owner_and_applicant_school(tmp_path):
+    from pathlib import Path
+
+    root = tmp_path / "private"
+    curriculum_dir = root / "curriculos"
+    curriculum_dir.mkdir(parents=True)
+    pdf_path = curriculum_dir / "curriculo.pdf"
+    pdf_path.write_bytes(b"%PDF-1.4\nprivate test file")
+
+    old_root = ca.app.config["UPLOAD_ROOT"]
+    ca.app.config["UPLOAD_ROOT"] = str(root)
+    try:
+        with ca.app.app_context():
+            admin = ca.Admin.query.filter_by(email=os.environ["INITIAL_ADMIN_EMAIL"]).first()
+            teacher_user = ca.User(
+                nome="Docente com currículo",
+                email="docente-cv@exemplo.com",
+                password_hash=ca.generate_password_hash("Teacher-CV-Password-2026!"),
+            )
+            teacher = ca.Teacher(
+                nome="Docente com currículo",
+                materias="Matemática",
+                aprovado=True,
+                curriculo="curriculos/curriculo.pdf",
+            )
+            institution = ca.Institution(
+                name="Escola do Currículo",
+                email="escola-cv@exemplo.com",
+                phone="(83) 3333-4444",
+                city="Campina Grande",
+                state="PB",
+                password_hash=ca.generate_password_hash("Institution-CV-Password-2026!"),
+                is_active=True,
+                is_verified=True,
+            )
+            other_user = ca.User(
+                nome="Outro usuário",
+                email="outro-cv@exemplo.com",
+                password_hash=ca.generate_password_hash("Other-CV-Password-2026!"),
+            )
+            ca.db.session.add_all([teacher_user, teacher, institution, other_user])
+            ca.db.session.flush()
+            ca.db.session.add(ca.TeacherAccount(user_id=teacher_user.id, teacher_id=teacher.id))
+            opportunity = ca.Opportunity(
+                institution_id=institution.id,
+                title="Vaga de Matemática",
+                subject="Matemática",
+                description="Candidatura autorizada.",
+                city="Campina Grande",
+                state="PB",
+                modality="presencial",
+                start_date=(datetime.utcnow() + timedelta(days=5)).date(),
+                start_time=datetime.strptime("07:00", "%H:%M").time(),
+                end_time=datetime.strptime("11:00", "%H:%M").time(),
+            )
+            ca.db.session.add(opportunity)
+            ca.db.session.flush()
+            ca.db.session.add(ca.Application(
+                opportunity_id=opportunity.id,
+                teacher_id=teacher.id,
+                applicant_user_id=teacher_user.id,
+            ))
+            ca.db.session.commit()
+            teacher_id = teacher.id
+            institution_id = institution.id
+            admin_id = admin.id
+
+        owner = ca.app.test_client()
+        owner.post("/login", data={
+            "email": "docente-cv@exemplo.com",
+            "password": "Teacher-CV-Password-2026!",
+        })
+        assert owner.get(f"/curriculos/{teacher_id}").status_code == 200
+
+        other = ca.app.test_client()
+        other.post("/login", data={
+            "email": "outro-cv@exemplo.com",
+            "password": "Other-CV-Password-2026!",
+        })
+        assert other.get(f"/curriculos/{teacher_id}").status_code == 404
+
+        anonymous = ca.app.test_client()
+        assert anonymous.get(f"/curriculos/{teacher_id}").status_code == 404
+
+        school = ca.app.test_client()
+        with school.session_transaction() as session:
+            session["institution_id"] = institution_id
+        assert school.get(f"/curriculos/{teacher_id}").status_code == 200
+
+        admin_client = ca.app.test_client()
+        with admin_client.session_transaction() as session:
+            session["admin_id"] = admin_id
+        assert admin_client.get(f"/curriculos/{teacher_id}").status_code == 200
+    finally:
+        ca.app.config["UPLOAD_ROOT"] = old_root
