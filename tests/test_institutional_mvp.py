@@ -14,6 +14,7 @@ ca.app.config.update(
     TESTING=True,
     WTF_CSRF_ENABLED=False,
     SESSION_COOKIE_SECURE=False,
+    RATELIMIT_ENABLED=False,
 )
 
 
