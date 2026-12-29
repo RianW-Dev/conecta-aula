@@ -1214,10 +1214,38 @@ def admin_logout():
 def admin_dashboard():
     teachers = Teacher.query.order_by(Teacher.id.desc()).all()
     pending_institutions = Institution.query.filter_by(is_verified=False).count()
+    stats = {
+        "teachers_total": Teacher.query.count(),
+        "teachers_approved": Teacher.query.filter_by(aprovado=True).count(),
+        "teachers_pending": Teacher.query.filter_by(aprovado=False).count(),
+        "institutions_total": Institution.query.count(),
+        "institutions_verified": Institution.query.filter_by(is_verified=True).count(),
+        "institutions_pending": pending_institutions,
+        "institutions_inactive": Institution.query.filter_by(is_active=False).count(),
+        "opportunities_total": Opportunity.query.count(),
+        "opportunities_open": Opportunity.query.filter_by(status="open").count(),
+        "opportunities_filled": Opportunity.query.filter_by(status="filled").count(),
+        "opportunities_closed": Opportunity.query.filter_by(status="closed").count(),
+        "applications_total": Application.query.count(),
+        "applications_pending": Application.query.filter_by(status="pending").count(),
+        "applications_selected": Application.query.filter_by(status="selected").count(),
+        "applications_not_selected": Application.query.filter(
+            Application.status.in_(["rejected", "not_selected"])
+        ).count(),
+    }
+    recent_institutions = Institution.query.order_by(
+        Institution.created_at.desc()
+    ).limit(6).all()
+    recent_opportunities = Opportunity.query.order_by(
+        Opportunity.created_at.desc()
+    ).limit(6).all()
     return render_template(
         "admin_dashboard.html",
         teachers=teachers,
         pending_institutions=pending_institutions,
+        stats=stats,
+        recent_institutions=recent_institutions,
+        recent_opportunities=recent_opportunities,
     )
 
 
@@ -1225,7 +1253,9 @@ def admin_dashboard():
 @admin_login_required
 def admin_institutions():
     institutions = Institution.query.order_by(
-        Institution.is_verified.asc(), Institution.created_at.desc()
+        Institution.is_active.desc(),
+        Institution.is_verified.asc(),
+        Institution.created_at.desc(),
     ).all()
     return render_template("admin_institutions.html", institutions=institutions)
 
@@ -1259,6 +1289,31 @@ def admin_revoke_institution(institution_id):
         get_client_ip(),
     )
     flash("Verificação institucional revogada.", "success")
+    return redirect(url_for("admin_institutions"))
+
+
+@app.route("/admin/instituicoes/<int:institution_id>/status", methods=["POST"])
+@admin_login_required
+def admin_update_institution_status(institution_id):
+    institution = Institution.query.get_or_404(institution_id)
+    requested_status = request.form.get("status", "").strip()
+    if requested_status not in {"active", "inactive"}:
+        flash("Status institucional inválido.", "error")
+        return redirect(url_for("admin_institutions"))
+
+    institution.is_active = requested_status == "active"
+    db.session.commit()
+    action = "reativada" if institution.is_active else "desativada"
+    registrar_log(
+        "instituicao_status_atualizado",
+        f"Instituição {action}: {institution.name} ({institution.email})",
+        f"admin_{session.get('admin_id')}",
+        get_client_ip(),
+    )
+    flash(
+        f"Instituição {action} com sucesso.",
+        "success",
+    )
     return redirect(url_for("admin_institutions"))
 
 
