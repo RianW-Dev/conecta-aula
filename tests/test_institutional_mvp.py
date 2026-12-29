@@ -301,6 +301,42 @@ def test_institution_solutions_page_and_commercial_contact_prefill():
     assert b"Interesse comercial / planos institucionais" in contact.data
     assert b"Interesse no plano Essencial" in contact.data
 
+    submitted = client.post(
+        "/contato",
+        data={
+            "nome": "Marina Gestora",
+            "email": "marina@escolaexemplo.com",
+            "tipo": "interesse_comercial",
+            "assunto": "Quero conhecer o plano Essencial",
+            "mensagem": "Gostaria de participar do piloto institucional.",
+        },
+        follow_redirects=True,
+    )
+    assert submitted.status_code == 200
+    assert "Mensagem enviada com sucesso".encode("utf-8") in submitted.data
+
+    with ca.app.app_context():
+        inquiry = ca.Mensagem.query.filter_by(
+            email="marina@escolaexemplo.com",
+            tipo="interesse_comercial",
+        ).first()
+        assert inquiry is not None
+        admin_id = ca.Admin.query.filter_by(
+            email=os.environ["INITIAL_ADMIN_EMAIL"]
+        ).first().id
+
+    admin = ca.app.test_client()
+    with admin.session_transaction() as session:
+        session["admin_id"] = admin_id
+
+    dashboard = admin.get("/admin/dashboard")
+    assert dashboard.status_code == 200
+    assert "Interesses comerciais novos".encode("utf-8") in dashboard.data
+
+    inbox = admin.get("/admin/mensagens?tipo=interesse_comercial")
+    assert inbox.status_code == 200
+    assert "Quero conhecer o plano Essencial".encode("utf-8") in inbox.data
+
 def test_local_preview_seed_script_is_valid_and_guarded():
     from pathlib import Path
 
