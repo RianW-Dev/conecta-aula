@@ -292,7 +292,7 @@ def test_institution_solutions_page_and_commercial_contact_prefill():
     assert page.status_code == 200
     assert "Comece pelo piloto".encode("utf-8") in page.data
     assert b"Plano pago em estudo" in page.data
-    assert b"sem checkout" not in page.data.lower()
+    assert "Não há cobrança".encode("utf-8") in page.data
 
     contact = client.get(
         "/contato?tipo=interesse_comercial&assunto=Interesse%20no%20plano%20Essencial"
