@@ -228,3 +228,60 @@ def test_my_applications_requires_login():
     response = ca.app.test_client().get("/minhas-candidaturas")
     assert response.status_code == 302
     assert "/login" in response.headers["Location"]
+
+def test_admin_dashboard_and_institution_activation_controls():
+    institution_client = ca.app.test_client()
+    institution_id = register_institution(
+        institution_client, "painel@escolaexemplo.com"
+    )
+    publish_opportunity(institution_client)
+    admin = verify_institution(institution_id)
+
+    dashboard = admin.get("/admin/dashboard")
+    assert dashboard.status_code == 200
+    assert "Visão geral da plataforma".encode("utf-8") in dashboard.data
+    assert "Instituições cadastradas".encode("utf-8") in dashboard.data
+    assert b"Escola Exemplo" in dashboard.data
+    assert b"Professor substituto de Matem" in dashboard.data
+
+    public_listing = ca.app.test_client().get("/oportunidades")
+    assert b"Professor substituto de Matem" in public_listing.data
+
+    deactivated = admin.post(
+        f"/admin/instituicoes/{institution_id}/status",
+        data={"status": "inactive"},
+        follow_redirects=True,
+    )
+    assert deactivated.status_code == 200
+
+    with ca.app.app_context():
+        institution = ca.Institution.query.get(institution_id)
+        assert institution.is_active is False
+        assert institution.is_verified is True
+
+    public_listing = ca.app.test_client().get("/oportunidades")
+    assert b"Professor substituto de Matem" not in public_listing.data
+
+    reactivated = admin.post(
+        f"/admin/instituicoes/{institution_id}/status",
+        data={"status": "active"},
+        follow_redirects=True,
+    )
+    assert reactivated.status_code == 200
+
+    with ca.app.app_context():
+        institution = ca.Institution.query.get(institution_id)
+        assert institution.is_active is True
+        assert institution.is_verified is True
+
+    public_listing = ca.app.test_client().get("/oportunidades")
+    assert b"Professor substituto de Matem" in public_listing.data
+
+
+def test_admin_routes_require_admin_session():
+    client = ca.app.test_client()
+    dashboard = client.get("/admin/dashboard")
+    institutions = client.get("/admin/instituicoes")
+    assert dashboard.status_code == 302
+    assert institutions.status_code == 302
+\n
