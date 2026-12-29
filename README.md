@@ -231,7 +231,8 @@ A evolução institucional está sendo desenvolvida na branch `feat/conecta-gest
 3. O administrador geral verifica a instituição em `/admin/instituicoes`.
 4. Oportunidades de instituições ativas e verificadas aparecem em `/oportunidades`.
 5. Professores com perfil aprovado podem demonstrar interesse.
-6. A instituição analisa as candidaturas e seleciona um profissional.
+6. O professor acompanha o histórico e o status em `/minhas-candidaturas`.
+7. A instituição analisa as candidaturas e seleciona um profissional.
 
 ### Inicialização do administrador
 
