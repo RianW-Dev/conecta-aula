@@ -1248,6 +1248,9 @@ def admin_dashboard():
         "applications_not_selected": Application.query.filter(
             Application.status.in_(["rejected", "not_selected"])
         ).count(),
+        "commercial_leads_new": Mensagem.query.filter_by(
+            tipo="interesse_comercial", lida=False
+        ).count(),
     }
     recent_institutions = Institution.query.order_by(
         Institution.created_at.desc()
