@@ -890,3 +890,25 @@ def test_admin_cannot_create_second_user_for_teacher_with_existing_same_name():
     with ca.app.app_context():
         assert ca.TeacherAccount.query.filter_by(teacher_id=teacher_id).first() is None
         assert ca.User.query.filter_by(email="segunda-conta@exemplo.com").first() is None
+
+
+def test_admin_dashboard_offers_explicit_link_for_legacy_teacher_profile():
+    with ca.app.app_context():
+        admin_id = ca.Admin.query.filter_by(email=os.environ["INITIAL_ADMIN_EMAIL"]).first().id
+        teacher = ca.Teacher(
+            nome="Docente sem conta",
+            materias="História",
+            cidade="Campina Grande",
+            aprovado=False,
+        )
+        ca.db.session.add(teacher)
+        ca.db.session.commit()
+        teacher_id = teacher.id
+
+    client = ca.app.test_client()
+    with client.session_transaction() as session:
+        session["admin_id"] = admin_id
+    response = client.get("/admin/dashboard")
+    assert response.status_code == 200
+    assert f"/admin/criar-conta-professor/{teacher_id}".encode() in response.data
+    assert b"Vincular conta" in response.data
