@@ -7,7 +7,7 @@
     <article class="gestao-opportunity">
       <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:12px;flex-wrap:wrap">
         <div><h3>{{ application.teacher.nome }}</h3><div class="gestao-meta"><span>{{ application.teacher.materias or 'Disciplinas não informadas' }}</span><span>{{ application.teacher.cidade or 'Cidade não informada' }}</span><span>{{ application.teacher.status_formacao or 'Formação não informada' }}</span></div></div>
-        <span class="gestao-status {{ application.status }}">{{ {'pending':'Pendente','selected':'Selecionado','rejected':'Recusado','not_selected':'Não selecionado'}.get(application.status, application.status) }}</span>
+        <span class="gestao-status {{ application.status }}">{{ {'pending':'Pendente','selected':'Selecionado','rejected':'Recusado','not_selected':'Não selecionado','withdrawn':'Retirada pelo professor'}.get(application.status, application.status) }}</span>
       </div>
       <div class="gestao-meta"><span>Email: {{ application.applicant.email }}</span>{% if application.teacher.contato %}<span>Contato: {{ application.teacher.contato }}</span>{% endif %}</div>
       {% if application.teacher.detalhes_formacao %}<p><strong>Formação:</strong> {{ application.teacher.detalhes_formacao }}</p>{% endif %}
