@@ -1,406 +1,50 @@
-{% extends 'base.html' %} {% block content %}
-<style>
-    .faq-container {
-        max-width: 800px;
-        margin: 0 auto;
-        padding: 40px 20px;
-    }
+{% extends 'base.html' %}
+{% block content %}
+<div class="how" style="max-width: 900px; margin: 22px auto 42px; padding: clamp(24px, 4vw, 40px);">
+  <p class="about-eyebrow"><span></span> Ajuda e orientação</p>
+  <h1 style="margin:0 0 10px; color:#263e3a; font-family:Georgia,'Times New Roman',serif; font-size:clamp(2rem,4vw,2.8rem);">Perguntas frequentes</h1>
+  <p style="margin:0 0 28px; color:#687770; line-height:1.7;">Respostas sobre o funcionamento atual do Conecta Aula.</p>
 
-    .faq-hero {
-        text-align: center;
-        margin-bottom: 50px;
-    }
+  <h2 style="margin:26px 0 12px; color:#304744; font-family:Georgia,'Times New Roman',serif;">Para quem procura professores</h2>
+  <div class="faq-list">
+    <details class="faq-item"><summary>Como encontro um professor?</summary><p>Entre na sua conta e acesse a área de professores. Você pode filtrar os perfis aprovados por disciplina, cidade, modalidade e disponibilidade.</p></details>
+    <details class="faq-item"><summary>Como entro em contato com um professor?</summary><p>Abra o perfil do profissional e use o canal de contato informado. Os detalhes das aulas, horários e valores são combinados diretamente entre vocês.</p></details>
+    <details class="faq-item"><summary>O Conecta Aula recebe o pagamento das aulas?</summary><p>Não. Nesta fase, os pagamentos e os demais detalhes do serviço são combinados diretamente entre aluno e professor.</p></details>
+  </div>
 
-    .faq-title {
-        font-size: 2.8em;
-        font-weight: 300;
-        color: #2d3748;
-        margin-bottom: 20px;
-    }
+  <h2 style="margin:26px 0 12px; color:#304744; font-family:Georgia,'Times New Roman',serif;">Para professores</h2>
+  <div class="faq-list">
+    <details class="faq-item"><summary>Como faço meu cadastro?</summary><p>Use a opção de cadastro de professor e preencha seus dados, disciplinas, cidade, modalidade, disponibilidade, formação e contato. Você também pode anexar um currículo em PDF.</p></details>
+    <details class="faq-item"><summary>Quando meu perfil aparece na busca?</summary><p>O perfil precisa ser analisado e aprovado pela administração antes de aparecer na busca pública.</p></details>
+    <details class="faq-item"><summary>Como acompanho oportunidades de escolas?</summary><p>Depois de aprovado, você pode consultar as oportunidades publicadas por instituições verificadas, candidatar-se e acompanhar o andamento na área Minhas candidaturas.</p></details>
+    <details class="faq-item"><summary>Quem pode acessar meu currículo?</summary><p>O currículo não é exibido publicamente. O acesso fica restrito ao próprio professor, à administração e à instituição que recebeu a candidatura correspondente.</p></details>
+  </div>
 
-    .faq-subtitle {
-        font-size: 1.3em;
-        color: #4a5568;
-        margin-bottom: 30px;
-    }
+  <h2 style="margin:26px 0 12px; color:#304744; font-family:Georgia,'Times New Roman',serif;">Para escolas e instituições</h2>
+  <div class="faq-list">
+    <details class="faq-item"><summary>Como uma escola publica oportunidades?</summary><p>A instituição cria uma conta, acessa o painel e cadastra os detalhes da oportunidade. A publicação no mural público depende da verificação administrativa e de a conta estar ativa.</p></details>
+    <details class="faq-item"><summary>Como analisamos as candidaturas?</summary><p>As candidaturas recebidas ficam no painel da instituição. A equipe pode consultar as informações profissionais e atualizar o status de cada candidatura.</p></details>
+    <details class="faq-item"><summary>O Conecta Gestão já possui planos e pagamentos automáticos?</summary><p>A página institucional apresenta um piloto e planos em validação. Ainda não há checkout, cobrança ou assinatura automática.</p></details>
+  </div>
 
-    .faq-categories {
-        display: grid;
-        grid-template-columns: 1fr 1fr;
-        gap: 30px;
-        margin-bottom: 40px;
-    }
+  <h2 style="margin:26px 0 12px; color:#304744; font-family:Georgia,'Times New Roman',serif;">Conta e suporte</h2>
+  <div class="faq-list">
+    <details class="faq-item"><summary>Esqueci minha senha. Como recupero?</summary><p>A recuperação automática por e-mail ainda não está disponível. Entre em contato pelo formulário de suporte para receber orientação.</p></details>
+    <details class="faq-item"><summary>Como posso falar com a equipe?</summary><p>Use a página de contato para enviar dúvidas, sugestões ou relatar um problema.</p></details>
+  </div>
 
-    .category {
-        background: white;
-        border-radius: 15px;
-        padding: 25px;
-        box-shadow: 0 5px 20px rgba(0, 0, 0, 0.08);
-        border: 1px solid #f0f4f8;
-    }
-
-    .category-title {
-        font-size: 1.4em;
-        color: #2d3748;
-        margin-bottom: 20px;
-        font-weight: 600;
-        border-bottom: 2px solid #e8f2f7;
-        padding-bottom: 10px;
-    }
-
-    .faq-item {
-        margin-bottom: 20px;
-        border-bottom: 1px solid #e2e8f0;
-        padding-bottom: 15px;
-    }
-
-    .faq-item:last-child {
-        border-bottom: none;
-        margin-bottom: 0;
-        padding-bottom: 0;
-    }
-
-    .faq-question {
-        font-weight: 600;
-        color: #2d3748;
-        margin-bottom: 8px;
-        cursor: pointer;
-        display: flex;
-        align-items: center;
-        justify-content: space-between;
-        padding: 10px 0;
-        transition: color 0.3s ease;
-    }
-
-    .faq-question:hover {
-        color: #667eea;
-    }
-
-    .faq-answer {
-        color: #4a5568;
-        line-height: 1.6;
-        margin-left: 0;
-        display: none;
-        padding-top: 10px;
-    }
-
-    .faq-answer.show {
-        display: block;
-        animation: fadeIn 0.3s ease;
-    }
-
-    .faq-toggle {
-        font-size: 1.2em;
-        color: #667eea;
-        font-weight: bold;
-        transition: transform 0.3s ease;
-    }
-
-    .faq-toggle.active {
-        transform: rotate(45deg);
-    }
-
-    @keyframes fadeIn {
-        from { opacity: 0; }
-        to { opacity: 1; }
-    }
-
-    .contact-section {
-        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-        color: white;
-        border-radius: 15px;
-        padding: 30px;
-        text-align: center;
-        margin-top: 40px;
-    }
-
-    .contact-title {
-        font-size: 1.5em;
-        margin-bottom: 15px;
-        font-weight: 600;
-    }
-
-    .contact-text {
-        margin-bottom: 20px;
-        opacity: 0.9;
-    }
-
-    .contact-button {
-        background: rgba(255, 255, 255, 0.2);
-        backdrop-filter: blur(10px);
-        color: white;
-        text-decoration: none;
-        padding: 12px 30px;
-        border-radius: 25px;
-        font-weight: 600;
-        transition: all 0.3s ease;
-        display: inline-block;
-        border: 2px solid rgba(255, 255, 255, 0.3);
-    }
-
-    .contact-button:hover {
-        background: rgba(255, 255, 255, 0.3);
-        transform: translateY(-1px);
-    }
-
-    @media (max-width: 768px) {
-        .faq-container {
-            padding: 20px 15px;
-        }
-
-        .faq-title {
-            font-size: 2.2em;
-        }
-
-        .faq-subtitle {
-            font-size: 1.1em;
-        }
-
-        .faq-categories {
-            grid-template-columns: 1fr;
-            gap: 20px;
-        }
-
-        .category {
-            padding: 20px 15px;
-        }
-
-        .contact-section {
-            padding: 20px 15px;
-        }
-    }
-</style>
-<style>
-
-    .faq-container { max-width: 1000px; margin: 18px auto 48px; padding: 15px 0; }
-    .faq-hero { text-align: left; margin-bottom: 28px; }
-    .faq-title { margin: 0 0 10px; color: #17233f; font-size: clamp(2rem,4vw,2.7rem); font-weight: 850; letter-spacing: -.055em; }
-    .faq-subtitle { color: #68758e; font-size: 1rem; }
-    .faq-categories { grid-template-columns: repeat(2,minmax(0,1fr)); gap: 17px; }
-    .category { padding: 25px; border: 1px solid #e5eaf3; border-radius: 19px; box-shadow: 0 7px 22px rgba(23,35,63,.05); }
-    .category-title { color: #17233f; border-bottom-color: #e5eaf3; font-size: 1.16rem; }
-    .faq-item { border-bottom-color: #edf0f5; }
-    .faq-question { color: #34415d; font-size: .94rem; }
-    .faq-question:hover { color: #3659d9; }
-    .faq-toggle { color: #3659d9; }
-    .faq-answer { color: #68758e; font-size: .9rem; }
-    .contact-section { border-radius: 21px; background: linear-gradient(125deg,#203a79,#3659d9); }
-    .contact-button { border-radius: 11px; }
-    @media (max-width: 720px) { .faq-container { padding: 0; } .faq-categories { grid-template-columns: 1fr; gap: 13px; } .category { padding: 21px; } }
-
-</style>
-
-<div class="faq-container">
-    <div class="faq-hero">
-        <h1 class="faq-title">Perguntas Frequentes</h1>
-        <p class="faq-subtitle">
-            Encontre respostas para as dúvidas mais comuns sobre o Conecta Aula
-        </p>
-    </div>
-
-    <div class="faq-categories">
-        <div class="category">
-            <h2 class="category-title">Para quem procura professores</h2>
-
-            <div class="faq-item">
-                <div class="faq-question">
-                    Como encontro um professor específico?
-                    <span class="faq-toggle">+</span>
-                </div>
-                <div class="faq-answer">
-                    Após fazer login, acesse "Encontrar Professores" e use os filtros por matéria, cidade e modalidade para encontrar o professor ideal para suas necessidades.
-                </div>
-            </div>
-
-            <div class="faq-item">
-                <div class="faq-question">
-                    Como entro em contato com um professor?
-                    <span class="faq-toggle">+</span>
-                </div>
-                <div class="faq-answer">
-                    No perfil do professor, você encontrará um botão "Entrar em Contato" que te direciona para WhatsApp ou Telegram, permitindo comunicação direta.
-                </div>
-            </div>
-
-            <div class="faq-item">
-                <div class="faq-question">
-                    Como funcionam as avaliações?
-                    <span class="faq-toggle">+</span>
-                </div>
-                <div class="faq-answer">
-                    Após ter aulas com um professor, você pode avaliá-lo com uma nota de 1 a 5 estrelas e deixar um comentário opcional. Isso ajuda outros usuários a escolherem.
-                </div>
-            </div>
-
-            <div class="faq-item">
-                <div class="faq-question">
-                    É gratuito usar a plataforma?
-                    <span class="faq-toggle">+</span>
-                </div>
-                <div class="faq-answer">
-                    Sim! O uso da plataforma é totalmente gratuito. Você paga apenas pelas aulas diretamente ao professor escolhido.
-                </div>
-            </div>
-        </div>
-
-        <div class="category">
-            <h2 class="category-title">Para professores</h2>
-
-            <div class="faq-item">
-                <div class="faq-question">
-                    Como me cadastro como professor?
-                    <span class="faq-toggle">+</span>
-                </div>
-                <div class="faq-answer">
-                    Clique em "Sou Professor" na página inicial, preencha o formulário completo com suas informações, qualificações e disponibilidade. Aguarde nossa aprovação.
-                </div>
-            </div>
-
-            <div class="faq-item">
-                <div class="faq-question">
-                    Quanto tempo demora a aprovação?
-                    <span class="faq-toggle">+</span>
-                </div>
-                <div class="faq-answer">
-                    A análise do perfil é feita em até 48 horas úteis. Verificamos qualificações, experiência e documentação fornecida.
-                </div>
-            </div>
-
-            <div class="faq-item">
-                <div class="faq-question">
-                    Posso definir meus próprios preços?
-                    <span class="faq-toggle">+</span>
-                </div>
-                <div class="faq-answer">
-                    Sim! Você define o valor por hora das suas aulas. Os preços ficam visíveis no seu perfil para que interessados possam avaliar.
-                </div>
-            </div>
-
-            <div class="faq-item">
-                <div class="faq-question">
-                    Como recebo contatos de interessados?
-                    <span class="faq-toggle">+</span>
-                </div>
-                <div class="faq-answer">
-                    Interessados entrarão em contato diretamente via WhatsApp ou Telegram através do seu perfil. Certifique-se de manter seus dados de contato atualizados.
-                </div>
-            </div>
-        </div>
-    </div>
-
-    <div class="faq-categories">
-        <div class="category">
-            <h2 class="category-title">Segurança e Qualidade</h2>
-
-            <div class="faq-item">
-                <div class="faq-question">
-                    Como vocês verificam os professores?
-                    <span class="faq-toggle">+</span>
-                </div>
-                <div class="faq-answer">
-                    Analisamos qualificações acadêmicas, experiência profissional, documentos e referências. Também temos um sistema de avaliações contínuas.
-                </div>
-            </div>
-
-            <div class="faq-item">
-                <div class="faq-question">
-                    E se eu não ficar satisfeito com um professor?
-                    <span class="faq-toggle">+</span>
-                </div>
-                <div class="faq-answer">
-                    Você pode deixar uma avaliação honesta e procurar outro professor. Nossa plataforma oferece muitas opções para você encontrar alguém adequado.
-                </div>
-            </div>
-
-            <div class="faq-item">
-                <div class="faq-question">
-                    Meus dados estão seguros?
-                    <span class="faq-toggle">+</span>
-                </div>
-                <div class="faq-answer">
-                    Sim! Utilizamos criptografia e seguimos as melhores práticas de segurança para proteger suas informações pessoais e dados de contato.
-                </div>
-            </div>
-        </div>
-
-        <div class="category">
-            <h2 class="category-title">Problemas Técnicos</h2>
-
-            <div class="faq-item">
-                <div class="faq-question">
-                    Esqueci minha senha, como recupero?
-                    <span class="faq-toggle">+</span>
-                </div>
-                <div class="faq-answer">
-                    Na tela de login, clique em "Esqueci minha senha", digite seu email e siga as instruções que enviaremos para redefinir sua senha.
-                </div>
-            </div>
-
-            <div class="faq-item">
-                <div class="faq-question">
-                    O site não está funcionando corretamente
-                    <span class="faq-toggle">+</span>
-                </div>
-                <div class="faq-answer">
-                    Tente limpar o cache do navegador ou usar modo privado. Se o problema persistir, entre em contato conosco com detalhes do erro.
-                </div>
-            </div>
-
-            <div class="faq-item">
-                <div class="faq-question">
-                    Como atualizo meu perfil?
-                    <span class="faq-toggle">+</span>
-                </div>
-                <div class="faq-answer">
-                    Após fazer login, clique em "Meu Perfil" no menu superior. Lá você pode editar suas informações pessoais e foto de perfil.
-                </div>
-            </div>
-        </div>
-    </div>
-
-    <div class="contact-section">
-        <h3 class="contact-title">Não encontrou sua resposta?</h3>
-        <p class="contact-text">
-            Nossa equipe de suporte está pronta para ajudar você com qualquer dúvida específica.
-        </p>
-        <a href="/contato" class="contact-button">
-            Entre em Contato
-        </a>
-    </div>
+  <div style="margin-top:28px; padding:20px; border-left:4px solid #b47c3d; background:#eeece4;">
+    <strong style="color:#304744;">Ainda ficou com dúvida?</strong>
+    <p style="margin:6px 0 14px; color:#687770;">Mande uma mensagem para a equipe do Conecta Aula.</p>
+    <a href="/contato" class="btn">Entrar em contato</a>
+  </div>
 </div>
 
-<script>
-    document.addEventListener('DOMContentLoaded', function() {
-        const faqQuestions = document.querySelectorAll('.faq-question');
-
-        faqQuestions.forEach(question => {
-            question.addEventListener('click', function() {
-                const answer = this.nextElementSibling;
-                const toggle = this.querySelector('.faq-toggle');
-
-                // Fechar outras perguntas
-                faqQuestions.forEach(otherQuestion => {
-                    if (otherQuestion !== this) {
-                        const otherAnswer = otherQuestion.nextElementSibling;
-                        const otherToggle = otherQuestion.querySelector('.faq-toggle');
-                        otherAnswer.classList.remove('show');
-                        otherToggle.classList.remove('active');
-                        otherToggle.textContent = '+';
-                    }
-                });
-
-                // Toggle da pergunta atual
-                if (answer.classList.contains('show')) {
-                    answer.classList.remove('show');
-                    toggle.classList.remove('active');
-                    toggle.textContent = '+';
-                } else {
-                    answer.classList.add('show');
-                    toggle.classList.add('active');
-                    toggle.textContent = '×';
-                }
-            });
-        });
-    });
-</script>
+<style>
+.faq-list { display:grid; gap:9px; }
+.faq-item { padding:15px 17px; border:1px solid #dedfd6; border-radius:7px; background:#fffefa; }
+.faq-item summary { color:#304744; font-weight:700; cursor:pointer; }
+.faq-item p { margin:11px 0 0; color:#687770; font-size:.88rem; line-height:1.75; }
+.faq-item[open] { border-color:#b8c9bb; background:#fbfaf5; }
+</style>
 {% endblock %}
