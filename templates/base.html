@@ -52,6 +52,9 @@
                         font-size: 0.95rem;
                     ">Encontrar professores</a>
                 {% endif %}
+                {% if current_user.is_teacher %}
+                <a href="{{ url_for('my_applications') }}" style="color: var(--accent-dark); text-decoration: none; font-size: 0.95rem;">Minhas candidaturas</a>
+                {% endif %}
                 <a href="/profile" style="
                             color: var(--accent-dark);
                             text-decoration: none;
