@@ -43,11 +43,15 @@ app = Flask(__name__, static_folder="static", template_folder="templates")
 app.instance_path = basedir
 
 # Configuração de produção
+configured_database_url = os.environ.get("DATABASE_URL")
 is_production = bool(
     os.environ.get("RENDER")
     or os.environ.get("RAILWAY")
     or os.environ.get("HEROKU")
-    or os.environ.get("DATABASE_URL")
+    or (
+        configured_database_url
+        and not configured_database_url.startswith("sqlite")
+    )
 )
 
 logging.basicConfig(level=logging.INFO)
@@ -61,7 +65,8 @@ app.config["SESSION_COOKIE_SAMESITE"] = "Lax"
 app.config["PERMANENT_SESSION_LIFETIME"] = timedelta(hours=24)
 
 
-db_path = os.path.join(basedir, "teachers.db")
+db_path = os.environ.get("CONECTA_DB_PATH") or os.path.join(basedir, "teachers.db")
+db_path = os.path.abspath(db_path)
 database_url = os.environ.get("DATABASE_URL")
 if database_url:
     if database_url.startswith("postgres://"):
@@ -427,7 +432,13 @@ def contato():
         else:
             flash("Por favor, preencha todos os campos obrigatórios.", "error")
 
-    return render_template("contato.html")
+    initial_type = sanitize_input(request.args.get("tipo", "").strip())
+    initial_subject = sanitize_input(request.args.get("assunto", "").strip())
+    return render_template(
+        "contato.html",
+        initial_type=initial_type,
+        initial_subject=initial_subject,
+    )
 
 
 @app.route("/faq")
