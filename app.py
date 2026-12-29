@@ -8,6 +8,7 @@ import secrets
 from datetime import datetime, timedelta
 from decimal import Decimal, InvalidOperation
 from functools import wraps
+from urllib.parse import urlsplit
 
 import bleach
 from flask import Flask, flash, redirect, render_template, request, session, url_for
@@ -137,6 +138,15 @@ def sanitize_input(text, field_type="text"):
     return cleaned.strip()
 
 
+def is_safe_redirect_target(target):
+    if not isinstance(target, str) or not target.startswith("/"):
+        return False
+    if target.startswith("//") or target.startswith(chr(92)) or chr(92) in target:
+        return False
+    parsed = urlsplit(target)
+    return not parsed.scheme and not parsed.netloc
+
+
 def validate_field_length(field_name, field_value):
     if field_name in MAX_FIELD_LENGTHS:
         max_len = MAX_FIELD_LENGTHS[field_name]
@@ -222,9 +232,7 @@ class User(UserMixin, db.Model):
             teacher = Teacher.query.get(account.teacher_id)
             return bool(teacher and teacher.aprovado)
 
-        teacher_matches = Teacher.query.filter_by(nome=self.nome, aprovado=True).all()
-        user_matches = User.query.filter_by(nome=self.nome).all()
-        return len(teacher_matches) == 1 and len(user_matches) == 1
+        return False
 
 
 
@@ -342,23 +350,8 @@ def institution_login_required(f):
     return decorated_function
 
 
-def get_teacher_account(user, create_if_missing=False):
-    account = TeacherAccount.query.filter_by(user_id=user.id).first()
-    if account:
-        return account
-
-    if not create_if_missing:
-        return None
-
-    teacher_matches = Teacher.query.filter_by(nome=user.nome).all()
-    user_matches = User.query.filter_by(nome=user.nome).all()
-    if len(teacher_matches) != 1 or len(user_matches) != 1:
-        return None
-
-    account = TeacherAccount(user_id=user.id, teacher_id=teacher_matches[0].id)
-    db.session.add(account)
-    db.session.commit()
-    return account
+def get_teacher_account(user):
+    return TeacherAccount.query.filter_by(user_id=user.id).first()
 
 
 def get_current_institution():
@@ -370,7 +363,7 @@ def get_current_institution():
 
 
 def get_teacher_for_user(user):
-    account = get_teacher_account(user, create_if_missing=True)
+    account = get_teacher_account(user)
     return Teacher.query.get(account.teacher_id) if account else None
 
 
@@ -410,6 +403,7 @@ def privacidade():
 
 
 @app.route("/contato", methods=["GET", "POST"])
+@limiter.limit("5 per minute; 30 per hour")
 def contato():
     if request.method == "POST":
         nome = sanitize_input(request.form.get("nome", "").strip())
@@ -507,8 +501,10 @@ def login():
             registrar_log(
                 "login_user", f"Usuário {user.id} logou", "user", get_client_ip()
             )
-            next_p = request.args.get("next")
-            return redirect(next_p) if next_p else redirect(url_for("profile"))
+            next_p = request.args.get("next", "")
+            if is_safe_redirect_target(next_p):
+                return redirect(next_p)
+            return redirect(url_for("profile"))
         else:
             flash("Email ou senha inválidos.", "error")
     return render_template("login.html")
@@ -652,8 +648,7 @@ def profile():
 @app.route("/professor-profile", methods=["GET", "POST"])
 @login_required
 def professor_profile_edit():
-    # Buscar perfil de professor do usuário logado
-    teacher = Teacher.query.filter_by(nome=current_user.nome).first()
+    teacher = get_teacher_for_user(current_user)
     if not teacher:
         flash("Você não possui um perfil de professor cadastrado.", "error")
         return redirect(url_for("profile"))
@@ -995,8 +990,8 @@ def register():
 
 
 
-@login_required
 @app.route("/teachers", methods=["GET"])
+@login_required
 def teachers():
     materia = sanitize_input(request.args.get("materia", "").strip())
     cidade = sanitize_input(request.args.get("cidade", "").strip())
@@ -1048,8 +1043,8 @@ def teachers():
     )
 
 
-@login_required
 @app.route("/professor/<int:prof_id>", methods=["GET", "POST"])
+@login_required
 def professor_profile(prof_id):
     prof = Teacher.query.filter_by(id=prof_id, aprovado=True).first_or_404()
     contact_url = build_contact_url(prof.contato)
@@ -1977,7 +1972,7 @@ def apply_opportunity(opportunity_id):
         flash("Esta oportunidade já passou.", "error")
         return redirect(url_for("public_opportunities"))
 
-    account = get_teacher_account(current_user, create_if_missing=True)
+    account = get_teacher_account(current_user)
     if not account:
         flash("Não foi possível vincular seu perfil de professor à sua conta. Entre em contato com o suporte.", "error")
         return redirect(url_for("public_opportunities"))
