@@ -1,4 +1,3 @@
-import hashlib
 import importlib.util as _importlib_util
 import logging
 import os
@@ -26,7 +25,6 @@ from flask_sqlalchemy import SQLAlchemy
 from flask_wtf.csrf import CSRFProtect
 from sqlalchemy import inspect, text
 from werkzeug.security import check_password_hash, generate_password_hash
-from werkzeug.utils import secure_filename
 
 if not hasattr(_pkgutil, "get_loader"):
 
@@ -94,7 +92,7 @@ limiter = Limiter(
 
 
 ALLOWED_EXTENSIONS = {"pdf"}
-ALLOWED_IMAGE_EXTENSIONS = {"png", "jpg", "jpeg", "gif"}
+ALLOWED_IMAGE_EXTENSIONS = {"png", "jpg", "jpeg"}
 LEGACY_UPLOAD_FOLDER = os.path.join(basedir, "static", "curriculos")
 PRIVATE_UPLOAD_ROOT = os.path.abspath(os.environ.get("CONECTA_PRIVATE_UPLOAD_PATH") or os.path.join(app.instance_path, "private_uploads"))
 UPLOAD_FOLDER = os.path.join(PRIVATE_UPLOAD_ROOT, "curriculos")
@@ -114,6 +112,22 @@ MAX_FIELD_LENGTHS = {
 
 os.makedirs(UPLOAD_FOLDER, exist_ok=True)
 os.makedirs(USER_PROFILE_PICS_FOLDER, exist_ok=True)
+
+
+@app.after_request
+def add_security_headers(response):
+    response.headers.setdefault("X-Content-Type-Options", "nosniff")
+    response.headers.setdefault("X-Frame-Options", "SAMEORIGIN")
+    response.headers.setdefault("Referrer-Policy", "strict-origin-when-cross-origin")
+    response.headers.setdefault("Permissions-Policy", "camera=(), microphone=(), geolocation=()")
+    response.headers.setdefault(
+        "Content-Security-Policy",
+        "default-src 'self'; img-src 'self' data:; style-src 'self' 'unsafe-inline'; "
+        "script-src 'self' 'unsafe-inline'; frame-ancestors 'self'; base-uri 'self'; form-action 'self'",
+    )
+    if is_production:
+        response.headers.setdefault("Strict-Transport-Security", "max-age=31536000; includeSubDomains")
+    return response
 
 
 def allowed_file(filename, ext_set=ALLOWED_EXTENSIONS):
@@ -141,10 +155,22 @@ def migrate_legacy_curricula():
 def validate_file_mimetype(file_path):
     try:
         with open(file_path, "rb") as f:
-            header = f.read(4)
-            return header == b"%PDF"
-    except Exception:
+            return f.read(5) == b"%PDF-"
+    except OSError:
         return False
+
+
+def detect_profile_image_format(file_path):
+    try:
+        with open(file_path, "rb") as image_file:
+            header = image_file.read(12)
+    except OSError:
+        return None
+    if header.startswith(b"\x89PNG\r\n\x1a\n"):
+        return "png"
+    if header.startswith(b"\xff\xd8\xff"):
+        return "jpg"
+    return None
 
 
 def normalize_input(value, _field_type="text"):
@@ -453,7 +479,7 @@ def termos():
 
 @app.route("/procurar-professores")
 def procurar_professores():
-    return render_template("procurar_professores.html")
+    return redirect(url_for("teachers"))
 
 
 @app.route("/privacidade")
@@ -538,7 +564,9 @@ def signup():
                     "user_criado", f"Novo usuário: {email}", "user", get_client_ip()
                 )
                 flash("Cadastro realizado com sucesso!", "success")
+                session.clear()
                 login_user(user)
+                session.permanent = True
                 return redirect(url_for("profile"))
             except Exception as e:
                 db.session.rollback()
@@ -558,11 +586,13 @@ def login():
         password = request.form.get("password", "")
         user = User.query.filter_by(email=email).first()
         if user and check_password_hash(user.password_hash, password):
+            next_p = request.args.get("next", "")
+            session.clear()
             login_user(user)
+            session.permanent = True
             registrar_log(
                 "login_user", f"Usuário {user.id} logou", "user", get_client_ip()
             )
-            next_p = request.args.get("next", "")
             if is_safe_redirect_target(next_p):
                 return redirect(next_p)
             return redirect(url_for("profile"))
@@ -602,31 +632,29 @@ def profile():
             current_user.bio = bio
             current_user.cidade = cidade
             
-            # Processar foto de perfil
+            # Processar foto de perfil apenas com assinaturas PNG/JPEG reconhecidas.
             if "profile_pic" in request.files:
                 file = request.files["profile_pic"]
-                if file and file.filename != "":
+                if file and file.filename:
                     if not allowed_file(file.filename, ALLOWED_IMAGE_EXTENSIONS):
-                        flash(
-                            "Foto de perfil deve ser uma imagem válida (PNG, JPG, JPEG, GIF).",
-                            "error",
-                        )
+                        flash("Use uma imagem PNG ou JPEG.", "error")
                     else:
-                        filename = secure_filename(
-                            f"{hashlib.md5(f'{current_user.id}{datetime.utcnow()}'.encode()).hexdigest()}_{file.filename}"
-                        )
-                        temp_path = os.path.join(
-                            app.config["USER_PROFILE_PICS_FOLDER"], filename
-                        )
+                        temp_name = f".upload-{secrets.token_hex(16)}"
+                        temp_path = os.path.join(app.config["USER_PROFILE_PICS_FOLDER"], temp_name)
                         file.save(temp_path)
-                        profile_pic_path = f"profile_pics/{filename}"
-                        if current_user.profile_pic:
-                            old_path = os.path.join(
-                                basedir, "static", current_user.profile_pic
-                            )
-                            if os.path.exists(old_path):
-                                os.remove(old_path)
-                        current_user.profile_pic = profile_pic_path
+                        image_format = detect_profile_image_format(temp_path)
+                        if not image_format:
+                            os.remove(temp_path)
+                            flash("O arquivo enviado não corresponde a uma imagem PNG ou JPEG válida.", "error")
+                        else:
+                            filename = f"{secrets.token_hex(16)}.{image_format}"
+                            final_path = os.path.join(app.config["USER_PROFILE_PICS_FOLDER"], filename)
+                            os.replace(temp_path, final_path)
+                            if current_user.profile_pic and current_user.profile_pic.startswith("profile_pics/"):
+                                old_path = os.path.abspath(os.path.join(basedir, "static", current_user.profile_pic))
+                                if os.path.commonpath([old_path, app.config["USER_PROFILE_PICS_FOLDER"]]) == app.config["USER_PROFILE_PICS_FOLDER"] and os.path.isfile(old_path):
+                                    os.remove(old_path)
+                            current_user.profile_pic = f"profile_pics/{filename}"
             
             # Se for professor, processar dados de professor também
             if teacher:
@@ -667,9 +695,7 @@ def profile():
                             if not allowed_file(file.filename):
                                 flash("Currículo deve ser um arquivo PDF válido.", "error")
                             else:
-                                filename = secure_filename(
-                                    f"{hashlib.md5(f'{teacher.nome}{datetime.utcnow()}'.encode()).hexdigest()}_{file.filename}"
-                                )
+                                filename = f"{secrets.token_hex(16)}.pdf"
                                 temp_path = os.path.join(app.config["UPLOAD_FOLDER"], filename)
                                 file.save(temp_path)
                                 if validate_file_mimetype(temp_path):
@@ -784,9 +810,7 @@ def professor_profile_edit():
                     if not allowed_file(file.filename):
                         flash("Currículo deve ser um arquivo PDF válido.", "error")
                     else:
-                        filename = secure_filename(
-                            f"{hashlib.md5(f'{teacher.nome}{datetime.utcnow()}'.encode()).hexdigest()}_{file.filename}"
-                        )
+                        filename = f"{secrets.token_hex(16)}.pdf"
                         temp_path = os.path.join(app.config["UPLOAD_FOLDER"], filename)
                         file.save(temp_path)
 
@@ -948,9 +972,7 @@ def register():
                         detalhes_formacao=detalhes_formacao,
                     )
 
-                filename = secure_filename(
-                    f"{hashlib.md5(f'{nome}{datetime.utcnow()}'.encode()).hexdigest()}_{file.filename}"
-                )
+                filename = f"{secrets.token_hex(16)}.pdf"
                 temp_path = os.path.join(app.config["UPLOAD_FOLDER"], filename)
                 file.save(temp_path)
 
@@ -1168,7 +1190,13 @@ def professor_profile(prof_id):
 @limiter.limit("5 per minute; 20 per hour")
 def admin_login():
     if session.get("admin_id"):
-        return redirect(url_for("admin_dashboard"))
+        try:
+            existing_admin = db.session.get(Admin, int(session.get("admin_id")))
+        except (TypeError, ValueError):
+            existing_admin = None
+        if existing_admin:
+            return redirect(url_for("admin_dashboard"))
+        session.clear()
 
     if request.method == "POST":
         email = normalize_input(request.form.get("email", "").strip())
@@ -1178,8 +1206,8 @@ def admin_login():
         admin = Admin.query.filter_by(email=email).first()
 
         if admin and check_password_hash(admin.password_hash, password):
-            session.permanent = True
             session.clear()
+            session.permanent = True
             session["admin_id"] = admin.id
             session["admin_email"] = admin.email
             registrar_log(
@@ -1216,17 +1244,8 @@ def admin_forgot_password():
 @app.route("/admin/reset-password/<token>", methods=["GET", "POST"])
 @limiter.limit("5 per minute; 10 per hour")
 def admin_reset_password(token):
-    admin = Admin.query.filter_by(reset_token=token).first()
-
-    if not admin or not admin.reset_token_expiry or admin.reset_token_expiry < datetime.utcnow():
-        flash("Token inválido ou expirado.", "error")
-        registrar_log(
-            "reset_token_invalido",
-            f"Token inválido ou expirado",
-            "não autenticado",
-            get_client_ip(),
-        )
-        return redirect(url_for("admin_login"))
+    flash("A redefinição automática de senha ainda não está disponível.", "error")
+    return redirect(url_for("admin_login"))
 
     if request.method == "POST":
         senha = request.form.get("senha", "").strip()
@@ -1767,6 +1786,7 @@ def institution_register():
         )
         db.session.add(institution)
         db.session.commit()
+        session.clear()
         session["institution_id"] = institution.id
         session.permanent = True
         flash("Conta institucional criada. Complete seu primeiro cadastro de oportunidade.", "success")
@@ -1783,6 +1803,7 @@ def institution_login():
         password = request.form.get("password", "")
         institution = Institution.query.filter_by(email=email, is_active=True).first()
         if institution and check_password_hash(institution.password_hash, password):
+            session.clear()
             session["institution_id"] = institution.id
             session.permanent = True
             return redirect(url_for("institution_dashboard"))
