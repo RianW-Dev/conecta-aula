@@ -1671,41 +1671,84 @@ def admin_rejeitar_teacher(teacher_id):
 @admin_login_required
 def admin_criar_conta_professor(teacher_id):
     teacher = Teacher.query.get_or_404(teacher_id)
-    existing_user = User.query.filter_by(nome=teacher.nome).first()
-    if existing_user:
-        flash(f"Professor {teacher.nome} já possui uma conta User vinculada.", "error")
+    teacher_account = TeacherAccount.query.filter_by(teacher_id=teacher.id).first()
+    if teacher_account:
+        flash("Este perfil profissional já está vinculado a uma conta.", "error")
         return redirect(url_for("admin_dashboard"))
+
     if request.method == "POST":
-        email = normalize_input(request.form.get("email", "").strip())
-        password = request.form.get("password", "")
-        confirm_password = request.form.get("confirm_password", "")
-        erro = None
-        if not email or "@" not in email:
-            erro = "Email é obrigatório e deve ser válido."
-        elif User.query.filter_by(email=email).first():
-            erro = "Este email já está em uso."
-        elif len(password) < 12:
-            erro = "Senha deve ter pelo menos 12 caracteres."
-        elif password != confirm_password:
-            erro = "As senhas não conferem."
-        if erro:
-            flash(erro, "error")
+        mode = request.form.get("mode", "create").strip()
+        email = normalize_input(request.form.get("email", "").strip().lower())
+        error = None
+
+        if not email or "@" not in email or len(email) > 120:
+            error = "Informe um e-mail válido."
+        elif mode == "link":
+            user = User.query.filter_by(email=email).first()
+            if not user:
+                error = "Não encontramos uma conta com esse e-mail."
+            elif request.form.get("confirm_identity") != "yes":
+                error = "Confirme que o professor controla o e-mail informado antes de vincular a conta."
+            elif TeacherAccount.query.filter_by(user_id=user.id).first():
+                error = "Essa conta já está vinculada a outro perfil profissional."
+            else:
+                try:
+                    db.session.add(TeacherAccount(user_id=user.id, teacher_id=teacher.id))
+                    db.session.commit()
+                    registrar_log(
+                        "admin_vinculou_professor",
+                        f"Perfil profissional {teacher.id} vinculado à conta {user.id} após confirmação manual",
+                        f"admin_{session.get('admin_id')}",
+                        get_client_ip(),
+                    )
+                    flash("Conta existente vinculada ao perfil profissional.", "success")
+                    return redirect(url_for("admin_dashboard"))
+                except Exception:
+                    db.session.rollback()
+                    flash("Não foi possível concluir o vínculo. Confira se o perfil já está associado.", "error")
+        elif mode == "create":
+            if User.query.filter_by(email=email).first():
+                error = "Este e-mail já está em uso. Para uma conta existente, use a opção de vínculo manual."
+            elif User.query.filter_by(nome=teacher.nome).first():
+                error = "Já existe uma conta com este nome. Para evitar associação incorreta, confira o e-mail e use o vínculo manual."
+            else:
+                password = request.form.get("password", "")
+                confirm_password = request.form.get("confirm_password", "")
+                if len(password) < 12:
+                    error = "A senha deve ter pelo menos 12 caracteres."
+                elif password != confirm_password:
+                    error = "As senhas não conferem."
+                else:
+                    try:
+                        user = User(
+                            nome=teacher.nome,
+                            email=email,
+                            password_hash=generate_password_hash(password, method="pbkdf2:sha256"),
+                            cidade=teacher.cidade,
+                        )
+                        db.session.add(user)
+                        db.session.flush()
+                        db.session.add(TeacherAccount(user_id=user.id, teacher_id=teacher.id))
+                        db.session.commit()
+                        registrar_log(
+                            "admin_criou_conta_professor",
+                            f"Conta criada e vinculada ao perfil profissional {teacher.id}",
+                            f"admin_{session.get('admin_id')}",
+                            get_client_ip(),
+                        )
+                        flash(f"Conta criada com sucesso para {teacher.nome}.", "success")
+                        return redirect(url_for("admin_dashboard"))
+                    except Exception:
+                        db.session.rollback()
+                        error = "Erro ao criar a conta. Tente novamente."
         else:
-            try:
-                user = User(nome=teacher.nome, email=email, password_hash=generate_password_hash(password, method="pbkdf2:sha256"), cidade=teacher.cidade)
-                db.session.add(user)
-                db.session.flush()
-                db.session.add(TeacherAccount(user_id=user.id, teacher_id=teacher.id))
-                db.session.commit()
-                logger.info(f"Admin criou conta para professor: {teacher.nome}")
-                registrar_log("admin_criou_conta", f"Admin criou conta para professor {teacher.nome} ({email})", f"admin_{session.get('admin_id')}", get_client_ip())
-                flash(f"Conta criada com sucesso para {teacher.nome}! Email: {email}", "success")
-                return redirect(url_for("admin_dashboard"))
-            except Exception as e:
-                db.session.rollback()
-                logger.error(f"Erro ao criar conta para professor: {e}")
-                flash("Erro ao criar conta. Tente novamente.", "error")
+            error = "Selecione uma operação válida."
+
+        if error:
+            flash(error, "error")
+
     return render_template("admin_criar_conta_professor.html", teacher=teacher)
+
 
 @app.route("/instituicoes/cadastro", methods=["GET", "POST"])
 @limiter.limit("3 per minute; 15 per hour")
