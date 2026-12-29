@@ -1,0 +1,201 @@
+import os
+from datetime import datetime, timedelta
+
+os.environ.setdefault("DATABASE_URL", "sqlite://")
+os.environ.setdefault("SECRET_KEY", "conecta-aula-test-secret")
+os.environ.setdefault("INITIAL_ADMIN_EMAIL", "admin-test@conectaaula.local")
+os.environ.setdefault("INITIAL_ADMIN_PASSWORD", "Local-Test-Admin-Password-2026!")
+
+import pytest
+import app as ca
+
+
+ca.app.config.update(
+    TESTING=True,
+    WTF_CSRF_ENABLED=False,
+    SESSION_COOKIE_SECURE=False,
+)
+
+
+@pytest.fixture(autouse=True)
+def reset_database():
+    with ca.app.app_context():
+        ca.db.session.remove()
+        ca.db.drop_all()
+        ca.db.create_all()
+        ca.create_admin_seed()
+    yield
+    with ca.app.app_context():
+        ca.db.session.remove()
+        ca.db.drop_all()
+
+
+def register_institution(client, email="escola@exemplo.com"):
+    response = client.post(
+        "/instituicoes/cadastro",
+        data={
+            "name": "Escola Exemplo",
+            "email": email,
+            "phone": "(83) 3333-4444",
+            "city": "Campina Grande",
+            "state": "PB",
+            "password": "Institution-Password-2026!",
+            "confirmation": "Institution-Password-2026!",
+        },
+        follow_redirects=True,
+    )
+    assert response.status_code == 200
+    with ca.app.app_context():
+        return ca.Institution.query.filter_by(email=email).first().id
+
+
+def publish_opportunity(client):
+    date = (datetime.utcnow().date() + timedelta(days=5)).isoformat()
+    response = client.post(
+        "/instituicoes/oportunidades/nova",
+        data={
+            "title": "Professor substituto de Matemática",
+            "subject": "Matemática",
+            "description": "Substituição para turmas do ensino fundamental.",
+            "city": "Campina Grande",
+            "state": "PB",
+            "modality": "presencial",
+            "start_date": date,
+            "start_time": "07:00",
+            "end_time": "11:00",
+            "remuneration": "180.00",
+        },
+        follow_redirects=True,
+    )
+    assert response.status_code == 200
+    with ca.app.app_context():
+        return ca.Opportunity.query.order_by(ca.Opportunity.id.desc()).first().id
+
+
+def verify_institution(institution_id):
+    admin = ca.app.test_client()
+    with ca.app.app_context():
+        admin_user = ca.Admin.query.filter_by(email=os.environ["INITIAL_ADMIN_EMAIL"]).first()
+        admin_id = admin_user.id
+    with admin.session_transaction() as session:
+        session["admin_id"] = admin_id
+    response = admin.post(
+        f"/admin/instituicoes/{institution_id}/verificar",
+        follow_redirects=True,
+    )
+    assert response.status_code == 200
+    return admin
+
+
+def test_institution_can_register_and_publish_but_needs_verification():
+    institution_client = ca.app.test_client()
+    institution_id = register_institution(institution_client)
+    opportunity_id = publish_opportunity(institution_client)
+
+    response = ca.app.test_client().get("/oportunidades")
+    assert response.status_code == 200
+    assert b"Professor substituto de Matem" not in response.data
+
+    verify_institution(institution_id)
+    response = ca.app.test_client().get("/oportunidades")
+    assert response.status_code == 200
+    assert b"Professor substituto de Matem" in response.data
+
+    with ca.app.app_context():
+        opportunity = ca.Opportunity.query.get(opportunity_id)
+        assert opportunity.status == "open"
+
+
+def test_approved_teacher_can_apply_and_institution_can_select():
+    institution_client = ca.app.test_client()
+    institution_id = register_institution(institution_client, "gestao@exemplo.com")
+    opportunity_id = publish_opportunity(institution_client)
+    verify_institution(institution_id)
+
+    with ca.app.app_context():
+        teacher_user = ca.User(
+            nome="Joana Professora",
+            email="joana@exemplo.com",
+            password_hash=ca.generate_password_hash(
+                "Teacher-Password-2026!", method="pbkdf2:sha256"
+            ),
+        )
+        teacher = ca.Teacher(
+            nome="Joana Professora",
+            materias="Matemática",
+            cidade="Campina Grande",
+            modalidade="presencial",
+            disponibilidade="Manhã",
+            contato="(83) 99999-0000",
+            aprovado=True,
+            status_formacao="formado",
+            detalhes_formacao="Licenciatura em Matemática",
+        )
+        ca.db.session.add_all([teacher_user, teacher])
+        ca.db.session.flush()
+        ca.db.session.add(
+            ca.TeacherAccount(user_id=teacher_user.id, teacher_id=teacher.id)
+        )
+        ca.db.session.commit()
+        teacher_id = teacher.id
+
+    teacher_client = ca.app.test_client()
+    login = teacher_client.post(
+        "/login",
+        data={"email": "joana@exemplo.com", "password": "Teacher-Password-2026!"},
+        follow_redirects=True,
+    )
+    assert login.status_code == 200
+
+    applied = teacher_client.post(
+        f"/oportunidades/{opportunity_id}/candidatar",
+        data={"cover_letter": "Tenho disponibilidade e experiência com a disciplina."},
+        follow_redirects=True,
+    )
+    assert applied.status_code == 200
+    assert b"Candidatura enviada com sucesso" in applied.data
+
+    school_client = ca.app.test_client()
+    with school_client.session_transaction() as session:
+        session["institution_id"] = institution_id
+    applications = school_client.get(
+        f"/instituicoes/oportunidades/{opportunity_id}/candidaturas"
+    )
+    assert applications.status_code == 200
+    assert b"Joana Professora" in applications.data
+    assert b"joana@exemplo.com" in applications.data
+
+    with ca.app.app_context():
+        application = ca.Application.query.filter_by(
+            opportunity_id=opportunity_id, teacher_id=teacher_id
+        ).first()
+        application_id = application.id
+
+    selected = school_client.post(
+        f"/instituicoes/candidaturas/{application_id}/status",
+        data={"status": "selected"},
+        follow_redirects=True,
+    )
+    assert selected.status_code == 200
+
+    with ca.app.app_context():
+        opportunity = ca.Opportunity.query.get(opportunity_id)
+        application = ca.Application.query.get(application_id)
+        assert opportunity.status == "filled"
+        assert application.status == "selected"
+
+
+def test_institution_cannot_manage_another_institutions_opportunity():
+    first_client = ca.app.test_client()
+    first_id = register_institution(first_client, "primeira@exemplo.com")
+    opportunity_id = publish_opportunity(first_client)
+
+    second_client = ca.app.test_client()
+    second_id = register_institution(second_client, "segunda@exemplo.com")
+    with second_client.session_transaction() as session:
+        session["institution_id"] = second_id
+
+    response = second_client.get(
+        f"/instituicoes/oportunidades/{opportunity_id}/candidaturas"
+    )
+    assert response.status_code == 404
