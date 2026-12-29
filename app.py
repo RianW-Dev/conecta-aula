@@ -1626,8 +1626,8 @@ def institution_register():
             error = "Informe um telefone válido com DDD."
         elif not city or len(city) > 80:
             error = "Informe a cidade da instituição."
-        elif len(state) != 2 or not state.isalpha():
-            error = "Informe a sigla do estado."
+        elif not re.fullmatch(r"[A-Z]{2}", state):
+            error = "Informe uma sigla de estado válida com duas letras."
         elif len(password) < 12:
             error = "A senha deve ter pelo menos 12 caracteres."
         elif password != confirmation:
