@@ -1,134 +1,46 @@
 {% extends 'base.html' %}
 {% block content %}
-  <div class="how" style="max-width:800px;margin:40px auto;">
-    <h2>Política de Privacidade</h2>
-    <p><strong>Última atualização: Dezembro 2025</strong></p>
+<div class="how" style="max-width: 860px; margin: 24px auto 42px;">
+  <p class="about-eyebrow"><span></span> Dados e transparência</p>
+  <h1 style="color:#263e3a;font-family:Georgia,'Times New Roman',serif;">Política de Privacidade</h1>
+  <p><strong>Versão de referência do MVP — 29 de dezembro de 2026.</strong></p>
+  <p>Esta página resume os dados tratados pelas funcionalidades atuais do Conecta Aula. Antes da abertura pública, o responsável pelo projeto deve completar sua identificação, confirmar os prazos de retenção e validar o texto juridicamente.</p>
 
-    <h3>1. Introdução</h3>
-    <p>
-      O Conecta Aula respeita sua privacidade. Esta Política de Privacidade explica como coletamos, 
-      usamos e protegemos seus dados. Ao usar a plataforma, você concorda com as práticas descritas aqui.
-    </p>
+  <h2>1. Quem responde pelo tratamento</h2>
+  <p><strong>Informação a preencher antes da produção:</strong> nome ou razão social do responsável, CPF/CNPJ, endereço e canal oficial para assuntos de privacidade. Por enquanto, solicitações podem ser enviadas pelo <a href="{{ url_for('contato') }}">formulário de contato</a>.</p>
 
-    <h3>2. Dados que Coletamos</h3>
-    <p>
-      Coletamos informações que você fornece voluntariamente:
-    </p>
-    <ul>
-      <li><strong>Cadastro:</strong> Nome, email, telefone, localização, especialidades</li>
-      <li><strong>Perfil:</strong> Descrição profissional, disponibilidade, preço/hora, modalidade</li>
-      <li><strong>Avaliações:</strong> Notas e comentários sobre outros professores</li>
-      <li><strong>Comunicação:</strong> Mensagens e interações na plataforma</li>
-      <li><strong>Técnico:</strong> IP, navegador, tipo de dispositivo (cookies, logs)</li>
-    </ul>
+  <h2>2. Dados tratados</h2>
+  <ul>
+    <li><strong>Contas de usuários:</strong> nome, e-mail, senha armazenada em formato de hash, cidade e dados de sessão.</li>
+    <li><strong>Perfis de professores:</strong> disciplinas, cidade, modalidade, disponibilidade, valores, contato, descrição, formação e currículo em PDF.</li>
+    <li><strong>Contas institucionais:</strong> nome da instituição, e-mail, telefone, cidade, estado e dados de acesso.</li>
+    <li><strong>Oportunidades e candidaturas:</strong> informações da vaga, apresentação do professor, status e registros de data.</li>
+    <li><strong>Contato e suporte:</strong> nome, e-mail, assunto, tipo e conteúdo das mensagens enviadas.</li>
+    <li><strong>Segurança:</strong> endereço IP observado pelo servidor, eventos de login, registros administrativos e informações técnicas necessárias à operação.</li>
+  </ul>
 
-    <h3>3. Como Usamos Seus Dados</h3>
-    <p>
-      Seus dados são usados para:
-    </p>
-    <ul>
-      <li>Criar e gerenciar sua conta</li>
-      <li>Exibir seu perfil para outros usuários</li>
-      <li>Facilitar buscas e filtros</li>
-      <li>Mostrar avaliações e comentários</li>
-      <li>Melhorar a plataforma e experiência do usuário</li>
-      <li>Comunicar mudanças ou atualizações</li>
-      <li>Cumprir obrigações legais</li>
-    </ul>
+  <h2>3. Para que os dados são usados</h2>
+  <p>Os dados são usados para criar e manter contas, exibir perfis aprovados, permitir buscas, publicar oportunidades, receber e acompanhar candidaturas, responder mensagens, operar controles administrativos, prevenir abuso e manter registros de segurança.</p>
 
-    <h3>4. Compartilhamento de Dados</h3>
-    <p>
-      <strong>Não vendemos seus dados.</strong> Compartilhamos informações apenas quando:
-    </p>
-    <ul>
-      <li>Você as torna públicas no perfil (nome, matérias, cidade, contato)</li>
-      <li>Exigido por lei ou ordem judicial</li>
-      <li>Necessário para manter a segurança da plataforma</li>
-      <li>Com prestadores de serviço que nos ajudam a operar (hospedagem, suporte)</li>
-    </ul>
+  <h2>4. O que fica visível</h2>
+  <p>Quando um perfil profissional é aprovado, informações como nome, disciplinas, cidade, modalidade, disponibilidade, valores, formação, descrição e canal de contato podem aparecer na busca de professores. Oportunidades publicadas por instituições ativas e verificadas ficam disponíveis no mural público.</p>
+  <p>O currículo em PDF não é exibido publicamente. O acesso é limitado ao próprio professor, à administração e à instituição que recebeu uma candidatura daquele profissional. Os dados enviados numa candidatura ficam disponíveis à instituição responsável pela oportunidade.</p>
 
-    <h3>5. Dados Públicos vs. Privados</h3>
-    <p>
-      <strong>Dados Públicos (visíveis para outros usuários):</strong>
-    </p>
-    <ul>
-      <li>Nome do professor</li>
-      <li>Matérias que ensina</li>
-      <li>Cidade/região</li>
-      <li>Modalidade (online/presencial)</li>
-      <li>Preço/hora</li>
-      <li>Descrição profissional</li>
-      <li>Avaliações e comentários</li>
-    </ul>
-    <p>
-      <strong>Dados Privados (não compartilhados):</strong>
-    </p>
-    <ul>
-      <li>Email</li>
-      <li>Senha (armazenada com hash)</li>
-      <li>Logs de atividade</li>
-      <li>Informações de navegação</li>
-    </ul>
+  <h2>5. Compartilhamento e hospedagem</h2>
+  <p>Os dados podem ser processados por fornecedores necessários à operação, como hospedagem, banco de dados e armazenamento. Não há venda de dados pessoais. O ambiente de prévia atualmente utiliza infraestrutura do Render na região da Virgínia, Estados Unidos; a região e os fornecedores da futura operação de produção precisam ser confirmados e refletidos nesta política antes do lançamento.</p>
 
-    <h3>6. Segurança dos Dados</h3>
-    <p>
-      Implementamos medidas de segurança para proteger seus dados:
-    </p>
-    <ul>
-      <li>Senhas são criptografadas usando hash seguro</li>
-      <li>Dados são armazenados em banco de dados seguro</li>
-      <li>HTTPS protege a transmissão de dados</li>
-      <li>Acesso restrito a informações sensíveis</li>
-    </ul>
-    <p>
-      <strong>Nota:</strong> Nenhum sistema é 100% seguro. Se ocorrer violação, notificaremos usuários afetados.
-    </p>
+  <h2>6. Senhas, arquivos e segurança</h2>
+  <p>As senhas são armazenadas usando hash, não em texto puro. A aplicação utiliza controles de sessão, proteção CSRF, limitação de tentativas e verificações de autorização. Currículos são guardados fora da pasta pública e servidos por uma rota que verifica permissões. Nenhuma medida elimina todos os riscos; a configuração de armazenamento persistente e backups é necessária antes de receber documentos reais em produção.</p>
 
-    <h3>7. Retenção de Dados</h3>
-    <p>
-      Mantemos seus dados enquanto sua conta estiver ativa. Após remoção da conta, 
-      podemos reter dados agregados ou anônimos para análise, em conformidade com a lei.
-    </p>
+  <h2>7. Retenção e solicitações</h2>
+  <p>O MVP ainda não possui uma política automatizada de prazos de retenção, exportação ou exclusão de contas. Solicitações de acesso, correção ou exclusão podem ser encaminhadas pelo formulário de contato e precisam ser tratadas pelo responsável, conforme a legislação aplicável. Os prazos e procedimentos definitivos devem ser formalizados antes da operação pública.</p>
 
-    <h3>8. Seus Direitos</h3>
-    <p>
-      Você pode:
-    </p>
-    <ul>
-      <li>Acessar seus dados pessoais a qualquer momento</li>
-      <li>Atualizar ou corrigir informações incorretas</li>
-      <li>Solicitar exclusão de conta</li>
-      <li>Exportar seus dados</li>
-      <li>Optar por não receber comunicações</li>
-    </ul>
+  <h2>8. Cookies e sessões</h2>
+  <p>O Conecta Aula utiliza cookies de sessão necessários para manter o usuário autenticado e proteger a navegação. Não há, neste MVP, anúncio comportamental ou venda de dados de navegação declarada nesta política.</p>
 
-    <h3>9. Cookies e Rastreamento</h3>
-    <p>
-      Usamos cookies para melhorar a experiência do usuário:
-    </p>
-    <ul>
-      <li><strong>Essenciais:</strong> Mantêm você logado, são necessários</li>
-      <li><strong>Analíticos:</strong> Nos ajudam a entender como você usa a plataforma</li>
-      <li><strong>Funcionais:</strong> Lembram suas preferências</li>
-    </ul>
-    <p>
-      Você pode desabilitar cookies nas configurações do navegador, mas isso pode afetar a funcionalidade.
-    </p>
+  <h2>9. Atualizações</h2>
+  <p>Esta política poderá ser revisada quando novas funcionalidades, fornecedores, prazos de retenção ou integrações forem adicionados. A versão atual descreve apenas as funcionalidades presentes no MVP.</p>
 
-    <h3>10. Contato e Suporte</h3>
-    <p>
-      Se tiver dúvidas sobre privacidade ou quiser exercer seus direitos, 
-      entre em contato conosco através da plataforma.
-    </p>
-
-    <h3>11. Mudanças na Política</h3>
-    <p>
-      Podemos atualizar esta política periodicamente. Notificaremos sobre mudanças significativas 
-      via email ou anúncio na plataforma.
-    </p>
-
-    <div style="margin-top:40px;padding:16px;background:#d6f5f2;border-radius:8px;">
-      <p style="margin:0;"><strong>Sua privacidade é importante para nós. Se tiver preocupações, nos contacte.</strong></p>
-    </div>
-  </div>
+  <p style="margin-top:28px;padding:15px;background:#eeece4;border-left:4px solid #b47c3d;color:#53645d;">Documento de referência do MVP. A identificação do responsável, os prazos de retenção, os processos de atendimento e a revisão jurídica precisam ser concluídos antes do lançamento público.</p>
+</div>
 {% endblock %}
