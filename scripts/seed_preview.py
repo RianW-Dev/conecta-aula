@@ -1,5 +1,9 @@
 import os
-from datetime import date, datetime, time, timedelta
+import sys
+from datetime import date, time, timedelta
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 if os.environ.get("CONECTA_PREVIEW") != "1":
     raise SystemExit(
