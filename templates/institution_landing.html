@@ -1,0 +1,96 @@
+{% extends 'base.html' %}
+{% block content %}
+<div class="gestao-page">
+  <section class="institution-home" style="margin-top:18px;padding:clamp(28px,5vw,54px)">
+    <div style="max-width:720px">
+      <p class="gestao-eyebrow" style="color:#d7e2ff">Conecta Gestão · Para escolas</p>
+      <h1 style="font-size:clamp(2rem,5vw,3.2rem);line-height:1.08;letter-spacing:-.04em;margin:0 0 16px;color:#fff">Encontre o professor certo, sem transformar cada substituição em uma corrida.</h1>
+      <p>Publique uma oportunidade, receba candidaturas de professores aprovados e acompanhe tudo em um painel próprio para sua instituição.</p>
+      <div class="gestao-actions" style="margin-top:22px">
+        <a class="gestao-button" href="{{ url_for('institution_register') }}">Criar conta institucional</a>
+        <a class="gestao-button secondary" href="{{ url_for('institution_login') }}">Já tenho acesso</a>
+      </div>
+    </div>
+  </section>
+
+  <section style="margin:34px 0">
+    <p class="gestao-eyebrow">Como funciona</p>
+    <h2 style="font-size:1.7rem;margin:0 0 18px">Do cadastro à seleção em três etapas</h2>
+    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:14px">
+      <article class="gestao-card">
+        <span class="gestao-status open">01 · Instituição</span>
+        <h3>Cadastre sua escola</h3>
+        <p class="gestao-help">Crie um acesso independente para sua equipe e informe os dados da instituição.</p>
+      </article>
+      <article class="gestao-card">
+        <span class="gestao-status open">02 · Oportunidade</span>
+        <h3>Publique a necessidade</h3>
+        <p class="gestao-help">Informe disciplina, cidade, data, horário, modalidade e remuneração, quando houver.</p>
+      </article>
+      <article class="gestao-card">
+        <span class="gestao-status open">03 · Seleção</span>
+        <h3>Avalie as candidaturas</h3>
+        <p class="gestao-help">Consulte os professores interessados e atualize o resultado diretamente no painel.</p>
+      </article>
+    </div>
+  </section>
+
+  <section style="margin:42px 0">
+    <div style="max-width:720px;margin-bottom:20px">
+      <p class="gestao-eyebrow">Acesso e planos</p>
+      <h2 style="font-size:1.7rem;margin:0 0 8px">Comece pelo piloto. Evoluímos junto com as escolas.</h2>
+      <p class="gestao-lead" style="margin:0">Estamos validando o produto com instituições para definir um modelo comercial justo, baseado no uso real e nas necessidades das equipes escolares.</p>
+    </div>
+    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:16px">
+      <article class="gestao-card" style="border-color:#b7c9f6">
+        <span class="gestao-status selected">Disponível no piloto</span>
+        <h3 style="font-size:1.35rem;margin:14px 0 4px">Piloto</h3>
+        <p style="font-size:1.8rem;font-weight:850;margin:0">Gratuito</p>
+        <p class="gestao-help">Acesso inicial para testar o fluxo institucional.</p>
+        <ul style="padding-left:20px;line-height:1.8;color:var(--gestao-ink)">
+          <li>Conta institucional própria</li>
+          <li>Publicação de oportunidades</li>
+          <li>Recebimento e análise de candidaturas</li>
+          <li>Seleção de professores</li>
+          <li>Painel de acompanhamento</li>
+        </ul>
+        <a class="gestao-button" href="{{ url_for('institution_register') }}">Participar do piloto</a>
+      </article>
+      <article class="gestao-card">
+        <span class="gestao-status pending">Em validação</span>
+        <h3 style="font-size:1.35rem;margin:14px 0 4px">Essencial</h3>
+        <p style="font-size:1.1rem;font-weight:750;margin:6px 0">Plano pago em estudo</p>
+        <p class="gestao-help">Para instituições com demanda recorrente de contratação e substituição.</p>
+        <ul style="padding-left:20px;line-height:1.8;color:var(--gestao-ink)">
+          <li>Fluxo centralizado de oportunidades</li>
+          <li>Histórico organizado de candidaturas</li>
+          <li>Recursos adicionais a definir com escolas piloto</li>
+        </ul>
+        <a class="gestao-button secondary" href="{{ url_for('contato', tipo='interesse_comercial', assunto='Interesse no plano Essencial do Conecta Gestão') }}">Tenho interesse</a>
+      </article>
+      <article class="gestao-card">
+        <span class="gestao-status pending">Em planejamento</span>
+        <h3 style="font-size:1.35rem;margin:14px 0 4px">Rede</h3>
+        <p style="font-size:1.1rem;font-weight:750;margin:6px 0">Modelo sob consulta</p>
+        <p class="gestao-help">Pensado para grupos educacionais e operações com mais de uma unidade.</p>
+        <ul style="padding-left:20px;line-height:1.8;color:var(--gestao-ink)">
+          <li>Gestão de múltiplas unidades</li>
+          <li>Indicadores consolidados</li>
+          <li>Perfis de acesso por equipe</li>
+        </ul>
+        <a class="gestao-button secondary" href="{{ url_for('contato', tipo='interesse_comercial', assunto='Interesse no plano Rede do Conecta Gestão') }}">Conversar sobre o plano</a>
+      </article>
+    </div>
+    <p class="gestao-help" style="margin-top:14px">Transparência: os planos pagos ainda não estão disponíveis para contratação. Não há cobrança nem assinatura automática nesta fase; os recursos e valores serão definidos após a validação do piloto.</p>
+  </section>
+
+  <section class="gestao-card" style="display:flex;align-items:center;justify-content:space-between;gap:20px;flex-wrap:wrap;margin:34px 0">
+    <div style="max-width:680px">
+      <p class="gestao-eyebrow">Vamos conversar</p>
+      <h2 style="margin:0 0 8px;font-size:1.5rem">Sua escola pode ajudar a construir a próxima versão.</h2>
+      <p class="gestao-help" style="font-size:.95rem">Conte como sua instituição organiza substituições hoje. Queremos entender o processo antes de fechar os planos.</p>
+    </div>
+    <a class="gestao-button" href="{{ url_for('contato', tipo='interesse_comercial', assunto='Quero participar da validação do Conecta Gestão') }}">Falar com o Conecta Aula</a>
+  </section>
+</div>
+{% endblock %}
