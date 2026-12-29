@@ -1,0 +1,48 @@
+{% extends 'base.html' %} {% block content %}
+<div class="how" style="max-width: 1100px; margin: 40px auto 64px">
+    <div style="display:flex;justify-content:space-between;align-items:center;gap:16px;flex-wrap:wrap">
+        <div><h2>Verificação de instituições</h2><p style="color:#667085">Confira os dados antes de liberar oportunidades no mural público.</p></div>
+        <a href="{{ url_for('admin_dashboard') }}" class="btn btn-outline small">Voltar ao painel</a>
+    </div>
+    <div style="overflow-x:auto">
+        <table style="width:100%;border-collapse:collapse;margin-top:18px;min-width:760px">
+            <thead><tr style="background:#f3f7f9">
+                <th style="padding:10px;text-align:left">Instituição</th>
+                <th style="padding:10px;text-align:left">Contato</th>
+                <th style="padding:10px;text-align:left">Localização</th>
+                <th style="padding:10px;text-align:left">Cadastro</th>
+                <th style="padding:10px;text-align:left">Status</th>
+                <th style="padding:10px;text-align:left">Ações</th>
+            </tr></thead>
+            <tbody>
+            {% for institution in institutions %}
+                <tr style="border-bottom:1px solid #e3e8ee">
+                    <td style="padding:10px">{{ institution.name }}</td>
+                    <td style="padding:10px">{{ institution.email }}<br>{{ institution.phone }}</td>
+                    <td style="padding:10px">{{ institution.city }}/{{ institution.state }}</td>
+                    <td style="padding:10px">{{ institution.created_at.strftime('%d/%m/%Y') }}</td>
+                    <td style="padding:10px">
+                        {% if institution.is_verified %}<strong style="color:#147d52">Verificada</strong>{% else %}<strong style="color:#9a6700">Pendente</strong>{% endif %}
+                    </td>
+                    <td style="padding:10px">
+                        {% if not institution.is_verified %}
+                        <form method="post" action="{{ url_for('admin_verify_institution', institution_id=institution.id) }}">
+                            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                            <button class="btn small" type="submit">Verificar</button>
+                        </form>
+                        {% else %}
+                        <form method="post" action="{{ url_for('admin_revoke_institution', institution_id=institution.id) }}">
+                            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                            <button class="btn btn-outline small" type="submit">Revogar verificação</button>
+                        </form>
+                        {% endif %}
+                    </td>
+                </tr>
+            {% else %}
+                <tr><td colspan="6" style="text-align:center;color:#888;padding:24px">Nenhuma instituição cadastrada.</td></tr>
+            {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}
