@@ -1,10 +1,10 @@
 {% extends 'base.html' %}
 {% block content %}
 <div class="gestao-page">
-  <section class="institution-home" style="margin-top:18px;padding:clamp(28px,5vw,54px)">
+  <section class="institution-home institution-landing-hero" style="margin-top:18px;padding:clamp(28px,5vw,54px)">
     <div style="max-width:720px">
       <p class="gestao-eyebrow" style="color:#d7e2ff">Conecta Gestão · Para escolas</p>
-      <h1 style="font-size:clamp(2rem,5vw,3.2rem);line-height:1.08;letter-spacing:-.04em;margin:0 0 16px;color:#fff">Encontre o professor certo, sem transformar cada substituição em uma corrida.</h1>
+      <h1 style="font-size:clamp(2rem,5vw,3.2rem);line-height:1.08;letter-spacing:-.04em;margin:0 0 16px">Encontre o professor certo, sem transformar cada substituição em uma corrida.</h1>
       <p>Publique uma oportunidade, receba candidaturas de professores aprovados e acompanhe tudo em um painel próprio para sua instituição.</p>
       <div class="gestao-actions" style="margin-top:22px">
         <a class="gestao-button" href="{{ url_for('institution_register') }}">Criar conta institucional</a>

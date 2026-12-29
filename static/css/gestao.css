@@ -361,3 +361,92 @@
   .gestao-button { width: 100%; }
   .gestao-inline-form { width: 100%; }
 }
+
+
+/* Hero da página "Para escolas": contraste reforçado */
+.institution-home.institution-landing-hero {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  border: 1px solid #244c43;
+  border-left: 5px solid #c39355;
+  border-radius: 9px;
+  background: #183c36;
+  color: #f8f5ec;
+  box-shadow: 0 12px 26px rgba(24, 60, 54, .16);
+}
+.institution-home.institution-landing-hero::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  top: -170px;
+  right: -80px;
+  width: 430px;
+  height: 430px;
+  border: 1px solid rgba(236, 225, 200, .14);
+  border-radius: 50%;
+  box-shadow: 0 0 0 35px rgba(236, 225, 200, .035), 0 0 0 75px rgba(236, 225, 200, .025);
+  pointer-events: none;
+}
+.institution-home.institution-landing-hero > div {
+  position: relative;
+  z-index: 1;
+  max-width: 760px !important;
+}
+.institution-home.institution-landing-hero .gestao-eyebrow {
+  color: #e3c18e !important;
+}
+.institution-home.institution-landing-hero h1 {
+  max-width: 720px;
+  color: #fffdf7 !important;
+  font-family: Georgia, "Times New Roman", serif;
+  font-weight: 600;
+  text-wrap: balance;
+}
+.institution-home.institution-landing-hero > div > p:not(.gestao-eyebrow) {
+  max-width: 660px;
+  color: #e1e9e2 !important;
+  font-size: 1rem;
+  line-height: 1.8;
+}
+.institution-home.institution-landing-hero .gestao-actions {
+  gap: 11px;
+}
+.institution-home.institution-landing-hero .gestao-button {
+  min-height: 47px;
+  padding-inline: 18px;
+  border: 1px solid #f3eee1;
+  background: #f3eee1;
+  color: #1d443d !important;
+  font-weight: 750;
+}
+.institution-home.institution-landing-hero .gestao-button:hover {
+  border-color: #fff;
+  background: #fff;
+  color: #173b34 !important;
+}
+.institution-home.institution-landing-hero .gestao-button.secondary {
+  border-color: rgba(243, 238, 225, .56);
+  background: transparent;
+  color: #fffdf7 !important;
+}
+.institution-home.institution-landing-hero .gestao-button.secondary:hover {
+  border-color: #fffdf7;
+  background: rgba(255, 253, 247, .1);
+}
+@media (max-width: 620px) {
+  .institution-home.institution-landing-hero {
+    padding: 27px 21px !important;
+  }
+  .institution-home.institution-landing-hero h1 {
+    font-size: clamp(1.95rem, 8.5vw, 2.6rem) !important;
+    line-height: 1.12 !important;
+  }
+  .institution-home.institution-landing-hero .gestao-actions {
+    align-items: stretch;
+    flex-direction: column;
+  }
+  .institution-home.institution-landing-hero .gestao-button {
+    width: 100%;
+  }
+}
