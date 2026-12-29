@@ -62,7 +62,7 @@ Sistema web desenvolvido com Python + Flask para conectar professores com alunos
 
 ## 📋 Requisitos
 
-- Python 3.8+
+- Python 3.9+
 - SQLite (incluído no Python)
 - Navegador moderno
 
