@@ -758,3 +758,17 @@ def test_admin_password_reset_endpoint_is_disabled_until_email_delivery_exists()
     with ca.app.app_context():
         admin = ca.Admin.query.filter_by(email=os.environ["INITIAL_ADMIN_EMAIL"]).first()
         assert admin.password_hash == original_hash
+
+
+def test_stale_admin_session_does_not_loop_between_dashboard_and_login():
+    client = ca.app.test_client()
+    with client.session_transaction() as session:
+        session["admin_id"] = 999999
+
+    dashboard = client.get("/admin/dashboard")
+    assert dashboard.status_code == 302
+    assert dashboard.headers["Location"].endswith("/admin/login")
+
+    login_page = client.get(dashboard.headers["Location"])
+    assert login_page.status_code == 200
+    assert b"Entrar" in login_page.data or b"Login" in login_page.data
