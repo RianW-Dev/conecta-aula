@@ -148,6 +148,14 @@
                         Todos
                     </option>
                     <option
+                        value="interesse_comercial"
+                        {% if tipo_atual == "interesse_comercial" %}selected{%
+                        endif
+                        %}
+                    >
+                        Interesse comercial
+                    </option>
+                    <option
                         value="duvida"
                         {% if tipo_atual == "duvida" %}selected{%
                         endif
