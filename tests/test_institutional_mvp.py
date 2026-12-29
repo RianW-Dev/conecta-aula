@@ -163,6 +163,16 @@ def test_approved_teacher_can_apply_and_institution_can_select():
     assert applied.status_code == 200
     assert b"Candidatura enviada com sucesso" in applied.data
 
+    teacher_dashboard = teacher_client.get("/minhas-candidaturas")
+    assert teacher_dashboard.status_code == 200
+    assert b"Professor substituto de Matem" in teacher_dashboard.data
+    assert b"Em an" in teacher_dashboard.data
+    assert b"Escola Exemplo" in teacher_dashboard.data
+
+    public_listing = teacher_client.get("/oportunidades")
+    assert "Você já se candidatou".encode("utf-8") in public_listing.data
+    assert b"Tenho interesse" not in public_listing.data
+
     school_client = ca.app.test_client()
     with school_client.session_transaction() as session:
         session["institution_id"] = institution_id
@@ -192,6 +202,10 @@ def test_approved_teacher_can_apply_and_institution_can_select():
         assert opportunity.status == "filled"
         assert application.status == "selected"
 
+    teacher_dashboard = teacher_client.get("/minhas-candidaturas")
+    assert teacher_dashboard.status_code == 200
+    assert b"Selecionado" in teacher_dashboard.data
+
 
 def test_institution_cannot_manage_another_institutions_opportunity():
     first_client = ca.app.test_client()
@@ -207,3 +221,10 @@ def test_institution_cannot_manage_another_institutions_opportunity():
         f"/instituicoes/oportunidades/{opportunity_id}/candidaturas"
     )
     assert response.status_code == 404
+
+
+
+def test_my_applications_requires_login():
+    response = ca.app.test_client().get("/minhas-candidaturas")
+    assert response.status_code == 302
+    assert "/login" in response.headers["Location"]
