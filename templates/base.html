@@ -39,6 +39,7 @@
                             font-size: 0.95rem;
                         ">Contato</a>
                 <a href="{{ url_for('public_opportunities') }}" style="color: var(--accent-dark); text-decoration: none; font-size: 0.95rem;">Oportunidades</a>
+                <a href="{{ url_for('institution_solutions') }}" style="color: var(--accent-dark); text-decoration: none; font-size: 0.95rem;">Para escolas</a>
                 {% if session.get('institution_id') %}
                 <a href="{{ url_for('institution_dashboard') }}" style="color: var(--accent-dark); text-decoration: none; font-size: 0.95rem;">Painel da instituição</a>
                 {% else %}
