@@ -1,334 +1,130 @@
 {% extends 'base.html' %}
+{% block title %}Conecta Aula | Educação que aproxima{% endblock %}
 {% block content %}
-<style>
-    .home-container {
-        max-width: 1200px;
-        margin: 0 auto;
-        padding: 20px;
-    }
-
-    /* Hero Section */
-    .hero-section {
-        text-align: center;
-        padding: 60px 20px;
-        background: linear-gradient(135deg, #f7fafc 0%, #edf2f7 100%);
-        border-radius: 20px;
-        margin-bottom: 50px;
-    }
-
-    .hero-title {
-        font-size: 3.5em;
-        font-weight: 700;
-        color: #2d3748;
-        margin-bottom: 20px;
-        line-height: 1.2;
-    }
-
-    .hero-subtitle {
-        font-size: 1.4em;
-        color: #4a5568;
-        margin-bottom: 40px;
-        max-width: 700px;
-        margin-left: auto;
-        margin-right: auto;
-    }
-
-    .hero-buttons {
-        display: flex;
-        gap: 20px;
-        justify-content: center;
-        flex-wrap: wrap;
-    }
-
-    .hero-btn {
-        padding: 16px 40px;
-        font-size: 1.2em;
-        font-weight: 600;
-        border-radius: 50px;
-        text-decoration: none;
-        transition: all 0.3s ease;
-        box-shadow: 0 4px 15px rgba(0, 0, 0, 0.1);
-    }
-
-    .hero-btn.primary {
-        background: linear-gradient(135deg, #48bb78 0%, #38a169 100%);
-        color: white;
-    }
-
-    .hero-btn.primary:hover {
-        transform: translateY(-3px);
-        box-shadow: 0 6px 20px rgba(72, 187, 120, 0.3);
-    }
-
-    .hero-btn.secondary {
-        background: linear-gradient(135deg, #9f7aea 0%, #805ad5 100%);
-        color: white;
-    }
-
-    .hero-btn.secondary:hover {
-        transform: translateY(-3px);
-        box-shadow: 0 6px 20px rgba(159, 122, 234, 0.3);
-    }
-
-    /* Cards de Acesso Rápido */
-    .access-section {
-        margin-bottom: 50px;
-    }
-
-    .section-title {
-        text-align: center;
-        font-size: 2.2em;
-        color: #2d3748;
-        margin-bottom: 15px;
-        font-weight: 600;
-    }
-
-    .section-subtitle {
-        text-align: center;
-        font-size: 1.1em;
-        color: #718096;
-        margin-bottom: 40px;
-    }
-
-    .access-cards {
-        display: grid;
-        grid-template-columns: 1fr 1fr;
-        gap: 30px;
-    }
-
-    .access-card {
-        background: white;
-        border-radius: 15px;
-        padding: 35px;
-        box-shadow: 0 5px 20px rgba(0, 0, 0, 0.08);
-        border: 2px solid #e2e8f0;
-        transition: all 0.3s ease;
-    }
-
-    .access-card:hover {
-        transform: translateY(-5px);
-        box-shadow: 0 8px 25px rgba(0, 0, 0, 0.12);
-        border-color: #cbd5e0;
-    }
-
-    .access-card-icon {
-        font-size: 3em;
-        margin-bottom: 15px;
-    }
-
-    .access-card-title {
-        font-size: 1.6em;
-        color: #2d3748;
-        margin-bottom: 10px;
-        font-weight: 600;
-    }
-
-    .access-card-description {
-        color: #718096;
-        margin-bottom: 20px;
-        line-height: 1.5;
-    }
-
-    .access-card-button {
-        display: inline-block;
-        padding: 12px 30px;
-        background: #667eea;
-        color: white;
-        text-decoration: none;
-        border-radius: 50px;
-        font-weight: 600;
-        transition: all 0.3s ease;
-    }
-
-    .access-card-button:hover {
-        background: #764ba2;
-        transform: scale(1.05);
-    }
-
-    .access-card-links {
-        margin-top: 15px;
-        font-size: 0.9em;
-    }
-
-    .access-card-links a {
-        color: #667eea;
-        text-decoration: none;
-        font-weight: 600;
-    }
-
-    .access-card-links a:hover {
-        text-decoration: underline;
-    }
-
-    /* Seção de Benefícios */
-    .benefits-section {
-        margin-bottom: 50px;
-    }
-
-    .benefits-grid {
-        display: grid;
-        grid-template-columns: 1fr 1fr;
-        gap: 40px;
-    }
-
-    .benefit-column {
-        background: white;
-        border-radius: 15px;
-        padding: 35px;
-        box-shadow: 0 5px 20px rgba(0, 0, 0, 0.08);
-    }
-
-    .benefit-column.students {
-        border-top: 4px solid #48bb78;
-    }
-
-    .benefit-column.teachers {
-        border-top: 4px solid #9f7aea;
-    }
-
-    .benefit-column-title {
-        font-size: 1.8em;
-        color: #2d3748;
-        margin-bottom: 20px;
-        font-weight: 600;
-    }
-
-    .benefit-list {
-        list-style: none;
-        padding: 0;
-    }
-
-    .benefit-list li {
-        padding: 12px 0;
-        padding-left: 35px;
-        position: relative;
-        color: #4a5568;
-        line-height: 1.5;
-    }
-
-    .benefit-list li::before {
-        content: "✓";
-        position: absolute;
-        left: 0;
-        color: #48bb78;
-        font-weight: bold;
-        font-size: 1.2em;
-    }
-
-    .benefit-column.teachers .benefit-list li::before {
-        color: #9f7aea;
-    }
-
-    /* Responsividade */
-    @media (max-width: 768px) {
-        .hero-title {
-            font-size: 2.2em;
-        }
-
-        .hero-subtitle {
-            font-size: 1.1em;
-        }
-
-        .hero-buttons {
-            flex-direction: column;
-            align-items: stretch;
-        }
-
-        .hero-btn {
-            width: 100%;
-        }
-
-        .access-cards,
-        .benefits-grid {
-            grid-template-columns: 1fr;
-            gap: 20px;
-        }
-
-        .section-title {
-            font-size: 1.8em;
-        }
-    }
-</style>
-
-<div class="home-container">
-    <!-- Hero Section -->
-    <div class="hero-section">
-        <h1 class="hero-title">Conecta Aula</h1>
-        <p class="hero-subtitle">
-            A plataforma que conecta educadores qualificados com quem precisa de ensino de qualidade
-        </p>
-    </div>
-
-    <!-- Cards de Acesso Rápido -->
-    <div class="access-section">
-        <h2 class="section-title">Acesso Rápido</h2>
-        <p class="section-subtitle">Escolha a opção que melhor se adequa a você</p>
-
-        <div class="access-cards">
-            <!-- Card: Já tenho conta -->
-            <div class="access-card">
-                <h3 class="access-card-title">Já tenho conta</h3>
-                <p class="access-card-description">
-                    Acesse sua conta para gerenciar seu perfil e acessar todas as funcionalidades
-                </p>
-                <a href="/login" class="access-card-button">Fazer Login</a>
+<div class="home-page">
+    <section class="home-hero">
+        <div class="home-hero-copy">
+            <p class="home-eyebrow"><span></span> Educação que aproxima</p>
+            <h1>O conhecimento certo pode mudar o seu <em>próximo passo.</em></h1>
+            <p class="home-hero-lead">Uma plataforma para aproximar quem quer aprender, professores que querem ensinar e instituições que precisam de bons profissionais.</p>
+            <div class="home-hero-actions">
+                <a class="btn large" href="{{ url_for('public_opportunities') }}">Explorar oportunidades <span aria-hidden="true">→</span></a>
+                <a class="btn btn-outline large" href="/register">Sou professor</a>
             </div>
+            <div class="home-hero-note">
+                <span class="home-note-icon" aria-hidden="true">✦</span>
+                <span>Aprendizado, conexões e novas possibilidades em um só lugar.</span>
+            </div>
+        </div>
 
-            <!-- Card: Sou novo aqui -->
-            <div class="access-card">
-                <h3 class="access-card-title">Sou novo aqui</h3>
-                <p class="access-card-description">
-                    Crie sua conta e comece a usar a plataforma
-                </p>
-                <a href="/signup" class="access-card-button">Criar Conta</a>
-                <div class="access-card-links">
-                    ou <a href="/register">Cadastrar como Professor</a>
+        <div class="home-hero-art" aria-label="Caminhos disponíveis na plataforma">
+            <div class="home-art-orbit orbit-one"></div>
+            <div class="home-art-orbit orbit-two"></div>
+            <div class="home-art-panel">
+                <div class="home-art-topline">
+                    <span class="home-art-dot"></span>
+                    <span>CONEXÕES QUE ENSINAM</span>
+                </div>
+                <div class="home-art-symbol" aria-hidden="true">
+                    <span>✦</span>
+                    <span>↗</span>
+                    <span>＋</span>
+                </div>
+                <h2>Seu conhecimento tem lugar aqui.</h2>
+                <p>Encontre pessoas, compartilhe experiências e abra novos caminhos.</p>
+                <div class="home-art-tags">
+                    <span>Estudantes</span><span>Professores</span><span>Escolas</span>
                 </div>
             </div>
-        </div>
-    </div>
-
-    <!-- Seção de Benefícios -->
-    <div class="benefits-section">
-        <h2 class="section-title">Por que usar o Conecta Aula?</h2>
-        <p class="section-subtitle">Veja os benefícios para cada perfil</p>
-
-        <div class="benefits-grid">
-            <!-- Benefícios para Alunos -->
-            <div class="benefit-column students">
-                <h3 class="benefit-column-title">Para Quem Procura</h3>
-                <ul class="benefit-list">
-                    <li>Encontre professores qualificados na sua região</li>
-                    <li>Veja avaliações de outros usuários</li>
-                    <li>Filtre por matéria, cidade e modalidade</li>
-                    <li>Contato direto via WhatsApp ou Telegram</li>
-                    <li>Acesso gratuito à plataforma</li>
-                </ul>
+            <div class="home-floating-card floating-top">
+                <span class="floating-icon teal" aria-hidden="true">⌘</span>
+                <span><strong>Conexões reais</strong><small>Pessoas e oportunidades</small></span>
             </div>
-
-            <!-- Benefícios para Professores -->
-            <div class="benefit-column teachers">
-                <h3 class="benefit-column-title">Para Professores</h3>
-                <ul class="benefit-list">
-                    <li>Divulgue seus serviços gratuitamente</li>
-                    <li>Receba contatos de interessados</li>
-                    <li>Gerencie seu perfil e disponibilidade</li>
-                    <li>Construa sua reputação com avaliações</li>
-                    <li>Defina suas próprias modalidades e preços</li>
-                </ul>
+            <div class="home-floating-card floating-bottom">
+                <span class="floating-icon blue" aria-hidden="true">✓</span>
+                <span><strong>Novos caminhos</strong><small>Aprender e ensinar</small></span>
             </div>
         </div>
-    </div>
-</div>
-
-
-    <section class="institution-home">
-        <div>
-            <p class="gestao-eyebrow" style="color:#c9d8ff">Para escolas e instituições</p>
-            <h2>Encontre professores para sua próxima necessidade.</h2>
-            <p>Publique oportunidades de substituição, receba manifestações de interesse e acompanhe os profissionais em um só lugar.</p>
-        </div>
-        <a class="gestao-button" href="{{ url_for('institution_solutions') }}">Conhecer o Conecta Gestão</a>
     </section>
 
+    <section class="home-paths" id="caminhos">
+        <div class="home-section-heading">
+            <div>
+                <p class="home-eyebrow"><span></span> Encontre seu espaço</p>
+                <h2>O que você veio buscar?</h2>
+            </div>
+            <p>Escolha como quer fazer parte dessa rede de conhecimento.</p>
+        </div>
+
+        <div class="home-path-grid">
+            <article class="home-path-card path-student">
+                <div class="home-path-icon" aria-hidden="true">⌕</div>
+                <p class="home-path-kicker">Para quem quer aprender</p>
+                <h3>Encontre um professor</h3>
+                <p>Busque profissionais por matéria, região e modalidade. Encontre alguém que combine com seus objetivos.</p>
+                <a href="/signup" class="home-text-link">Começar minha busca <span aria-hidden="true">→</span></a>
+            </article>
+
+            <article class="home-path-card path-teacher">
+                <div class="home-path-icon" aria-hidden="true">✎</div>
+                <p class="home-path-kicker">Para quem quer ensinar</p>
+                <h3>Mostre seu trabalho</h3>
+                <p>Crie seu perfil, apresente sua experiência e fique mais perto de pessoas que procuram aulas.</p>
+                <a href="/register" class="home-text-link">Cadastrar como professor <span aria-hidden="true">→</span></a>
+            </article>
+
+            <article class="home-path-card path-school">
+                <div class="home-path-icon" aria-hidden="true">⌂</div>
+                <p class="home-path-kicker">Para instituições</p>
+                <h3>Conecte sua escola</h3>
+                <p>Organize oportunidades de substituição, receba candidaturas e acompanhe profissionais em um painel.</p>
+                <a href="{{ url_for('institution_solutions') }}" class="home-text-link">Conhecer o Conecta Gestão <span aria-hidden="true">→</span></a>
+            </article>
+        </div>
+    </section>
+
+    <section class="home-how">
+        <div class="home-how-intro">
+            <p class="home-eyebrow"><span></span> Simples assim</p>
+            <h2>Uma conexão pode ser o começo de muita coisa.</h2>
+            <p>O Conecta Aula aproxima pessoas e oportunidades de forma simples, com ferramentas pensadas para cada etapa.</p>
+            <a href="/como-funciona" class="home-text-link">Entenda como funciona <span aria-hidden="true">→</span></a>
+        </div>
+        <div class="home-benefits">
+            <div class="home-benefit">
+                <span class="home-benefit-number">01</span>
+                <div><h3>Encontre com facilidade</h3><p>Explore oportunidades e perfis considerando área de ensino, cidade e modalidade.</p></div>
+            </div>
+            <div class="home-benefit">
+                <span class="home-benefit-number">02</span>
+                <div><h3>Apresente seu potencial</h3><p>Professores podem organizar suas informações e divulgar sua atuação.</p></div>
+            </div>
+            <div class="home-benefit">
+                <span class="home-benefit-number">03</span>
+                <div><h3>Acompanhe suas conexões</h3><p>Tenha acesso às ferramentas da plataforma para acompanhar contatos e candidaturas.</p></div>
+            </div>
+        </div>
+    </section>
+
+    <section class="institution-home home-institution">
+        <div class="home-institution-copy">
+            <p class="gestao-eyebrow">Conecta Gestão · Para escolas e instituições</p>
+            <h2>Encontrar um professor não precisa ser uma correria.</h2>
+            <p>Publique oportunidades de substituição, receba manifestações de interesse e acompanhe os profissionais em um só lugar.</p>
+        </div>
+        <a class="gestao-button" href="{{ url_for('institution_solutions') }}">Conhecer o Conecta Gestão <span aria-hidden="true">→</span></a>
+    </section>
+
+    <section class="home-final-cta">
+        <div>
+            <p class="home-eyebrow"><span></span> Faça parte</p>
+            <h2>Tem espaço para você no Conecta Aula.</h2>
+            <p>Crie sua conta e dê o próximo passo na sua jornada.</p>
+        </div>
+        <div class="home-final-actions">
+            <a href="/signup" class="btn large">Criar minha conta</a>
+            <a href="/login" class="home-text-link">Já tenho cadastro <span aria-hidden="true">→</span></a>
+        </div>
+    </section>
+</div>
 {% endblock %}
