@@ -810,3 +810,83 @@ def test_admin_removal_no_longer_depends_on_legacy_fixed_email():
     with ca.app.app_context():
         assert ca.Admin.query.get(legacy_id) is None
         assert ca.Admin.query.get(current_id) is not None
+
+
+def test_admin_can_manually_link_legacy_teacher_to_confirmed_email_account():
+    with ca.app.app_context():
+        user = ca.User(
+            nome="Professor da Base Antiga",
+            email="legado-vinculo@exemplo.com",
+            password_hash=ca.generate_password_hash("Legacy-Link-Password-2026!"),
+        )
+        teacher = ca.Teacher(
+            nome="Professor da Base Antiga",
+            materias="Matemática",
+            cidade="Campina Grande",
+            aprovado=True,
+        )
+        ca.db.session.add_all([user, teacher])
+        ca.db.session.commit()
+        user_id = user.id
+        teacher_id = teacher.id
+        admin_id = ca.Admin.query.filter_by(email=os.environ["INITIAL_ADMIN_EMAIL"]).first().id
+
+    admin = ca.app.test_client()
+    with admin.session_transaction() as session:
+        session["admin_id"] = admin_id
+
+    without_confirmation = admin.post(
+        f"/admin/criar-conta-professor/{teacher_id}",
+        data={"mode": "link", "email": "legado-vinculo@exemplo.com"},
+        follow_redirects=True,
+    )
+    assert "verifiquei com o professor".encode("utf-8") in without_confirmation.data
+    with ca.app.app_context():
+        assert ca.TeacherAccount.query.filter_by(teacher_id=teacher_id).first() is None
+
+    linked = admin.post(
+        f"/admin/criar-conta-professor/{teacher_id}",
+        data={
+            "mode": "link",
+            "email": "legado-vinculo@exemplo.com",
+            "confirm_identity": "yes",
+        },
+        follow_redirects=True,
+    )
+    assert linked.status_code == 200
+    with ca.app.app_context():
+        account = ca.TeacherAccount.query.filter_by(teacher_id=teacher_id).first()
+        assert account is not None
+        assert account.user_id == user_id
+
+
+def test_admin_cannot_create_second_user_for_teacher_with_existing_same_name():
+    with ca.app.app_context():
+        existing_user = ca.User(
+            nome="Nome Duplicado",
+            email="primeira-conta@exemplo.com",
+            password_hash=ca.generate_password_hash("Duplicate-User-Password-2026!"),
+        )
+        teacher = ca.Teacher(nome="Nome Duplicado", materias="Matemática")
+        ca.db.session.add_all([existing_user, teacher])
+        ca.db.session.commit()
+        teacher_id = teacher.id
+        admin_id = ca.Admin.query.filter_by(email=os.environ["INITIAL_ADMIN_EMAIL"]).first().id
+
+    admin = ca.app.test_client()
+    with admin.session_transaction() as session:
+        session["admin_id"] = admin_id
+    response = admin.post(
+        f"/admin/criar-conta-professor/{teacher_id}",
+        data={
+            "mode": "create",
+            "email": "segunda-conta@exemplo.com",
+            "password": "Second-Account-Password-2026!",
+            "confirm_password": "Second-Account-Password-2026!",
+        },
+        follow_redirects=True,
+    )
+    assert "Já existe uma conta com este nome".encode("utf-8") in response.data
+    with ca.app.app_context():
+        assert ca.TeacherAccount.query.filter_by(teacher_id=teacher_id).first() is None
+        assert ca.User.query.filter_by(email="segunda-conta@exemplo.com").first() is None
