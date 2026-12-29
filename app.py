@@ -56,7 +56,10 @@ is_production = bool(
 logging.basicConfig(level=logging.INFO)
 logger = logging.getLogger(__name__)
 
-app.secret_key = os.environ.get("SECRET_KEY") or secrets.token_hex(32)
+configured_secret_key = os.environ.get("SECRET_KEY")
+if is_production and not configured_secret_key:
+    raise RuntimeError("SECRET_KEY precisa estar configurada em ambientes de produção.")
+app.secret_key = configured_secret_key or secrets.token_hex(32)
 app.config["SECURITY_PASSWORD_HASH"] = "pbkdf2_sha256"
 app.config["SESSION_COOKIE_HTTPONLY"] = True
 app.config["SESSION_COOKIE_SECURE"] = bool(is_production)
