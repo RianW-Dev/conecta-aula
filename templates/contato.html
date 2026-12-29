@@ -100,6 +100,7 @@
                 "
             >
                 <option value="">Selecione o tipo (opcional)</option>
+                <option value="interesse_comercial" {% if initial_type == 'interesse_comercial' %}selected{% endif %}>Interesse comercial / planos institucionais</option>
                 <option value="duvida">Dúvida</option>
                 <option value="sugestao">Sugestão</option>
                 <option value="reclamacao">Reclamação</option>
@@ -132,6 +133,7 @@
                     border-radius: 6px;
                     font-size: 16px;
                 "
+                value="{{ initial_subject or '' }}"
                 placeholder="Resumo da sua mensagem"
             />
         </div>
