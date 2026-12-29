@@ -1561,21 +1561,21 @@ def admin_novo():
 def admin_remover(admin_id):
     admin = Admin.query.get_or_404(admin_id)
 
-    if admin.id == session.get("admin_id"):
-        flash("Não é possível remover sua própria conta.", "error")
-        registrar_log(
-            "autoremocao_bloqueada",
-            f"Admin tentou remover sua própria conta",
-            f"admin_{session.get('admin_id')}",
-            get_client_ip(),
-        )
-        return redirect(url_for("admin_gerenciar"))
-
     if Admin.query.count() <= 1:
         flash("Não é possível remover o último administrador.", "error")
         registrar_log(
             "remocao_ultimo_admin_bloqueada",
             "Tentativa de remover o último administrador",
+            f"admin_{session.get('admin_id')}",
+            get_client_ip(),
+        )
+        return redirect(url_for("admin_gerenciar"))
+
+    if admin.id == session.get("admin_id"):
+        flash("Não é possível remover sua própria conta.", "error")
+        registrar_log(
+            "autoremocao_bloqueada",
+            f"Admin tentou remover sua própria conta",
             f"admin_{session.get('admin_id')}",
             get_client_ip(),
         )
@@ -2088,7 +2088,10 @@ def create_admin_seed():
         if existing_admin and email and password and len(password) >= 12:
             email_owner = Admin.query.filter_by(email=email).first()
             if email_owner and email_owner.id != existing_admin.id:
-                logger.error("INITIAL_ADMIN_EMAIL já pertence a outro administrador; credencial legada não foi alterada.")
+                raise RuntimeError(
+                    "INITIAL_ADMIN_EMAIL já pertence a outro administrador. "
+                    "Use um e-mail exclusivo para substituir a conta legada com segurança."
+                )
             else:
                 existing_admin.email = email
                 existing_admin.nome = os.environ.get("INITIAL_ADMIN_NAME", "Administrador").strip() or "Administrador"
