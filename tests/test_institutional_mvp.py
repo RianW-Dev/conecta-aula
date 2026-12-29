@@ -528,3 +528,27 @@ def test_curriculum_download_is_private_and_scoped_to_owner_and_applicant_school
         assert admin_client.get(f"/curriculos/{teacher_id}").status_code == 200
     finally:
         ca.app.config["UPLOAD_ROOT"] = old_root
+
+
+def test_admin_message_body_is_rendered_as_escaped_text():
+    client = ca.app.test_client()
+    with ca.app.app_context():
+        admin = ca.Admin.query.filter_by(email=os.environ["INITIAL_ADMIN_EMAIL"]).first()
+        message = ca.Mensagem(
+            nome="Remetente Teste",
+            email="remetente@exemplo.com",
+            assunto="Conteúdo recebido",
+            mensagem="<script>alert('xss')</script>",
+        )
+        ca.db.session.add(message)
+        ca.db.session.commit()
+        admin_id = admin.id
+        message_id = message.id
+
+    with client.session_transaction() as session:
+        session["admin_id"] = admin_id
+
+    response = client.get(f"/admin/mensagem/{message_id}")
+    assert response.status_code == 200
+    assert b"<script>alert('xss')</script>" not in response.data
+    assert b"&lt;script&gt;alert(&#39;xss&#39;)&lt;/script&gt;" in response.data
