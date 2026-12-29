@@ -284,4 +284,4 @@ def test_admin_routes_require_admin_session():
     institutions = client.get("/admin/instituicoes")
     assert dashboard.status_code == 302
     assert institutions.status_code == 302
-\n
+
