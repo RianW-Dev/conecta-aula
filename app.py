@@ -6,6 +6,7 @@ import pkgutil as _pkgutil
 import re
 import secrets
 from datetime import datetime, timedelta
+from decimal import Decimal, InvalidOperation
 from functools import wraps
 
 import bleach
@@ -231,6 +232,60 @@ class Mensagem(db.Model):
     admin_id = db.Column(db.Integer, db.ForeignKey("admin.id"))
 
 
+class Institution(db.Model):
+    id = db.Column(db.Integer, primary_key=True)
+    name = db.Column(db.String(120), nullable=False)
+    email = db.Column(db.String(120), unique=True, nullable=False, index=True)
+    phone = db.Column(db.String(30), nullable=False)
+    city = db.Column(db.String(80), nullable=False)
+    state = db.Column(db.String(2), nullable=False)
+    password_hash = db.Column(db.String(255), nullable=False)
+    is_active = db.Column(db.Boolean, default=True, nullable=False)
+    is_verified = db.Column(db.Boolean, default=False, nullable=False)
+    created_at = db.Column(db.DateTime, default=datetime.utcnow, nullable=False)
+
+
+class Opportunity(db.Model):
+    id = db.Column(db.Integer, primary_key=True)
+    institution_id = db.Column(db.Integer, db.ForeignKey("institution.id"), nullable=False, index=True)
+    title = db.Column(db.String(120), nullable=False)
+    subject = db.Column(db.String(80), nullable=False)
+    description = db.Column(db.Text, nullable=False)
+    city = db.Column(db.String(80), nullable=False)
+    state = db.Column(db.String(2), nullable=False)
+    modality = db.Column(db.String(20), nullable=False)
+    start_date = db.Column(db.Date, nullable=False)
+    start_time = db.Column(db.Time, nullable=False)
+    end_time = db.Column(db.Time, nullable=False)
+    remuneration = db.Column(db.Numeric(10, 2))
+    status = db.Column(db.String(20), default="open", nullable=False, index=True)
+    created_at = db.Column(db.DateTime, default=datetime.utcnow, nullable=False)
+    institution = db.relationship("Institution", backref=db.backref("opportunities", lazy=True))
+
+
+class TeacherAccount(db.Model):
+    id = db.Column(db.Integer, primary_key=True)
+    user_id = db.Column(db.Integer, db.ForeignKey("user.id"), unique=True, nullable=False)
+    teacher_id = db.Column(db.Integer, db.ForeignKey("teacher.id"), unique=True, nullable=False)
+    created_at = db.Column(db.DateTime, default=datetime.utcnow, nullable=False)
+
+
+class Application(db.Model):
+    id = db.Column(db.Integer, primary_key=True)
+    opportunity_id = db.Column(db.Integer, db.ForeignKey("opportunity.id"), nullable=False, index=True)
+    teacher_id = db.Column(db.Integer, db.ForeignKey("teacher.id"), nullable=False, index=True)
+    applicant_user_id = db.Column(db.Integer, db.ForeignKey("user.id"), nullable=False)
+    cover_letter = db.Column(db.String(1000))
+    status = db.Column(db.String(20), default="pending", nullable=False)
+    created_at = db.Column(db.DateTime, default=datetime.utcnow, nullable=False)
+    opportunity = db.relationship("Opportunity", backref=db.backref("applications", lazy=True))
+    teacher = db.relationship("Teacher")
+    applicant = db.relationship("User")
+    __table_args__ = (
+        db.UniqueConstraint("opportunity_id", "teacher_id", name="uq_application_opportunity_teacher"),
+    )
+
+
 def registrar_log(tipo, mensagem, usuario="sistema", ip=None):
     if ip is None:
         ip = get_client_ip()
@@ -261,6 +316,46 @@ def admin_login_required(f):
         return f(*args, **kwargs)
 
     return decorated_function
+
+
+def institution_login_required(f):
+    @wraps(f)
+    def decorated_function(*args, **kwargs):
+        institution = Institution.query.get(session.get("institution_id"))
+        if not institution or not institution.is_active:
+            session.pop("institution_id", None)
+            flash("Entre na sua conta institucional para continuar.", "error")
+            return redirect(url_for("institution_login"))
+        return f(*args, **kwargs)
+
+    return decorated_function
+
+
+def get_teacher_account(user, create_if_missing=False):
+    account = TeacherAccount.query.filter_by(user_id=user.id).first()
+    if account:
+        return account
+
+    if not create_if_missing:
+        return None
+
+    teacher_matches = Teacher.query.filter_by(nome=user.nome).all()
+    user_matches = User.query.filter_by(nome=user.nome).all()
+    if len(teacher_matches) != 1 or len(user_matches) != 1:
+        return None
+
+    account = TeacherAccount(user_id=user.id, teacher_id=teacher_matches[0].id)
+    db.session.add(account)
+    db.session.commit()
+    return account
+
+
+def get_current_institution():
+    institution_id = session.get("institution_id")
+    if not institution_id:
+        return None
+    institution = Institution.query.get(institution_id)
+    return institution if institution and institution.is_active else None
 
 
 @app.route("/")
@@ -829,6 +924,8 @@ def register():
                 detalhes_formacao=detalhes_formacao,
             )
             db.session.add(teacher)
+            db.session.flush()
+            db.session.add(TeacherAccount(user_id=user.id, teacher_id=teacher.id))
             db.session.commit()
 
             logger.info(f"✅ Usuário e Professor criados: {nome} (User ID: {user.id}, Teacher ID: {teacher.id})")
@@ -1436,6 +1533,8 @@ def admin_criar_conta_professor(teacher_id):
             try:
                 user = User(nome=teacher.nome, email=email, password_hash=generate_password_hash(password, method="pbkdf2:sha256"), cidade=teacher.cidade)
                 db.session.add(user)
+                db.session.flush()
+                db.session.add(TeacherAccount(user_id=user.id, teacher_id=teacher.id))
                 db.session.commit()
                 logger.info(f"Admin criou conta para professor: {teacher.nome}")
                 registrar_log("admin_criou_conta", f"Admin criou conta para professor {teacher.nome} ({email})", f"admin_{session.get('admin_id')}", get_client_ip())
@@ -1447,20 +1546,355 @@ def admin_criar_conta_professor(teacher_id):
                 flash("Erro ao criar conta. Tente novamente.", "error")
     return render_template("admin_criar_conta_professor.html", teacher=teacher)
 
-def create_admin_seed():
-    # Sempre recriar o admin principal para garantir hash compatível
-    existing_admin = Admin.query.filter_by(email="admin@admin.com").first()
-    if existing_admin:
-        db.session.delete(existing_admin)
+@app.route("/instituicoes/cadastro", methods=["GET", "POST"])
+def institution_register():
+    if request.method == "POST":
+        name = sanitize_input(request.form.get("name", "").strip())
+        email = sanitize_input(request.form.get("email", "").strip().lower())
+        phone = sanitize_input(request.form.get("phone", "").strip())
+        city = sanitize_input(request.form.get("city", "").strip())
+        state = sanitize_input(request.form.get("state", "").strip().upper())
+        password = request.form.get("password", "")
+        confirmation = request.form.get("confirmation", "")
+
+        error = None
+        if len(name) < 3:
+            error = "Informe o nome da instituição."
+        elif "@" not in email or len(email) > 120:
+            error = "Informe um email válido."
+        elif Institution.query.filter_by(email=email).first():
+            error = "Este email já possui uma conta institucional."
+        elif len(phone) < 8:
+            error = "Informe um telefone com DDD."
+        elif not city or len(city) > 80:
+            error = "Informe a cidade da instituição."
+        elif len(state) != 2 or not state.isalpha():
+            error = "Informe a sigla do estado."
+        elif len(password) < 12:
+            error = "A senha deve ter pelo menos 12 caracteres."
+        elif password != confirmation:
+            error = "As senhas não conferem."
+
+        if error:
+            flash(error, "error")
+            return render_template(
+                "institution_register.html",
+                name=name, email=email, phone=phone, city=city, state=state,
+            )
+
+        institution = Institution(
+            name=name,
+            email=email,
+            phone=phone,
+            city=city,
+            state=state,
+            password_hash=generate_password_hash(password, method="pbkdf2:sha256"),
+        )
+        db.session.add(institution)
         db.session.commit()
+        session["institution_id"] = institution.id
+        session.permanent = True
+        flash("Conta institucional criada. Complete seu primeiro cadastro de oportunidade.", "success")
+        return redirect(url_for("institution_dashboard"))
+
+    return render_template("institution_register.html")
+
+
+@app.route("/instituicoes/login", methods=["GET", "POST"])
+def institution_login():
+    if request.method == "POST":
+        email = sanitize_input(request.form.get("email", "").strip().lower())
+        password = request.form.get("password", "")
+        institution = Institution.query.filter_by(email=email, is_active=True).first()
+        if institution and check_password_hash(institution.password_hash, password):
+            session["institution_id"] = institution.id
+            session.permanent = True
+            return redirect(url_for("institution_dashboard"))
+        flash("Email ou senha inválidos.", "error")
+    return render_template("institution_login.html")
+
+
+@app.route("/instituicoes/logout")
+@institution_login_required
+def institution_logout():
+    session.pop("institution_id", None)
+    flash("Sessão institucional encerrada.", "success")
+    return redirect(url_for("institution_login"))
+
+
+@app.route("/instituicoes/painel")
+@institution_login_required
+def institution_dashboard():
+    institution = get_current_institution()
+    opportunities = (
+        Opportunity.query.filter_by(institution_id=institution.id)
+        .order_by(Opportunity.created_at.desc())
+        .all()
+    )
+    total_applications = (
+        Application.query.join(Opportunity)
+        .filter(Opportunity.institution_id == institution.id)
+        .count()
+    )
+    open_count = sum(1 for item in opportunities if item.status == "open")
+    return render_template(
+        "institution_dashboard.html",
+        institution=institution,
+        opportunities=opportunities,
+        total_applications=total_applications,
+        open_count=open_count,
+    )
+
+
+@app.route("/instituicoes/oportunidades/nova", methods=["GET", "POST"])
+@institution_login_required
+def institution_new_opportunity():
+    institution = get_current_institution()
+    if request.method == "POST":
+        title = sanitize_input(request.form.get("title", "").strip())
+        subject = sanitize_input(request.form.get("subject", "").strip())
+        description = sanitize_input(request.form.get("description", "").strip(), "textarea")
+        city = sanitize_input(request.form.get("city", "").strip())
+        state = sanitize_input(request.form.get("state", "").strip().upper())
+        modality = request.form.get("modality", "").strip()
+        date_raw = request.form.get("start_date", "").strip()
+        start_raw = request.form.get("start_time", "").strip()
+        end_raw = request.form.get("end_time", "").strip()
+        remuneration_raw = request.form.get("remuneration", "").strip()
+
+        error = None
+        start_date = start_time = end_time = None
+        remuneration = None
+        try:
+            start_date = datetime.strptime(date_raw, "%Y-%m-%d").date()
+            start_time = datetime.strptime(start_raw, "%H:%M").time()
+            end_time = datetime.strptime(end_raw, "%H:%M").time()
+        except ValueError:
+            error = "Informe uma data e horários válidos."
+
+        if not error and start_date < datetime.utcnow().date():
+            error = "A data da oportunidade não pode estar no passado."
+        elif not error and end_time <= start_time:
+            error = "O horário final precisa ser posterior ao horário inicial."
+        elif not error and (not title or len(title) > 120):
+            error = "Informe um título com até 120 caracteres."
+        elif not error and (not subject or len(subject) > 80):
+            error = "Informe a disciplina."
+        elif not error and (not description or len(description) > 3000):
+            error = "A descrição é obrigatória e deve ter até 3.000 caracteres."
+        elif not error and (not city or len(city) > 80):
+            error = "Informe a cidade."
+        elif not error and (len(state) != 2 or not state.isalpha()):
+            error = "Informe a sigla do estado."
+        elif not error and modality not in {"presencial", "online", "hibrido"}:
+            error = "Selecione uma modalidade válida."
+
+        if not error and remuneration_raw:
+            try:
+                remuneration = Decimal(remuneration_raw.replace(",", "."))
+                if remuneration < 0 or remuneration > Decimal("99999999.99"):
+                    raise InvalidOperation
+            except (InvalidOperation, ValueError):
+                error = "Informe uma remuneração válida."
+
+        if error:
+            flash(error, "error")
+            return render_template(
+                "institution_opportunity_form.html",
+                institution=institution,
+                form=request.form,
+            )
+
+        opportunity = Opportunity(
+            institution_id=institution.id,
+            title=title,
+            subject=subject,
+            description=description,
+            city=city,
+            state=state,
+            modality=modality,
+            start_date=start_date,
+            start_time=start_time,
+            end_time=end_time,
+            remuneration=remuneration,
+        )
+        db.session.add(opportunity)
+        db.session.commit()
+        flash("Oportunidade publicada com sucesso.", "success")
+        return redirect(url_for("institution_dashboard"))
+
+    return render_template(
+        "institution_opportunity_form.html",
+        institution=institution,
+        form={},
+    )
+
+
+@app.route("/instituicoes/oportunidades/<int:opportunity_id>/candidaturas")
+@institution_login_required
+def institution_applications(opportunity_id):
+    institution = get_current_institution()
+    opportunity = Opportunity.query.filter_by(
+        id=opportunity_id, institution_id=institution.id
+    ).first_or_404()
+    applications = (
+        Application.query.filter_by(opportunity_id=opportunity.id)
+        .order_by(Application.created_at.asc())
+        .all()
+    )
+    return render_template(
+        "institution_applications.html",
+        institution=institution,
+        opportunity=opportunity,
+        applications=applications,
+    )
+
+
+@app.route("/instituicoes/candidaturas/<int:application_id>/status", methods=["POST"])
+@institution_login_required
+def institution_update_application(application_id):
+    institution = get_current_institution()
+    application = Application.query.join(Opportunity).filter(
+        Application.id == application_id,
+        Opportunity.institution_id == institution.id,
+    ).first_or_404()
+    new_status = request.form.get("status", "").strip()
+    if new_status not in {"selected", "rejected"}:
+        flash("Status de candidatura inválido.", "error")
+        return redirect(url_for("institution_applications", opportunity_id=application.opportunity_id))
+
+    if new_status == "selected":
+        application.status = "selected"
+        application.opportunity.status = "filled"
+        for other in Application.query.filter_by(
+            opportunity_id=application.opportunity_id
+        ).all():
+            if other.id != application.id and other.status == "pending":
+                other.status = "not_selected"
+    else:
+        application.status = "rejected"
+
+    db.session.commit()
+    flash("Candidatura atualizada.", "success")
+    return redirect(url_for("institution_applications", opportunity_id=application.opportunity_id))
+
+
+@app.route("/instituicoes/oportunidades/<int:opportunity_id>/encerrar", methods=["POST"])
+@institution_login_required
+def institution_close_opportunity(opportunity_id):
+    institution = get_current_institution()
+    opportunity = Opportunity.query.filter_by(
+        id=opportunity_id, institution_id=institution.id
+    ).first_or_404()
+    if opportunity.status == "open":
+        opportunity.status = "closed"
+        db.session.commit()
+        flash("Oportunidade encerrada.", "success")
+    return redirect(url_for("institution_dashboard"))
+
+
+@app.route("/oportunidades")
+def public_opportunities():
+    subject = sanitize_input(request.args.get("disciplina", "").strip())
+    city = sanitize_input(request.args.get("cidade", "").strip())
+    query = Opportunity.query.filter_by(status="open").filter(
+        Opportunity.start_date >= datetime.utcnow().date()
+    )
+    if subject:
+        query = query.filter(Opportunity.subject.ilike(f"%{subject}%"))
+    if city:
+        query = query.filter(Opportunity.city.ilike(f"%{city}%"))
+    opportunities = query.order_by(
+        Opportunity.start_date.asc(), Opportunity.start_time.asc()
+    ).all()
+
+    can_apply = False
+    if current_user.is_authenticated:
+        account = TeacherAccount.query.filter_by(user_id=current_user.id).first()
+        if account:
+            teacher = Teacher.query.get(account.teacher_id)
+            can_apply = bool(teacher and teacher.aprovado)
+        else:
+            teacher_matches = Teacher.query.filter_by(nome=current_user.nome).all()
+            user_matches = User.query.filter_by(nome=current_user.nome).all()
+            can_apply = len(teacher_matches) == 1 and len(user_matches) == 1 and teacher_matches[0].aprovado
+
+    return render_template(
+        "opportunities.html",
+        opportunities=opportunities,
+        filters={"disciplina": subject, "cidade": city},
+        can_apply=can_apply,
+    )
+
+
+@app.route("/oportunidades/<int:opportunity_id>/candidatar", methods=["POST"])
+@login_required
+def apply_opportunity(opportunity_id):
+    opportunity = Opportunity.query.filter_by(
+        id=opportunity_id, status="open"
+    ).first_or_404()
+    if opportunity.start_date < datetime.utcnow().date():
+        flash("Esta oportunidade já passou.", "error")
+        return redirect(url_for("public_opportunities"))
+
+    account = get_teacher_account(current_user, create_if_missing=True)
+    if not account:
+        flash("Não foi possível vincular seu perfil de professor à sua conta. Entre em contato com o suporte.", "error")
+        return redirect(url_for("public_opportunities"))
+
+    teacher = Teacher.query.get_or_404(account.teacher_id)
+    if not teacher.aprovado:
+        flash("Seu perfil de professor ainda aguarda aprovação.", "error")
+        return redirect(url_for("public_opportunities"))
+
+    existing = Application.query.filter_by(
+        opportunity_id=opportunity.id, teacher_id=teacher.id
+    ).first()
+    if existing:
+        flash("Você já se candidatou a esta oportunidade.", "info")
+        return redirect(url_for("public_opportunities"))
+
+    cover_letter = sanitize_input(request.form.get("cover_letter", "").strip())
+    if len(cover_letter) > 1000:
+        flash("A apresentação deve ter até 1.000 caracteres.", "error")
+        return redirect(url_for("public_opportunities"))
+
+    application = Application(
+        opportunity_id=opportunity.id,
+        teacher_id=teacher.id,
+        applicant_user_id=current_user.id,
+        cover_letter=cover_letter,
+    )
+    db.session.add(application)
+    db.session.commit()
+    flash("Candidatura enviada com sucesso.", "success")
+    return redirect(url_for("public_opportunities"))
+
+
+def create_admin_seed():
+    if Admin.query.first():
+        return
+
+    email = os.environ.get("INITIAL_ADMIN_EMAIL", "").strip().lower()
+    password = os.environ.get("INITIAL_ADMIN_PASSWORD", "")
+    if not email or not password:
+        logger.warning(
+            "Nenhum administrador foi criado: configure INITIAL_ADMIN_EMAIL e "
+            "INITIAL_ADMIN_PASSWORD para inicializar uma instalação nova."
+        )
+        return
+    if len(password) < 12:
+        logger.error("INITIAL_ADMIN_PASSWORD deve ter pelo menos 12 caracteres.")
+        return
 
     admin = Admin(
-        nome="Administrador",
-        email="admin@admin.com",
-        password_hash=generate_password_hash("admin123", method="pbkdf2:sha256"),
+        nome=os.environ.get("INITIAL_ADMIN_NAME", "Administrador").strip() or "Administrador",
+        email=email,
+        password_hash=generate_password_hash(password, method="pbkdf2:sha256"),
     )
     db.session.add(admin)
     db.session.commit()
+    logger.info("Administrador inicial criado para %s.", email)
 
 
 def migrate_add_aprovado_column():
