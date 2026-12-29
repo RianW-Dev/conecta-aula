@@ -11,7 +11,6 @@ from decimal import Decimal, InvalidOperation
 from functools import wraps
 from urllib.parse import urlsplit
 
-import bleach
 from flask import Flask, abort, flash, redirect, render_template, request, send_from_directory, session, url_for
 from flask_limiter import Limiter
 from flask_limiter.util import get_remote_address
@@ -148,16 +147,10 @@ def validate_file_mimetype(file_path):
         return False
 
 
-def sanitize_input(text, field_type="text"):
-    if not text:
-        return text
-
-    allowed_tags = []
-    if field_type == "textarea":
-        allowed_tags = ["b", "i", "u", "p", "br"]
-
-    cleaned = bleach.clean(text, tags=allowed_tags, strip=True)
-    return cleaned.strip()
+def normalize_input(value, _field_type="text"):
+    if value is None:
+        return value
+    return str(value).strip()
 
 
 def is_safe_redirect_target(target):
@@ -474,11 +467,11 @@ def privacidade():
 @limiter.limit("5 per minute; 30 per hour")
 def contato():
     if request.method == "POST":
-        nome = sanitize_input(request.form.get("nome", "").strip())
-        email = sanitize_input(request.form.get("email", "").strip())
-        tipo = sanitize_input(request.form.get("tipo", "").strip())
-        assunto = sanitize_input(request.form.get("assunto", "").strip())
-        mensagem = sanitize_input(request.form.get("mensagem", "").strip())
+        nome = normalize_input(request.form.get("nome", "").strip())
+        email = normalize_input(request.form.get("email", "").strip())
+        tipo = normalize_input(request.form.get("tipo", "").strip())
+        assunto = normalize_input(request.form.get("assunto", "").strip())
+        mensagem = normalize_input(request.form.get("mensagem", "").strip())
 
         if nome and email and assunto and mensagem:
             # Salvar mensagem na tabela específica
@@ -499,8 +492,8 @@ def contato():
         else:
             flash("Por favor, preencha todos os campos obrigatórios.", "error")
 
-    initial_type = sanitize_input(request.args.get("tipo", "").strip())
-    initial_subject = sanitize_input(request.args.get("assunto", "").strip())
+    initial_type = normalize_input(request.args.get("tipo", "").strip())
+    initial_subject = normalize_input(request.args.get("assunto", "").strip())
     return render_template(
         "contato.html",
         initial_type=initial_type,
@@ -518,8 +511,8 @@ def signup():
     if current_user.is_authenticated:
         return redirect(url_for("profile"))
     if request.method == "POST":
-        nome = sanitize_input(request.form.get("nome", "").strip())
-        email = sanitize_input(request.form.get("email", "").strip())
+        nome = normalize_input(request.form.get("nome", "").strip())
+        email = normalize_input(request.form.get("email", "").strip())
         password = request.form.get("password", "")
         confirm = request.form.get("confirm", "")
         erro = None
@@ -561,7 +554,7 @@ def login():
     if current_user.is_authenticated:
         return redirect(url_for("profile"))
     if request.method == "POST":
-        email = sanitize_input(request.form.get("email", "").strip())
+        email = normalize_input(request.form.get("email", "").strip())
         password = request.form.get("password", "")
         user = User.query.filter_by(email=email).first()
         if user and check_password_hash(user.password_hash, password):
@@ -596,9 +589,9 @@ def profile():
     
     if request.method == "POST":
         # Processar dados pessoais
-        nome = sanitize_input(request.form.get("nome", "").strip())
-        bio = sanitize_input(request.form.get("bio", "").strip(), "textarea")
-        cidade = sanitize_input(request.form.get("cidade", "").strip())
+        nome = normalize_input(request.form.get("nome", "").strip())
+        bio = normalize_input(request.form.get("bio", "").strip(), "textarea")
+        cidade = normalize_input(request.form.get("cidade", "").strip())
         
         erro = None
         if len(nome) < 3:
@@ -637,14 +630,14 @@ def profile():
             
             # Se for professor, processar dados de professor também
             if teacher:
-                materias = sanitize_input(request.form.get("materias", "").strip())
+                materias = normalize_input(request.form.get("materias", "").strip())
                 modalidade = request.form.get("modalidade", "").strip()
-                preco = sanitize_input(request.form.get("preco", "").strip())
-                disponibilidade = sanitize_input(request.form.get("disponibilidade", "").strip())
-                descricao = sanitize_input(request.form.get("descricao", "").strip(), "textarea")
-                contato = sanitize_input(request.form.get("contato", "").strip())
+                preco = normalize_input(request.form.get("preco", "").strip())
+                disponibilidade = normalize_input(request.form.get("disponibilidade", "").strip())
+                descricao = normalize_input(request.form.get("descricao", "").strip(), "textarea")
+                contato = normalize_input(request.form.get("contato", "").strip())
                 status_formacao = request.form.get("status_formacao", "").strip()
-                detalhes_formacao = sanitize_input(request.form.get("detalhes_formacao", "").strip())
+                detalhes_formacao = normalize_input(request.form.get("detalhes_formacao", "").strip())
                 
                 # Validações de professor
                 if materias and len(materias) < 3:
@@ -723,19 +716,19 @@ def professor_profile_edit():
 
     if request.method == "POST":
         # Coletar dados do formulário
-        materias = sanitize_input(request.form.get("materias", "").strip())
-        cidade = sanitize_input(request.form.get("cidade", "").strip())
+        materias = normalize_input(request.form.get("materias", "").strip())
+        cidade = normalize_input(request.form.get("cidade", "").strip())
         modalidade = request.form.get("modalidade", "").strip()
-        preco = sanitize_input(request.form.get("preco", "").strip())
-        disponibilidade = sanitize_input(
+        preco = normalize_input(request.form.get("preco", "").strip())
+        disponibilidade = normalize_input(
             request.form.get("disponibilidade", "").strip()
         )
-        descricao = sanitize_input(
+        descricao = normalize_input(
             request.form.get("descricao", "").strip(), "textarea"
         )
-        contato = sanitize_input(request.form.get("contato", "").strip())
+        contato = normalize_input(request.form.get("contato", "").strip())
         status_formacao = request.form.get("status_formacao", "").strip()
-        detalhes_formacao = sanitize_input(
+        detalhes_formacao = normalize_input(
             request.form.get("detalhes_formacao", "").strip()
         )
 
@@ -853,23 +846,23 @@ def register():
             return redirect(url_for("register"))
 
         # Coletar dados do formulário
-        nome = sanitize_input(request.form.get("nome", "").strip())
-        email = sanitize_input(request.form.get("email", "").strip())
+        nome = normalize_input(request.form.get("nome", "").strip())
+        email = normalize_input(request.form.get("email", "").strip())
         password = request.form.get("password", "")
         confirm_password = request.form.get("confirm_password", "")
-        materias = sanitize_input(request.form.get("materias", "").strip())
-        cidade = sanitize_input(request.form.get("cidade", "").strip())
+        materias = normalize_input(request.form.get("materias", "").strip())
+        cidade = normalize_input(request.form.get("cidade", "").strip())
         modalidade = request.form.get("modalidade", "").strip()
-        preco = sanitize_input(request.form.get("preco", "").strip())
-        disponibilidade = sanitize_input(
+        preco = normalize_input(request.form.get("preco", "").strip())
+        disponibilidade = normalize_input(
             request.form.get("disponibilidade", "").strip()
         )
-        descricao = sanitize_input(
+        descricao = normalize_input(
             request.form.get("descricao", "").strip(), "textarea"
         )
-        contato = sanitize_input(request.form.get("contato", "").strip())
+        contato = normalize_input(request.form.get("contato", "").strip())
         status_formacao = request.form.get("status_formacao", "").strip()
-        detalhes_formacao = sanitize_input(
+        detalhes_formacao = normalize_input(
             request.form.get("detalhes_formacao", "").strip()
         )
 
@@ -1061,10 +1054,10 @@ def register():
 @app.route("/teachers", methods=["GET"])
 @login_required
 def teachers():
-    materia = sanitize_input(request.args.get("materia", "").strip())
-    cidade = sanitize_input(request.args.get("cidade", "").strip())
+    materia = normalize_input(request.args.get("materia", "").strip())
+    cidade = normalize_input(request.args.get("cidade", "").strip())
     modalidade = request.args.get("modalidade", "").strip()
-    disp = sanitize_input(request.args.get("disponibilidade", "").strip())
+    disp = normalize_input(request.args.get("disponibilidade", "").strip())
 
     # Só buscar professores se houver pelo menos um filtro aplicado
     results = []
@@ -1119,7 +1112,7 @@ def professor_profile(prof_id):
 
     if request.method == "POST":
         nota = request.form.get("nota")
-        comentario = sanitize_input(
+        comentario = normalize_input(
             request.form.get("comentario", "").strip(), "textarea"
         )
 
@@ -1177,7 +1170,7 @@ def admin_login():
         return redirect(url_for("admin_dashboard"))
 
     if request.method == "POST":
-        email = sanitize_input(request.form.get("email", "").strip())
+        email = normalize_input(request.form.get("email", "").strip())
         password = request.form.get("password", "")
         ip = get_client_ip()
 
@@ -1208,7 +1201,7 @@ def admin_login():
 @app.route("/admin/forgot-password", methods=["GET", "POST"])
 def admin_forgot_password():
     if request.method == "POST":
-        email = sanitize_input(request.form.get("email", "").strip())
+        email = normalize_input(request.form.get("email", "").strip())
         admin = Admin.query.filter_by(email=email).first()
 
         if admin:
@@ -1467,7 +1460,7 @@ def admin_mensagem_detalhes(mensagem_id):
         )
 
     if request.method == "POST":
-        resposta = sanitize_input(request.form.get("resposta", "").strip())
+        resposta = normalize_input(request.form.get("resposta", "").strip())
 
         if resposta:
             mensagem.resposta = resposta
@@ -1546,8 +1539,8 @@ def admin_gerenciar():
 @admin_login_required
 def admin_novo():
     if request.method == "POST":
-        nome = sanitize_input(request.form.get("nome", "").strip())
-        email = sanitize_input(request.form.get("email", "").strip())
+        nome = normalize_input(request.form.get("nome", "").strip())
+        email = normalize_input(request.form.get("email", "").strip())
         senha = request.form.get("senha", "").strip()
         confirmacao = request.form.get("confirmacao", "").strip()
 
@@ -1709,7 +1702,7 @@ def admin_criar_conta_professor(teacher_id):
         flash(f"Professor {teacher.nome} já possui uma conta User vinculada.", "error")
         return redirect(url_for("admin_dashboard"))
     if request.method == "POST":
-        email = sanitize_input(request.form.get("email", "").strip())
+        email = normalize_input(request.form.get("email", "").strip())
         password = request.form.get("password", "")
         confirm_password = request.form.get("confirm_password", "")
         erro = None
@@ -1744,11 +1737,11 @@ def admin_criar_conta_professor(teacher_id):
 @limiter.limit("3 per minute; 15 per hour")
 def institution_register():
     if request.method == "POST":
-        name = sanitize_input(request.form.get("name", "").strip())
-        email = sanitize_input(request.form.get("email", "").strip().lower())
-        phone = sanitize_input(request.form.get("phone", "").strip())
-        city = sanitize_input(request.form.get("city", "").strip())
-        state = sanitize_input(request.form.get("state", "").strip().upper())
+        name = normalize_input(request.form.get("name", "").strip())
+        email = normalize_input(request.form.get("email", "").strip().lower())
+        phone = normalize_input(request.form.get("phone", "").strip())
+        city = normalize_input(request.form.get("city", "").strip())
+        state = normalize_input(request.form.get("state", "").strip().upper())
         password = request.form.get("password", "")
         confirmation = request.form.get("confirmation", "")
 
@@ -1799,7 +1792,7 @@ def institution_register():
 @limiter.limit("5 per minute; 20 per hour")
 def institution_login():
     if request.method == "POST":
-        email = sanitize_input(request.form.get("email", "").strip().lower())
+        email = normalize_input(request.form.get("email", "").strip().lower())
         password = request.form.get("password", "")
         institution = Institution.query.filter_by(email=email, is_active=True).first()
         if institution and check_password_hash(institution.password_hash, password):
@@ -1847,11 +1840,11 @@ def institution_dashboard():
 def institution_new_opportunity():
     institution = get_current_institution()
     if request.method == "POST":
-        title = sanitize_input(request.form.get("title", "").strip())
-        subject = sanitize_input(request.form.get("subject", "").strip())
-        description = sanitize_input(request.form.get("description", "").strip(), "textarea")
-        city = sanitize_input(request.form.get("city", "").strip())
-        state = sanitize_input(request.form.get("state", "").strip().upper())
+        title = normalize_input(request.form.get("title", "").strip())
+        subject = normalize_input(request.form.get("subject", "").strip())
+        description = normalize_input(request.form.get("description", "").strip(), "textarea")
+        city = normalize_input(request.form.get("city", "").strip())
+        state = normalize_input(request.form.get("state", "").strip().upper())
         modality = request.form.get("modality", "").strip()
         date_raw = request.form.get("start_date", "").strip()
         start_raw = request.form.get("start_time", "").strip()
@@ -1994,8 +1987,8 @@ def institution_close_opportunity(opportunity_id):
 
 @app.route("/oportunidades")
 def public_opportunities():
-    subject = sanitize_input(request.args.get("disciplina", "").strip())
-    city = sanitize_input(request.args.get("cidade", "").strip())
+    subject = normalize_input(request.args.get("disciplina", "").strip())
+    city = normalize_input(request.args.get("cidade", "").strip())
     query = Opportunity.query.join(Institution).filter(
         Opportunity.status == "open",
         Opportunity.start_date >= datetime.utcnow().date(),
@@ -2057,7 +2050,7 @@ def apply_opportunity(opportunity_id):
         flash("Você já se candidatou a esta oportunidade.", "info")
         return redirect(url_for("public_opportunities"))
 
-    cover_letter = sanitize_input(request.form.get("cover_letter", "").strip())
+    cover_letter = normalize_input(request.form.get("cover_letter", "").strip())
     if len(cover_letter) > 1000:
         flash("A apresentação deve ter até 1.000 caracteres.", "error")
         return redirect(url_for("public_opportunities"))
