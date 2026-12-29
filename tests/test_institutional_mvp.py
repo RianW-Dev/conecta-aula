@@ -22,6 +22,8 @@ ca.app.config.update(
     RATELIMIT_ENABLED=False,
 )
 
+ca.limiter.enabled = False
+
 
 @pytest.fixture(autouse=True)
 def reset_database():
