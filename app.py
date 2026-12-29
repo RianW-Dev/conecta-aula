@@ -1547,6 +1547,7 @@ def admin_criar_conta_professor(teacher_id):
     return render_template("admin_criar_conta_professor.html", teacher=teacher)
 
 @app.route("/instituicoes/cadastro", methods=["GET", "POST"])
+@limiter.limit("3 per minute; 15 per hour")
 def institution_register():
     if request.method == "POST":
         name = sanitize_input(request.form.get("name", "").strip())
@@ -1601,6 +1602,7 @@ def institution_register():
 
 
 @app.route("/instituicoes/login", methods=["GET", "POST"])
+@limiter.limit("5 per minute; 20 per hour")
 def institution_login():
     if request.method == "POST":
         email = sanitize_input(request.form.get("email", "").strip().lower())
@@ -1764,6 +1766,9 @@ def institution_update_application(application_id):
         return redirect(url_for("institution_applications", opportunity_id=application.opportunity_id))
 
     if new_status == "selected":
+        if application.opportunity.status != "open":
+            flash("Esta oportunidade não está mais aberta para seleção.", "error")
+            return redirect(url_for("institution_applications", opportunity_id=application.opportunity_id))
         application.status = "selected"
         application.opportunity.status = "filled"
         for other in Application.query.filter_by(
