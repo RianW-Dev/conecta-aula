@@ -1,112 +1,82 @@
- DEPLOY.md
+# Implantação — Conecta Aula
 
-Notas de deployment do conecta-aula
+Este documento descreve a configuração técnica necessária para publicar o MVP. A configuração do serviço de prévia no Render não deve ser tratada como ambiente de produção.
 
-Este arquivo documenta as variáveis de ambiente recomendadas e os comandos necessários para rodar o app em ambientes semelhantes à produção.
+## Variáveis de ambiente
 
+| Variável | Obrigatória | Uso |
+|---|---:|---|
+| `SECRET_KEY` | Sim | Assinatura das sessões Flask. A aplicação encerra a inicialização em ambiente de produção se a variável estiver ausente. |
+| `DATABASE_URL` | Produção | Conexão com PostgreSQL. |
+| `INITIAL_ADMIN_EMAIL` | Primeira inicialização | E-mail do administrador inicial. |
+| `INITIAL_ADMIN_PASSWORD` | Primeira inicialização | Senha inicial com pelo menos 12 caracteres. |
+| `INITIAL_ADMIN_NAME` | Não | Nome exibido do administrador inicial. |
+| `RATELIMIT_STORAGE_URL` | Produção | Redis para compartilhar limites entre processos/instâncias. |
+| `CONECTA_PRIVATE_UPLOAD_PATH` | Produção | Diretório privado e persistente para currículos. |
 
+Não coloque segredos no código, no README ou em arquivos versionados. Use o gerenciador de variáveis/segredos da plataforma de hospedagem.
 
-Variáveis de ambiente obrigatórias
+## Banco de dados
 
-* **`SECRET_KEY`** — Uma chave secreta forte e aleatória usada pelo Flask. Exemplo:
-  `$(python -c "import secrets; print(secrets.token_hex(32))")`
-* **`RATELIMIT_STORAGE_URL`** — Backend de armazenamento para o Flask-Limiter. Em produção deve-se usar Redis. Exemplo:
-  `redis://:password@redis-host:6379/0`
-* **`FLASK_ENV`** — Use `production` em produção. Para testes locais, pode usar `development`.
-* **`SESSION_COOKIE_SECURE`** — Deve ser `True` em produção (requer HTTPS). No código isso aparece como:
-  `app.config['SESSION_COOKIE_SECURE'] = True` quando `FLASK_ENV=production`.
+A aplicação usa SQLite local quando `DATABASE_URL` não está definida. Para produção, use PostgreSQL gerenciado e persistente.
 
-Opcionais / recomendadas
+A inicialização usa `db.create_all()` para criar tabelas ausentes e executa pequenas migrações de compatibilidade da tabela de professores. Isso ainda não substitui um sistema formal de migrações versionadas. Antes de grandes alterações de schema, faça backup e planeje a migração.
 
-* `EMAIL_HOST` / `EMAIL_PORT` / `EMAIL_USERNAME` / `EMAIL_PASSWORD` — Configurações SMTP usadas para e-mails de recuperação de senha ou notificações.
+## Armazenamento de currículos
 
----
+Os currículos ficam fora de `static`, por padrão em `private_uploads/curriculos`. O acesso é feito pela rota autenticada/autorizada `/curriculos/<teacher_id>`.
 
-Rodando Redis (local / testes)
+Em produção, configure `CONECTA_PRIVATE_UPLOAD_PATH` para um disco persistente que não seja servido diretamente pelo servidor web. A aplicação move arquivos legados de `static/curriculos` para o novo diretório durante a inicialização, quando encontra essa pasta.
 
-Se quiser testar o rate-limiter usando Redis localmente, a forma mais simples é rodar Redis via Docker:
+O armazenamento privado padrão no diretório do projeto não é durável em plataformas com filesystem efêmero. Configure o armazenamento persistente antes de receber currículos reais.
 
-```powershell
-# Executa um container Redis (sem senha, apenas para testes locais)
-docker run -d --name redis-local -p 6379:6379 redis:7
+Fotos de perfil aceitam PNG/JPEG e ficam em `static/profile_pics`, pois são imagens exibidas nos perfis.
 
-# Exemplo de valor para RATELIMIT_STORAGE_URL (PowerShell)
-$env:RATELIMIT_STORAGE_URL = 'redis://localhost:6379/0'
+## Rate limiting
+
+Sem `RATELIMIT_STORAGE_URL`, o Flask-Limiter usa memória local. Isso pode servir para desenvolvimento ou prévia de uma instância, mas não compartilha contadores entre processos e não é adequado para uma implantação escalada.
+
+Configure Redis em produção. Não exponha o Redis diretamente à internet.
+
+## Servidor e Render
+
+O serviço web usa Gunicorn. Comando de inicialização utilizado pelo serviço de prévia:
+
+```bash
+gunicorn app:app --bind 0.0.0.0:$PORT --workers 1 --threads 4 --timeout 120
 ```
 
-Se estiver usando um Redis gerenciado, defina `RATELIMIT_STORAGE_URL` com a URL fornecida (incluindo senha, caso necessário):
+Build:
 
-```
-redis://:mypassword@redis.example.com:6379/0
-```
-
----
-
-Exemplo: definir variáveis e rodar o app (PowerShell)
-
-```powershell
-# Ativar o virtualenv
-.\venv\Scripts\Activate
-
-# Instalar dependências
-python -m pip install -r requirements.txt
-
-# Definir variáveis obrigatórias (exemplos)
-$env:SECRET_KEY = 'replace-with-strong-secret'
-$env:RATELIMIT_STORAGE_URL = 'redis://localhost:6379/0'
-$env:FLASK_ENV = 'development' # ou 'production'
-
-# Rodar o app
-python -m flask run
-# ou diretamente (o app.py do repositório suporta python app.py)
-python app.py
+```bash
+pip install -r requirements.txt
 ```
 
-Notas:
+A versão Python para o Render está indicada em `runtime.txt`.
 
-* Quando `RATELIMIT_STORAGE_URL` não é definida, o app usa um rate-limiter em memória (não adequado para produção).
-* Sempre configure `SESSION_COOKIE_SECURE = True` em produção e sirva o app via HTTPS.
+## Currículos legados
 
+A inicialização tenta mover arquivos encontrados em `static/curriculos` para o armazenamento privado. Antes da primeira implantação com dados reais:
 
+1. faça um backup do diretório antigo;
+2. configure `CONECTA_PRIVATE_UPLOAD_PATH` em volume persistente;
+3. execute a implantação;
+4. confirme que os currículos aparecem apenas pela rota autorizada;
+5. mantenha o backup até validar a migração.
 
-Recomendações para produção
+## Checklist antes de produção
 
-* Use um gerenciador de segredos adequado para armazenar `SECRET_KEY` e credenciais SMTP/Redis.
-* Use Redis ou outro backend compartilhado para o Flask-Limiter, garantindo limites consistentes entre instâncias.
-* Deixe o app atrás de um proxy reverso (nginx, load balancer ou TLS da própria plataforma) para lidar com HTTPS.
-* Use gerenciadores de processos (systemd, gunicorn ou serviço da plataforma) para rodar a aplicação — **não** use o servidor de desenvolvimento do Flask em produção.
-* Para envio de e-mails, utilize provedores transacionais (SendGrid, Mailgun, Amazon SES) e armazene credenciais como variáveis de ambiente.
+- [ ] Revisar e preencher os dados legais do responsável pela plataforma nos Termos e na Política de Privacidade.
+- [ ] Configurar `SECRET_KEY`, PostgreSQL e Redis.
+- [ ] Configurar armazenamento persistente privado para currículos.
+- [ ] Configurar backup e rotina de restauração do banco e documentos.
+- [ ] Definir processo de recuperação de conta; a recuperação automática por e-mail está desativada.
+- [ ] Testar autenticação, permissões, CSRF, uploads e downloads com dados não fictícios.
+- [ ] Fazer revisão de segurança externa e teste de invasão antes de receber dados reais.
+- [ ] Configurar monitoramento, alertas e resposta a incidentes.
+- [ ] Definir prazos de retenção, processo de exclusão e canal do titular de dados.
+- [ ] Revisar a implantação real e não usar credenciais da prévia local.
 
----
+## Funcionalidades ainda não disponíveis
 
-Banco de dados
-
-* O app usa SQLite por padrão (`teachers.db`). Para produção, considere um banco gerenciado (Postgres/MySQL) e ajuste `SQLALCHEMY_DATABASE_URI` conforme necessário.
-* Se trocar de banco, faça a migração do schema usando uma ferramenta apropriada (Alembic / Flask-Migrate).
-
----
-
-Checklist de segurança
-
-* Ative `SESSION_COOKIE_SECURE = True` e garanta HTTPS.
-* Garanta que o `SECRET_KEY` seja estático (não regenerado a cada execução) e mantido em segredo.
-* Configure `RATELIMIT_STORAGE_URL` apontando para um Redis em produção.
-* Remova ou restrinja informações públicas que possam ajudar atacantes (como fizemos ao remover dicas sobre o painel admin da página pública `como_funciona`).
-* Valide e faça scan de arquivos enviados; o app já verifica header de PDF e tamanho, mas considere antivírus adicional em produção.
-
-
-
-
-Inicialização do administrador
-
-Em uma instalação nova, configure antes do primeiro deploy:
-* `INITIAL_ADMIN_EMAIL` — email do administrador inicial.
-* `INITIAL_ADMIN_PASSWORD` — senha forte com pelo menos 12 caracteres.
-* `INITIAL_ADMIN_NAME` — nome exibido no painel (opcional).
-
-O sistema não recria nem redefine a conta administrativa a cada inicialização. Em instalações antigas, se ainda existir a conta legada `admin@admin.com` com a senha padrão conhecida, configure as duas primeiras variáveis para atualizá-la durante a inicialização. Remova/roteie qualquer credencial padrão antes de expor o painel à internet.
-
-
-Armazenamento privado de currículos
-
-Os currículos enviados são gravados fora de `static`, em `private_uploads/curriculos` por padrão. Configure `CONECTA_PRIVATE_UPLOAD_PATH` para apontar para um disco persistente privado ou armazenamento montado quando o serviço for usado em produção. O diretório não deve ser exposto pelo servidor web. O filesystem efêmero do Render não é adequado para guardar currículos de forma durável.
+Não há envio automático de e-mails para recuperação de senha, cobrança, checkout ou assinatura automática. A página institucional apresenta um piloto e planos em validação.
