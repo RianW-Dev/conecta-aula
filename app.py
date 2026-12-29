@@ -379,6 +379,11 @@ def index():
     return render_template("index.html")
 
 
+@app.route("/para-instituicoes")
+def institution_solutions():
+    return render_template("institution_landing.html")
+
+
 @app.route("/sobre")
 def sobre():
     return render_template("sobre.html")
