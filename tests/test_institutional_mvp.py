@@ -285,3 +285,18 @@ def test_admin_routes_require_admin_session():
     assert dashboard.status_code == 302
     assert institutions.status_code == 302
 
+def test_institution_solutions_page_and_commercial_contact_prefill():
+    client = ca.app.test_client()
+
+    page = client.get("/para-instituicoes")
+    assert page.status_code == 200
+    assert "Comece pelo piloto".encode("utf-8") in page.data
+    assert b"Plano pago em estudo" in page.data
+    assert b"sem checkout" not in page.data.lower()
+
+    contact = client.get(
+        "/contato?tipo=interesse_comercial&assunto=Interesse%20no%20plano%20Essencial"
+    )
+    assert contact.status_code == 200
+    assert b"Interesse comercial / planos institucionais" in contact.data
+    assert b"Interesse no plano Essencial" in contact.data
