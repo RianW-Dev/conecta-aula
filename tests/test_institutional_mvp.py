@@ -688,3 +688,73 @@ def test_legacy_teacher_columns_migrate_on_sqlite():
         assert "aprovado" in columns
         assert "status_formacao" in columns
         assert "detalhes_formacao" in columns
+
+
+def test_security_headers_are_present_on_public_pages():
+    response = ca.app.test_client().get("/")
+    assert response.headers["X-Content-Type-Options"] == "nosniff"
+    assert response.headers["X-Frame-Options"] == "SAMEORIGIN"
+    assert response.headers["Referrer-Policy"] == "strict-origin-when-cross-origin"
+    assert "frame-ancestors 'self'" in response.headers["Content-Security-Policy"]
+
+
+def test_profile_upload_rejects_a_text_file_disguised_as_png(tmp_path):
+    from io import BytesIO
+
+    user_uploads = tmp_path / "profile_pics"
+    user_uploads.mkdir()
+    original_folder = ca.app.config["USER_PROFILE_PICS_FOLDER"]
+    ca.app.config["USER_PROFILE_PICS_FOLDER"] = str(user_uploads)
+    try:
+        with ca.app.app_context():
+            user = ca.User(
+                nome="Conta com upload",
+                email="upload@exemplo.com",
+                password_hash=ca.generate_password_hash("Upload-Password-2026!"),
+            )
+            ca.db.session.add(user)
+            ca.db.session.commit()
+
+        client = ca.app.test_client()
+        client.post(
+            "/login",
+            data={"email": "upload@exemplo.com", "password": "Upload-Password-2026!"},
+        )
+        response = client.post(
+            "/profile",
+            data={
+                "nome": "Conta com upload",
+                "bio": "",
+                "cidade": "Campina Grande",
+                "profile_pic": (BytesIO(b"<html>not an image</html>"), "avatar.png"),
+            },
+            content_type="multipart/form-data",
+            follow_redirects=True,
+        )
+        assert response.status_code == 200
+        with ca.app.app_context():
+            user = ca.User.query.filter_by(email="upload@exemplo.com").first()
+            assert user.profile_pic is None
+        assert list(user_uploads.iterdir()) == []
+    finally:
+        ca.app.config["USER_PROFILE_PICS_FOLDER"] = original_folder
+
+
+def test_admin_password_reset_endpoint_is_disabled_until_email_delivery_exists():
+    with ca.app.app_context():
+        admin = ca.Admin.query.filter_by(email=os.environ["INITIAL_ADMIN_EMAIL"]).first()
+        original_hash = admin.password_hash
+        admin.reset_token = "old-valid-token"
+        admin.reset_token_expiry = datetime.utcnow() + timedelta(hours=1)
+        ca.db.session.commit()
+
+    response = ca.app.test_client().post(
+        "/admin/reset-password/old-valid-token",
+        data={"senha": "New-Strong-Password-2026!", "confirmacao": "New-Strong-Password-2026!"},
+        follow_redirects=True,
+    )
+    assert response.status_code == 200
+    assert "redefinição automática".encode("utf-8") in response.data
+    with ca.app.app_context():
+        admin = ca.Admin.query.filter_by(email=os.environ["INITIAL_ADMIN_EMAIL"]).first()
+        assert admin.password_hash == original_hash
