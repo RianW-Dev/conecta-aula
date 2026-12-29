@@ -772,3 +772,41 @@ def test_stale_admin_session_does_not_loop_between_dashboard_and_login():
     login_page = client.get(dashboard.headers["Location"])
     assert login_page.status_code == 200
     assert b"Entrar" in login_page.data or b"Login" in login_page.data
+
+
+def test_admin_cannot_remove_the_last_administrator():
+    with ca.app.app_context():
+        admin = ca.Admin.query.filter_by(email=os.environ["INITIAL_ADMIN_EMAIL"]).first()
+        admin_id = admin.id
+    client = ca.app.test_client()
+    with client.session_transaction() as session:
+        session["admin_id"] = admin_id
+
+    response = client.post(f"/admin/remover-admin/{admin_id}", follow_redirects=True)
+    assert response.status_code == 200
+    assert "último administrador".encode("utf-8") in response.data
+    with ca.app.app_context():
+        assert ca.Admin.query.get(admin_id) is not None
+
+
+def test_admin_removal_no_longer_depends_on_legacy_fixed_email():
+    with ca.app.app_context():
+        current_admin = ca.Admin.query.filter_by(email=os.environ["INITIAL_ADMIN_EMAIL"]).first()
+        legacy_named_admin = ca.Admin(
+            nome="Conta Antiga",
+            email="admin@admin.com",
+            password_hash=ca.generate_password_hash("Legacy-Admin-Password-2026!"),
+        )
+        ca.db.session.add(legacy_named_admin)
+        ca.db.session.commit()
+        current_id = current_admin.id
+        legacy_id = legacy_named_admin.id
+
+    client = ca.app.test_client()
+    with client.session_transaction() as session:
+        session["admin_id"] = current_id
+    response = client.post(f"/admin/remover-admin/{legacy_id}", follow_redirects=True)
+    assert response.status_code == 200
+    with ca.app.app_context():
+        assert ca.Admin.query.get(legacy_id) is None
+        assert ca.Admin.query.get(current_id) is not None
