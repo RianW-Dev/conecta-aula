@@ -245,3 +245,28 @@ Em instalações novas, configure `INITIAL_ADMIN_EMAIL`, `INITIAL_ADMIN_PASSWORD
 - A candidatura exige um perfil de professor aprovado.
 - Pagamentos, planos comerciais, notificações por email, múltiplas unidades escolares e recuperação de senha institucional ainda não fazem parte deste MVP.
 - Antes do uso em produção, configure segredos, PostgreSQL e armazenamento privado para currículos/documentos; revise também o arquivo de banco SQLite atualmente versionado no repositório.
+
+## Prévia local no Windows
+
+Para abrir uma versão demonstrativa no seu navegador, faça o download da branch `feat/conecta-gestao-mvp`, extraia o projeto e dê dois cliques em `preview.bat`.
+
+O iniciador:
+- cria um ambiente Python isolado em `.venv`;
+- instala as dependências;
+- cria um banco local exclusivo chamado `preview_conecta.db`, sem reutilizar `teachers.db`;
+- adiciona dados fictícios para testar os fluxos de administrador, instituição e professor;
+- abre automaticamente `http://127.0.0.1:5000`.
+
+### Contas demonstrativas locais
+
+| Perfil | Email | Senha |
+|---|---|---|
+| Administrador | `admin@conectaaula.local` | `Conecta-Preview-2026!` |
+| Escola | `escola@demo.conectaaula.local` | `Escola-Demo-2026!` |
+| Professora | `professor@demo.conectaaula.local` | `Professor-Demo-2026!` |
+
+Essas contas e senhas são exclusivas da prévia local. Não publique esse banco nem use essas credenciais em produção. Para encerrar o servidor, volte à janela do terminal e pressione `Ctrl+C`.
+
+## Conecta Gestão — planos
+
+A página `/para-instituicoes` apresenta o piloto gratuito e os planos pagos em validação. Ainda não há checkout, cobrança ou assinatura automática; a página permite que escolas manifestem interesse enquanto o modelo comercial é validado.
