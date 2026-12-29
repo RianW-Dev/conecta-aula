@@ -13,3 +13,8 @@ static/curriculos/*
 !static/curriculos/.gitkeep
 static/profile_pics/*
 !static/profile_pics/.gitkeep
+
+.env
+.env.*
+!.env.example
+private_uploads/
