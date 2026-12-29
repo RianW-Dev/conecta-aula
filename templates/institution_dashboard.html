@@ -3,7 +3,7 @@
 <div class="gestao-page">
   <div class="gestao-header">
     <div><p class="gestao-eyebrow">Painel institucional</p><h1 class="gestao-title">{{ institution.name }}</h1><p class="gestao-lead">{{ institution.city }} – {{ institution.state }} · {{ institution.email }}</p></div>
-    <div class="gestao-actions"><a class="gestao-button" href="{{ url_for('institution_new_opportunity') }}">+ Publicar oportunidade</a><a class="gestao-button secondary" href="{{ url_for('institution_logout') }}">Sair</a></div>
+    <div class="gestao-actions"><a class="gestao-button secondary" href="{{ url_for('institution_solutions') }}">Planos e recursos</a><a class="gestao-button" href="{{ url_for('institution_new_opportunity') }}">+ Publicar oportunidade</a><a class="gestao-button secondary" href="{{ url_for('institution_logout') }}">Sair</a></div>
   </div>
   {% if not institution.is_verified %}<div class="gestao-notice">Sua conta ainda não foi verificada pela equipe Conecta Aula. Você pode explorar o painel e cadastrar oportunidades durante a fase piloto; a verificação institucional será necessária antes da operação comercial.</div>{% endif %}
   <div class="gestao-grid">
