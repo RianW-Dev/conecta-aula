@@ -38,6 +38,11 @@ $env:INITIAL_ADMIN_NAME = "Administrador de demonstração"
 $env:FLASK_RUN_HOST = "127.0.0.1"
 $env:PORT = "5000"
 
+$PortInUse = Get-NetTCPConnection -LocalPort 5000 -State Listen -ErrorAction SilentlyContinue
+if ($PortInUse) {
+    throw "A porta 5000 já está em uso. Feche o outro servidor ou encerre o programa que está usando essa porta e tente novamente."
+}
+
 Write-Host "Preparando dados demonstrativos isolados..." -ForegroundColor Cyan
 & $VenvPython scripts\seed_preview.py
 if ($LASTEXITCODE -ne 0) { throw "Falha ao preparar os dados de demonstração." }
