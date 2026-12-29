@@ -10,6 +10,12 @@
             >Mensagens</a
         >
         <a
+            href="{{ url_for('admin_institutions') }}"
+            class="btn btn-outline small"
+            style="margin-left: 8px"
+            >Instituições{% if pending_institutions %} ({{ pending_institutions }}){% endif %}</a
+        >
+        <a
             href="/admin/logs"
             class="btn btn-outline small"
             style="margin-left: 8px"
