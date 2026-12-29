@@ -1202,7 +1202,53 @@ def admin_logout():
 @admin_login_required
 def admin_dashboard():
     teachers = Teacher.query.order_by(Teacher.id.desc()).all()
-    return render_template("admin_dashboard.html", teachers=teachers)
+    pending_institutions = Institution.query.filter_by(is_verified=False).count()
+    return render_template(
+        "admin_dashboard.html",
+        teachers=teachers,
+        pending_institutions=pending_institutions,
+    )
+
+
+@app.route("/admin/instituicoes")
+@admin_login_required
+def admin_institutions():
+    institutions = Institution.query.order_by(
+        Institution.is_verified.asc(), Institution.created_at.desc()
+    ).all()
+    return render_template("admin_institutions.html", institutions=institutions)
+
+
+@app.route("/admin/instituicoes/<int:institution_id>/verificar", methods=["POST"])
+@admin_login_required
+def admin_verify_institution(institution_id):
+    institution = Institution.query.get_or_404(institution_id)
+    institution.is_verified = True
+    db.session.commit()
+    registrar_log(
+        "instituicao_verificada",
+        f"Instituição verificada: {institution.name} ({institution.email})",
+        f"admin_{session.get('admin_id')}",
+        get_client_ip(),
+    )
+    flash("Instituição verificada. Suas oportunidades agora podem aparecer publicamente.", "success")
+    return redirect(url_for("admin_institutions"))
+
+
+@app.route("/admin/instituicoes/<int:institution_id>/revogar", methods=["POST"])
+@admin_login_required
+def admin_revoke_institution(institution_id):
+    institution = Institution.query.get_or_404(institution_id)
+    institution.is_verified = False
+    db.session.commit()
+    registrar_log(
+        "instituicao_verificacao_revogada",
+        f"Verificação revogada: {institution.name} ({institution.email})",
+        f"admin_{session.get('admin_id')}",
+        get_client_ip(),
+    )
+    flash("Verificação institucional revogada.", "success")
+    return redirect(url_for("admin_institutions"))
 
 
 @app.route("/admin/logs", methods=["GET"])
@@ -1686,7 +1732,7 @@ def institution_new_opportunity():
             error = "A descrição é obrigatória e deve ter até 3.000 caracteres."
         elif not error and (not city or len(city) > 80):
             error = "Informe a cidade."
-        elif not error and (len(state) != 2 or not state.isalpha()):
+        elif not error and not re.fullmatch(r"[A-Z]{2}", state):
             error = "Informe a sigla do estado."
         elif not error and modality not in {"presencial", "online", "hibrido"}:
             error = "Selecione uma modalidade válida."
@@ -1764,6 +1810,9 @@ def institution_update_application(application_id):
     if new_status not in {"selected", "rejected"}:
         flash("Status de candidatura inválido.", "error")
         return redirect(url_for("institution_applications", opportunity_id=application.opportunity_id))
+    if application.opportunity.status != "open" or application.status != "pending":
+        flash("Esta candidatura não está mais disponível para alteração.", "error")
+        return redirect(url_for("institution_applications", opportunity_id=application.opportunity_id))
 
     if new_status == "selected":
         if application.opportunity.status != "open":
@@ -1802,8 +1851,11 @@ def institution_close_opportunity(opportunity_id):
 def public_opportunities():
     subject = sanitize_input(request.args.get("disciplina", "").strip())
     city = sanitize_input(request.args.get("cidade", "").strip())
-    query = Opportunity.query.filter_by(status="open").filter(
-        Opportunity.start_date >= datetime.utcnow().date()
+    query = Opportunity.query.join(Institution).filter(
+        Opportunity.status == "open",
+        Opportunity.start_date >= datetime.utcnow().date(),
+        Institution.is_active.is_(True),
+        Institution.is_verified.is_(True),
     )
     if subject:
         query = query.filter(Opportunity.subject.ilike(f"%{subject}%"))
@@ -1877,11 +1929,23 @@ def apply_opportunity(opportunity_id):
 
 
 def create_admin_seed():
-    if Admin.query.first():
-        return
-
     email = os.environ.get("INITIAL_ADMIN_EMAIL", "").strip().lower()
     password = os.environ.get("INITIAL_ADMIN_PASSWORD", "")
+    existing_admin = Admin.query.filter_by(email="admin@admin.com").first()
+    if Admin.query.first():
+        if existing_admin and email and password and len(password) >= 12:
+            email_owner = Admin.query.filter_by(email=email).first()
+            if email_owner and email_owner.id != existing_admin.id:
+                logger.error("INITIAL_ADMIN_EMAIL já pertence a outro administrador; credencial legada não foi alterada.")
+            else:
+                existing_admin.email = email
+                existing_admin.nome = os.environ.get("INITIAL_ADMIN_NAME", "Administrador").strip() or "Administrador"
+                existing_admin.password_hash = generate_password_hash(password, method="pbkdf2:sha256")
+                db.session.commit()
+                logger.warning("Credencial do administrador legado atualizada usando variáveis de ambiente.")
+        elif existing_admin and check_password_hash(existing_admin.password_hash, "admin123"):
+            logger.critical("A conta admin@admin.com ainda usa a senha inicial conhecida. Defina INITIAL_ADMIN_EMAIL e INITIAL_ADMIN_PASSWORD imediatamente.")
+        return
     if not email or not password:
         logger.warning(
             "Nenhum administrador foi criado: configure INITIAL_ADMIN_EMAIL e "
