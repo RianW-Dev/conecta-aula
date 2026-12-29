@@ -5,13 +5,14 @@ import os
 import pkgutil as _pkgutil
 import re
 import secrets
+import shutil
 from datetime import datetime, timedelta
 from decimal import Decimal, InvalidOperation
 from functools import wraps
 from urllib.parse import urlsplit
 
 import bleach
-from flask import Flask, flash, redirect, render_template, request, session, url_for
+from flask import Flask, abort, flash, redirect, render_template, request, send_from_directory, session, url_for
 from flask_limiter import Limiter
 from flask_limiter.util import get_remote_address
 from flask_login import (
@@ -95,8 +96,11 @@ limiter = Limiter(
 
 ALLOWED_EXTENSIONS = {"pdf"}
 ALLOWED_IMAGE_EXTENSIONS = {"png", "jpg", "jpeg", "gif"}
-UPLOAD_FOLDER = os.path.join(basedir, "static", "curriculos")
+LEGACY_UPLOAD_FOLDER = os.path.join(basedir, "static", "curriculos")
+PRIVATE_UPLOAD_ROOT = os.path.abspath(os.environ.get("CONECTA_PRIVATE_UPLOAD_PATH") or os.path.join(app.instance_path, "private_uploads"))
+UPLOAD_FOLDER = os.path.join(PRIVATE_UPLOAD_ROOT, "curriculos")
 USER_PROFILE_PICS_FOLDER = os.path.join(basedir, "static", "profile_pics")
+app.config["UPLOAD_ROOT"] = PRIVATE_UPLOAD_ROOT
 app.config["UPLOAD_FOLDER"] = UPLOAD_FOLDER
 app.config["USER_PROFILE_PICS_FOLDER"] = USER_PROFILE_PICS_FOLDER
 app.config["MAX_CONTENT_LENGTH"] = 2 * 1024 * 1024
@@ -115,6 +119,24 @@ os.makedirs(USER_PROFILE_PICS_FOLDER, exist_ok=True)
 
 def allowed_file(filename, ext_set=ALLOWED_EXTENSIONS):
     return "." in filename and filename.rsplit(".", 1)[1].lower() in ext_set
+
+
+def migrate_legacy_curricula():
+    if not os.path.isdir(LEGACY_UPLOAD_FOLDER):
+        return
+    os.makedirs(UPLOAD_FOLDER, exist_ok=True)
+    for entry in os.scandir(LEGACY_UPLOAD_FOLDER):
+        if not entry.is_file(follow_symlinks=False):
+            continue
+        destination = os.path.join(UPLOAD_FOLDER, entry.name)
+        if os.path.exists(destination):
+            os.remove(entry.path)
+        else:
+            shutil.move(entry.path, destination)
+    try:
+        os.rmdir(LEGACY_UPLOAD_FOLDER)
+    except OSError:
+        pass
 
 
 def validate_file_mimetype(file_path):
@@ -330,7 +352,13 @@ def build_contact_url(contato):
 def admin_login_required(f):
     @wraps(f)
     def decorated_function(*args, **kwargs):
-        if not session.get("admin_id"):
+        try:
+            admin_id = int(session.get("admin_id"))
+        except (TypeError, ValueError):
+            admin_id = None
+        if not admin_id or not db.session.get(Admin, admin_id):
+            session.pop("admin_id", None)
+            session.pop("admin_email", None)
             return redirect(url_for("admin_login"))
         return f(*args, **kwargs)
 
@@ -365,6 +393,46 @@ def get_current_institution():
 def get_teacher_for_user(user):
     account = get_teacher_account(user)
     return Teacher.query.get(account.teacher_id) if account else None
+
+
+def can_access_curriculum(teacher):
+    try:
+        admin_id = int(session.get("admin_id"))
+    except (TypeError, ValueError):
+        admin_id = None
+    if admin_id and db.session.get(Admin, admin_id):
+        return True
+
+    if current_user.is_authenticated:
+        own_teacher = get_teacher_for_user(current_user)
+        if own_teacher and own_teacher.id == teacher.id:
+            return True
+
+    institution = get_current_institution()
+    if institution:
+        application = (
+            Application.query.join(Opportunity)
+            .filter(
+                Application.teacher_id == teacher.id,
+                Opportunity.institution_id == institution.id,
+            )
+            .first()
+        )
+        return application is not None
+    return False
+
+
+@app.route("/curriculos/<int:teacher_id>")
+def download_curriculum(teacher_id):
+    teacher = Teacher.query.get_or_404(teacher_id)
+    if not teacher.curriculo or not can_access_curriculum(teacher):
+        abort(404)
+    return send_from_directory(
+        app.config["UPLOAD_ROOT"],
+        teacher.curriculo,
+        as_attachment=True,
+        download_name=f"curriculo-{teacher.id}.pdf",
+    )
 
 
 @app.route("/")
@@ -742,7 +810,7 @@ def professor_profile_edit():
                             # Remover currículo antigo se existir
                             if teacher.curriculo:
                                 old_path = os.path.join(
-                                    basedir, "static", teacher.curriculo
+                                    app.config["UPLOAD_ROOT"], teacher.curriculo
                                 )
                                 if os.path.exists(old_path):
                                     os.remove(old_path)
@@ -1571,7 +1639,7 @@ def admin_remove_teacher(teacher_id):
     Avaliacao.query.filter_by(professor_id=teacher_id).delete()
 
     if t.curriculo:
-        pdf_path = os.path.join(basedir, "static", t.curriculo)
+        pdf_path = os.path.join(app.config["UPLOAD_ROOT"], t.curriculo)
         if os.path.exists(pdf_path):
             os.remove(pdf_path)
 
@@ -1613,7 +1681,7 @@ def admin_rejeitar_teacher(teacher_id):
     Avaliacao.query.filter_by(professor_id=teacher_id).delete()
 
     if t.curriculo:
-        pdf_path = os.path.join(basedir, "static", t.curriculo)
+        pdf_path = os.path.join(app.config["UPLOAD_ROOT"], t.curriculo)
         if os.path.exists(pdf_path):
             os.remove(pdf_path)
 
@@ -2135,6 +2203,7 @@ def migrate_add_formacao_columns():
 
 
 with app.app_context():
+    migrate_legacy_curricula()
     db.create_all()
     create_admin_seed()
     migrate_add_aprovado_column()
