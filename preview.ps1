@@ -48,7 +48,24 @@ Write-Host "Admin: admin@conectaaula.local / Conecta-Preview-2026!"
 Write-Host "Instituição: escola@demo.conectaaula.local / Escola-Demo-2026!"
 Write-Host "Professora: professor@demo.conectaaula.local / Professor-Demo-2026!"
 Write-Host ""
-Write-Host "Para encerrar o servidor, pressione Ctrl+C nesta janela."
-Start-Process "http://127.0.0.1:5000"
+Write-Host "O servidor será iniciado em uma janela própria. Para encerrar, pressione Ctrl+C nessa janela."
+$ServerProcess = Start-Process -FilePath $VenvPython -ArgumentList "app.py" -WorkingDirectory $ProjectRoot -PassThru
+$PreviewUrl = "http://127.0.0.1:5000"
+$ServerReady = $false
 
-& $VenvPython app.py
+for ($Attempt = 0; $Attempt -lt 30; $Attempt++) {
+    try {
+        Invoke-WebRequest -Uri $PreviewUrl -UseBasicParsing -TimeoutSec 2 | Out-Null
+        $ServerReady = $true
+        break
+    } catch {
+        Start-Sleep -Seconds 1
+    }
+}
+
+if (-not $ServerReady) {
+    Stop-Process -Id $ServerProcess.Id -Force -ErrorAction SilentlyContinue
+    throw "O servidor não respondeu em http://127.0.0.1:5000. Confira a janela do servidor."
+}
+
+Start-Process $PreviewUrl
