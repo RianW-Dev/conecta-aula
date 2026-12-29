@@ -1,10 +1,10 @@
 import os
 from datetime import datetime, timedelta
 
-os.environ.setdefault("DATABASE_URL", "sqlite://")
-os.environ.setdefault("SECRET_KEY", "conecta-aula-test-secret")
-os.environ.setdefault("INITIAL_ADMIN_EMAIL", "admin-test@conectaaula.local")
-os.environ.setdefault("INITIAL_ADMIN_PASSWORD", "Local-Test-Admin-Password-2026!")
+os.environ["DATABASE_URL"] = "sqlite://"
+os.environ["SECRET_KEY"] = "conecta-aula-test-secret"
+os.environ["INITIAL_ADMIN_EMAIL"] = "admin-test@conectaaula.local"
+os.environ["INITIAL_ADMIN_PASSWORD"] = "Local-Test-Admin-Password-2026!"
 
 import sys
 from pathlib import Path
