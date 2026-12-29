@@ -36,6 +36,7 @@ $env:INITIAL_ADMIN_EMAIL = "admin@conectaaula.local"
 $env:INITIAL_ADMIN_PASSWORD = "Conecta-Preview-2026!"
 $env:INITIAL_ADMIN_NAME = "Administrador de demonstração"
 $env:FLASK_RUN_HOST = "127.0.0.1"
+$env:PORT = "5000"
 
 Write-Host "Preparando dados demonstrativos isolados..." -ForegroundColor Cyan
 & $VenvPython scripts\seed_preview.py
