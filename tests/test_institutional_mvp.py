@@ -552,3 +552,117 @@ def test_admin_message_body_is_rendered_as_escaped_text():
     assert response.status_code == 200
     assert b"<script>alert('xss')</script>" not in response.data
     assert b"&lt;script&gt;alert(&#39;xss&#39;)&lt;/script&gt;" in response.data
+
+
+def test_application_endpoint_rejects_unverified_or_inactive_institutions():
+    institution_client = ca.app.test_client()
+    institution_id = register_institution(institution_client, "pendente@exemplo.com")
+    opportunity_id = publish_opportunity(institution_client)
+
+    with ca.app.app_context():
+        user = ca.User(
+            nome="Docente Candidato",
+            email="candidato@exemplo.com",
+            password_hash=ca.generate_password_hash(
+                "Candidate-Password-2026!", method="pbkdf2:sha256"
+            ),
+        )
+        teacher = ca.Teacher(
+            nome="Docente Candidato",
+            materias="Matemática",
+            cidade="Campina Grande",
+            modalidade="presencial",
+            disponibilidade="Manhã",
+            contato="(83) 99999-1111",
+            aprovado=True,
+        )
+        ca.db.session.add_all([user, teacher])
+        ca.db.session.flush()
+        ca.db.session.add(ca.TeacherAccount(user_id=user.id, teacher_id=teacher.id))
+        ca.db.session.commit()
+
+    teacher_client = ca.app.test_client()
+    teacher_client.post(
+        "/login",
+        data={"email": "candidato@exemplo.com", "password": "Candidate-Password-2026!"},
+    )
+
+    hidden = teacher_client.post(f"/oportunidades/{opportunity_id}/candidatar")
+    assert hidden.status_code == 404
+    with ca.app.app_context():
+        assert ca.Application.query.filter_by(opportunity_id=opportunity_id).count() == 0
+
+    with ca.app.app_context():
+        institution = ca.Institution.query.get(institution_id)
+        institution.is_verified = True
+        ca.db.session.commit()
+
+    visible = teacher_client.post(f"/oportunidades/{opportunity_id}/candidatar")
+    assert visible.status_code == 302
+    with ca.app.app_context():
+        application = ca.Application.query.filter_by(opportunity_id=opportunity_id).first()
+        assert application is not None
+        ca.Institution.query.filter_by(id=institution_id).update({"is_active": False})
+        ca.db.session.commit()
+
+    blocked_after_deactivation = teacher_client.post(
+        f"/oportunidades/{opportunity_id}/candidatar"
+    )
+    assert blocked_after_deactivation.status_code == 404
+
+
+def test_deleting_teacher_cleans_related_application_and_account_links():
+    with ca.app.app_context():
+        admin = ca.Admin.query.filter_by(email=os.environ["INITIAL_ADMIN_EMAIL"]).first()
+        teacher_user = ca.User(
+            nome="Docente Removido",
+            email="removido@exemplo.com",
+            password_hash=ca.generate_password_hash("Removed-Password-2026!"),
+        )
+        teacher = ca.Teacher(nome="Docente Removido", materias="Matemática")
+        ca.db.session.add_all([teacher_user, teacher])
+        ca.db.session.flush()
+        ca.db.session.add(ca.TeacherAccount(user_id=teacher_user.id, teacher_id=teacher.id))
+        institution = ca.Institution(
+            name="Escola para teste",
+            email="escola-delete@exemplo.com",
+            phone="(83) 3333-4444",
+            city="Campina Grande",
+            state="PB",
+            password_hash=ca.generate_password_hash("School-Delete-Password-2026!"),
+        )
+        ca.db.session.add(institution)
+        ca.db.session.flush()
+        opportunity = ca.Opportunity(
+            institution_id=institution.id,
+            title="Aula",
+            subject="Matemática",
+            description="Teste",
+            city="Campina Grande",
+            state="PB",
+            modality="presencial",
+            start_date=(datetime.utcnow() + timedelta(days=2)).date(),
+            start_time=datetime.strptime("08:00", "%H:%M").time(),
+            end_time=datetime.strptime("10:00", "%H:%M").time(),
+        )
+        ca.db.session.add(opportunity)
+        ca.db.session.flush()
+        application = ca.Application(
+            opportunity_id=opportunity.id,
+            teacher_id=teacher.id,
+            applicant_user_id=teacher_user.id,
+        )
+        ca.db.session.add(application)
+        teacher_id = teacher.id
+        admin_id = admin.id
+        ca.db.session.commit()
+
+    client = ca.app.test_client()
+    with client.session_transaction() as session:
+        session["admin_id"] = admin_id
+    response = client.post(f"/admin/remove/{teacher_id}")
+    assert response.status_code == 302
+
+    with ca.app.app_context():
+        assert ca.TeacherAccount.query.filter_by(teacher_id=teacher_id).first() is None
+        assert ca.Application.query.filter_by(teacher_id=teacher_id).first() is None
