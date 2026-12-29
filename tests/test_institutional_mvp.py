@@ -344,3 +344,89 @@ def test_local_preview_seed_script_is_valid_and_guarded():
     source = script_path.read_text(encoding="utf-8")
     compile(source, str(script_path), "exec")
     assert 'os.environ.get("CONECTA_PREVIEW") != "1"' in source
+
+
+
+def test_teacher_profiles_are_never_linked_by_name_automatically():
+    with ca.app.app_context():
+        user = ca.User(
+            nome="Professor Legado",
+            email="legado@exemplo.com",
+            password_hash=ca.generate_password_hash("Legacy-Password-2026!"),
+        )
+        teacher = ca.Teacher(nome="Professor Legado", materias="Matemática", aprovado=True)
+        ca.db.session.add_all([user, teacher])
+        ca.db.session.commit()
+
+        assert ca.get_teacher_account(user) is None
+        assert ca.get_teacher_for_user(user) is None
+        assert user.is_teacher is False
+
+
+def test_teacher_search_and_public_profile_require_login():
+    with ca.app.app_context():
+        teacher = ca.Teacher(
+            nome="Professor Público",
+            materias="Matemática",
+            cidade="Campina Grande",
+            modalidade="online",
+            aprovado=True,
+        )
+        ca.db.session.add(teacher)
+        ca.db.session.commit()
+        teacher_id = teacher.id
+
+    client = ca.app.test_client()
+    search = client.get("/teachers")
+    profile = client.get(f"/professor/{teacher_id}")
+
+    assert search.status_code == 302
+    assert "/login" in search.headers["Location"]
+    assert profile.status_code == 302
+    assert "/login" in profile.headers["Location"]
+
+
+def test_login_ignores_external_next_redirect():
+    with ca.app.app_context():
+        user = ca.User(
+            nome="Usuário Teste",
+            email="redirect@exemplo.com",
+            password_hash=ca.generate_password_hash("Redirect-Password-2026!"),
+        )
+        ca.db.session.add(user)
+        ca.db.session.commit()
+
+    client = ca.app.test_client()
+    response = client.post(
+        "/login?next=https://attacker.example",
+        data={"email": "redirect@exemplo.com", "password": "Redirect-Password-2026!"},
+    )
+
+    assert response.status_code == 302
+    assert response.headers["Location"].endswith("/profile")
+
+
+def test_contact_form_enforces_csrf_when_enabled():
+    original = ca.app.config.get("WTF_CSRF_ENABLED", True)
+    ca.app.config["WTF_CSRF_ENABLED"] = True
+    client = ca.app.test_client()
+    payload = {
+        "nome": "Contato Teste",
+        "email": "contato@exemplo.com",
+        "assunto": "Teste CSRF",
+        "mensagem": "Mensagem de teste.",
+    }
+    try:
+        rejected = client.post("/contato", data=payload)
+        assert rejected.status_code == 400
+
+        page = client.get("/contato")
+        import re
+        match = re.search(rb'name="csrf_token" value="([^"]+)"', page.data)
+        assert match is not None
+        payload["csrf_token"] = match.group(1).decode()
+        accepted = client.post("/contato", data=payload)
+        assert accepted.status_code == 200
+        assert "Mensagem enviada com sucesso".encode("utf-8") in accepted.data
+    finally:
+        ca.app.config["WTF_CSRF_ENABLED"] = original
