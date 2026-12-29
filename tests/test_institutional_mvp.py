@@ -300,3 +300,11 @@ def test_institution_solutions_page_and_commercial_contact_prefill():
     assert contact.status_code == 200
     assert b"Interesse comercial / planos institucionais" in contact.data
     assert b"Interesse no plano Essencial" in contact.data
+
+def test_local_preview_seed_script_is_valid_and_guarded():
+    from pathlib import Path
+
+    script_path = Path(__file__).resolve().parents[1] / "scripts" / "seed_preview.py"
+    source = script_path.read_text(encoding="utf-8")
+    compile(source, str(script_path), "exec")
+    assert 'os.environ.get("CONECTA_PREVIEW") != "1"' in source
