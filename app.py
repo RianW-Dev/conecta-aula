@@ -1628,8 +1628,9 @@ def admin_remove_teacher(teacher_id):
     t = Teacher.query.get_or_404(teacher_id)
     nome_prof = t.nome
 
-    # Remover todas as avaliações relacionadas ao professor
-    Avaliacao.query.filter_by(professor_id=teacher_id).delete()
+    Application.query.filter_by(teacher_id=teacher_id).delete(synchronize_session=False)
+    TeacherAccount.query.filter_by(teacher_id=teacher_id).delete(synchronize_session=False)
+    Avaliacao.query.filter_by(professor_id=teacher_id).delete(synchronize_session=False)
 
     if t.curriculo:
         pdf_path = os.path.join(app.config["UPLOAD_ROOT"], t.curriculo)
@@ -1670,8 +1671,9 @@ def admin_rejeitar_teacher(teacher_id):
     t = Teacher.query.get_or_404(teacher_id)
     nome_prof = t.nome
 
-    # Remover todas as avaliações relacionadas ao professor
-    Avaliacao.query.filter_by(professor_id=teacher_id).delete()
+    Application.query.filter_by(teacher_id=teacher_id).delete(synchronize_session=False)
+    TeacherAccount.query.filter_by(teacher_id=teacher_id).delete(synchronize_session=False)
+    Avaliacao.query.filter_by(professor_id=teacher_id).delete(synchronize_session=False)
 
     if t.curriculo:
         pdf_path = os.path.join(app.config["UPLOAD_ROOT"], t.curriculo)
@@ -2026,9 +2028,16 @@ def public_opportunities():
 @app.route("/oportunidades/<int:opportunity_id>/candidatar", methods=["POST"])
 @login_required
 def apply_opportunity(opportunity_id):
-    opportunity = Opportunity.query.filter_by(
-        id=opportunity_id, status="open"
-    ).first_or_404()
+    opportunity = (
+        Opportunity.query.join(Institution)
+        .filter(
+            Opportunity.id == opportunity_id,
+            Opportunity.status == "open",
+            Institution.is_active.is_(True),
+            Institution.is_verified.is_(True),
+        )
+        .first_or_404()
+    )
     if opportunity.start_date < datetime.utcnow().date():
         flash("Esta oportunidade já passou.", "error")
         return redirect(url_for("public_opportunities"))
