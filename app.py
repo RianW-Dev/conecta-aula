@@ -1232,17 +1232,8 @@ def admin_login():
     return render_template("admin_login.html")
 
 
-@app.route("/admin/forgot-password", methods=["GET", "POST"])
-@limiter.limit("5 per minute; 10 per hour")
+@app.route("/admin/forgot-password")
 def admin_forgot_password():
-    if request.method == "POST":
-        flash(
-            "A recuperação automática por e-mail ainda não está disponível. "
-            "Entre em contato com o suporte para recuperar o acesso.",
-            "error",
-        )
-        return redirect(url_for("admin_login"))
-
     return render_template("admin_forgot_password.html")
 
 
