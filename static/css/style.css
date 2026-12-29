@@ -1094,3 +1094,54 @@ body table { max-width: 100%; }
 @media (max-width: 420px) {
   body .user-stats { grid-template-columns: 1fr; }
 }
+
+
+/* Acabamento das páginas institucionais e de conteúdo */
+.hero {
+  border: 1px solid #d9ddd2;
+  border-left: 4px solid #b47c3d;
+  border-radius: 9px;
+  background: #e9eee7;
+  box-shadow: none;
+}
+.hero h2 {
+  color: #243c39;
+  font-family: Georgia, "Times New Roman", serif;
+  font-size: clamp(1.9rem, 4vw, 2.55rem);
+  font-weight: 600;
+  letter-spacing: -.04em;
+}
+.hero p { color: #62736c; font-size: .98rem; line-height: 1.75; }
+.how {
+  border: 1px solid #dedfd6;
+  border-radius: 9px;
+  background: #fffefa;
+  box-shadow: none;
+}
+.how h3, .profile h3 {
+  color: #2d4741;
+  font-family: Georgia, "Times New Roman", serif;
+  font-weight: 600;
+}
+.form, .profile {
+  border: 1px solid #dedfd6;
+  border-radius: 9px;
+  background: #fffefa;
+  box-shadow: none;
+}
+.filters {
+  padding: 15px;
+  border: 1px solid #dedfd6;
+  border-radius: 8px;
+  background: #fffefa;
+  box-shadow: none;
+}
+.contact { background: #285b52; border-color: #285b52; }
+.contact:hover { background: #1d443d; }
+.card h3 { font-family: Georgia, "Times New Roman", serif; font-weight: 600; }
+table { width: 100%; }
+@media (max-width: 700px) {
+  .hero, .how, .form, .profile { padding: 21px 17px; }
+  .filters { gap: 10px; }
+  .filters > * { min-width: 0; max-width: 100%; }
+}
