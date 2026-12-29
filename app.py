@@ -1258,6 +1258,9 @@ def admin_logout():
 @admin_login_required
 def admin_dashboard():
     teachers = Teacher.query.order_by(Teacher.id.desc()).all()
+    linked_teacher_ids = {
+        account.teacher_id for account in TeacherAccount.query.with_entities(TeacherAccount.teacher_id).all()
+    }
     pending_institutions = Institution.query.filter_by(is_verified=False).count()
     stats = {
         "teachers_total": Teacher.query.count(),
@@ -1290,6 +1293,7 @@ def admin_dashboard():
     return render_template(
         "admin_dashboard.html",
         teachers=teachers,
+        linked_teacher_ids=linked_teacher_ids,
         pending_institutions=pending_institutions,
         stats=stats,
         recent_institutions=recent_institutions,
