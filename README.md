@@ -216,3 +216,31 @@ Este projeto é um MVP educacional.
 ## 👨‍💻 Desenvolvedor
 
 Desenvolvido usando Flask, SQLite e boas práticas de desenvolvimento web.
+
+
+---
+
+## Conecta Gestão — MVP institucional
+
+A evolução institucional está sendo desenvolvida na branch `feat/conecta-gestao-mvp`. O módulo permite que escolas criem uma conta institucional separada, publiquem oportunidades de substituição e acompanhem candidaturas de professores.
+
+### Fluxo atual
+
+1. A instituição cria sua conta em `/instituicoes/cadastro`.
+2. A instituição acessa `/instituicoes/login` e gerencia suas oportunidades em `/instituicoes/painel`.
+3. O administrador geral verifica a instituição em `/admin/instituicoes`.
+4. Oportunidades de instituições ativas e verificadas aparecem em `/oportunidades`.
+5. Professores com perfil aprovado podem demonstrar interesse.
+6. A instituição analisa as candidaturas e seleciona um profissional.
+
+### Inicialização do administrador
+
+Em instalações novas, configure `INITIAL_ADMIN_EMAIL`, `INITIAL_ADMIN_PASSWORD` (mínimo de 12 caracteres) e, opcionalmente, `INITIAL_ADMIN_NAME`. O administrador não é recriado a cada inicialização. Consulte `DEPLOY.md` para o procedimento de atualização da conta legada.
+
+### Observações do MVP
+
+- O módulo institucional utiliza tabelas próprias e mantém os modelos legados de alunos e professores.
+- A publicação pública depende da verificação administrativa da instituição.
+- A candidatura exige um perfil de professor aprovado.
+- Pagamentos, planos comerciais, notificações por email, múltiplas unidades escolares e recuperação de senha institucional ainda não fazem parte deste MVP.
+- Antes do uso em produção, configure segredos, PostgreSQL e armazenamento privado para currículos/documentos; revise também o arquivo de banco SQLite atualmente versionado no repositório.
