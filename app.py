@@ -1500,11 +1500,10 @@ def admin_excluir_mensagem(mensagem_id):
 @admin_login_required
 def admin_gerenciar():
     admins = Admin.query.order_by(Admin.data_criacao.desc()).all()
-    admin_principal_email = "admin@admin.com"
     return render_template(
         "admin_gerenciar.html",
         admins=admins,
-        admin_principal_email=admin_principal_email,
+        current_admin_id=int(session["admin_id"]),
     )
 
 
@@ -1562,21 +1561,21 @@ def admin_novo():
 def admin_remover(admin_id):
     admin = Admin.query.get_or_404(admin_id)
 
-    if admin.email == "admin@admin.com":
-        flash("Não é possível remover o administrador principal.", "error")
-        registrar_log(
-            "remocao_admin_bloqueada",
-            "Tentativa de remover admin principal",
-            f"admin_{session.get('admin_id')}",
-            get_client_ip(),
-        )
-        return redirect(url_for("admin_gerenciar"))
-
     if admin.id == session.get("admin_id"):
         flash("Não é possível remover sua própria conta.", "error")
         registrar_log(
             "autoremocao_bloqueada",
             f"Admin tentou remover sua própria conta",
+            f"admin_{session.get('admin_id')}",
+            get_client_ip(),
+        )
+        return redirect(url_for("admin_gerenciar"))
+
+    if Admin.query.count() <= 1:
+        flash("Não é possível remover o último administrador.", "error")
+        registrar_log(
+            "remocao_ultimo_admin_bloqueada",
+            "Tentativa de remover o último administrador",
             f"admin_{session.get('admin_id')}",
             get_client_ip(),
         )
@@ -2097,7 +2096,10 @@ def create_admin_seed():
                 db.session.commit()
                 logger.warning("Credencial do administrador legado atualizada usando variáveis de ambiente.")
         elif existing_admin and check_password_hash(existing_admin.password_hash, "admin123"):
-            logger.critical("A conta admin@admin.com ainda usa a senha inicial conhecida. Defina INITIAL_ADMIN_EMAIL e INITIAL_ADMIN_PASSWORD imediatamente.")
+            raise RuntimeError(
+                "A conta administrativa legada ainda usa a senha padrão conhecida. "
+                "Configure INITIAL_ADMIN_EMAIL e INITIAL_ADMIN_PASSWORD para substituí-la antes de iniciar."
+            )
         return
     if not email or not password:
         logger.warning(
