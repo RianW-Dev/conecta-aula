@@ -95,3 +95,13 @@ Checklist de segurança
 * Valide e faça scan de arquivos enviados; o app já verifica header de PDF e tamanho, mas considere antivírus adicional em produção.
 
 
+
+
+Inicialização do administrador
+
+Em uma instalação nova, configure antes do primeiro deploy:
+* `INITIAL_ADMIN_EMAIL` — email do administrador inicial.
+* `INITIAL_ADMIN_PASSWORD` — senha forte com pelo menos 12 caracteres.
+* `INITIAL_ADMIN_NAME` — nome exibido no painel (opcional).
+
+O sistema não recria nem redefine a conta administrativa a cada inicialização. Em instalações antigas, se ainda existir a conta legada `admin@admin.com` com a senha padrão conhecida, configure as duas primeiras variáveis para atualizá-la durante a inicialização. Remova/roteie qualquer credencial padrão antes de expor o painel à internet.
