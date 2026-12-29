@@ -1496,3 +1496,112 @@ table { width: 100%; }
   .how-final-actions .btn { width: 100%; }
   .how-final-institution { text-align: center; padding-top: 8px; }
 }
+
+
+/* Página Sobre — apresentação do Conecta Aula */
+.about-page { display:grid; gap:clamp(27px,4vw,48px); width:100%; max-width:1160px; margin:0 auto; color:#20343a; }
+.about-hero { display:grid; grid-template-columns:minmax(0,1.08fr) minmax(330px,.92fr); gap:clamp(24px,4vw,48px); align-items:center; padding:clamp(27px,4.5vw,55px); border:1px solid #dedfd6; border-left:4px solid #b47c3d; border-radius:9px; background:#fbfaf5; }
+.about-eyebrow { display:flex; align-items:center; gap:10px; margin:0 0 15px; color:#71806e; font-size:.67rem; font-weight:800; letter-spacing:.14em; text-transform:uppercase; }
+.about-eyebrow > span { width:22px; height:2px; background:#b47c3d; }
+.about-hero h1 { max-width:650px; margin:0; color:#20343a; font-family:Georgia,"Times New Roman",serif; font-size:clamp(2.45rem,4.5vw,3.9rem); font-weight:600; line-height:1.05; letter-spacing:-.052em; }
+.about-hero h1 em { color:#2d6658; font-style:italic; }
+.about-hero-text { max-width:590px; margin:19px 0 0; color:#61706c; font-size:.96rem; line-height:1.8; }
+.about-hero-actions { display:flex; flex-wrap:wrap; gap:10px; margin-top:25px; }
+.about-hero-actions .btn,.about-final-actions .btn { min-height:43px; padding-inline:15px; border-radius:6px; font-size:.79rem; }
+.about-hero-actions .btn-outline { border-color:#cbd5cc; background:transparent; color:#2d6658!important; box-shadow:none; }
+.about-hero-actions .btn-outline:hover { background:#edf1e9; border-color:#9bad9e; }
+.about-visual { padding:22px; border:1px solid #d9ddd2; border-radius:8px; background:#f0f1e9; }
+.about-visual-heading { display:grid; gap:5px; text-align:center; }
+.about-visual-heading span { color:#8a8e83; font-size:.62rem; font-weight:800; letter-spacing:.13em; text-transform:uppercase; }
+.about-visual-heading strong { color:#304744; font-family:Georgia,"Times New Roman",serif; font-size:1.22rem; font-weight:600; }
+.about-visual-network { position:relative; height:300px; margin-top:12px; }
+.about-center-mark { position:absolute; z-index:2; top:50%; left:50%; display:flex; width:124px; height:124px; flex-direction:column; align-items:center; justify-content:center; gap:4px; transform:translate(-50%,-50%); border:1px solid #c7d4c8; border-radius:50%; background:#fffefa; color:#285b52; box-shadow:0 6px 18px rgba(34,61,52,.07); }
+.about-center-mark svg { width:35px; height:35px; fill:none; stroke:currentColor; stroke-width:1.5; stroke-linecap:round; stroke-linejoin:round; }
+.about-center-mark strong { font-family:Georgia,"Times New Roman",serif; font-size:.88rem; line-height:1.05; text-align:center; }
+.about-network-line { position:absolute; top:50%; left:50%; z-index:0; width:130px; height:1px; background:#c9d2c6; transform-origin:left center; }
+.about-line-one { transform:rotate(-145deg); }
+.about-line-two { transform:rotate(-35deg); }
+.about-line-three { transform:rotate(90deg); }
+.about-network-node { position:absolute; z-index:3; display:flex; width:174px; min-height:62px; align-items:center; gap:10px; padding:9px 11px; border:1px solid #dce0d5; border-radius:6px; background:#fffefa; box-shadow:0 3px 10px rgba(34,61,52,.035); }
+.about-node-students { top:4px; left:50%; transform:translateX(-50%); }
+.about-node-teachers { bottom:9px; left:2px; }
+.about-node-schools { right:2px; bottom:9px; }
+.about-node-icon { display:grid; width:34px; height:34px; flex:0 0 34px; place-items:center; border:1px solid #d8e0d5; border-radius:5px; color:#3a6c5c; }
+.about-node-icon svg { width:20px; height:20px; fill:none; stroke:currentColor; stroke-width:1.6; stroke-linecap:round; stroke-linejoin:round; }
+.about-network-node strong,.about-network-node small { display:block; }
+.about-network-node strong { color:#304744; font-size:.78rem; font-weight:800; }
+.about-network-node small { margin-top:3px; color:#7b867e; font-size:.62rem; line-height:1.3; }
+.about-visual-caption { margin:0; color:#7b867e; font-size:.68rem; text-align:center; }
+.about-purpose { display:grid; grid-template-columns:minmax(0,.95fr) minmax(0,1.05fr); gap:clamp(28px,6vw,75px); align-items:start; padding:7px clamp(8px,2vw,22px); }
+.about-purpose h2,.about-section-heading h2,.about-beliefs h2 { max-width:570px; margin:0; color:#263e3a; font-family:Georgia,"Times New Roman",serif; font-size:clamp(1.9rem,3.2vw,2.7rem); font-weight:600; line-height:1.12; letter-spacing:-.045em; }
+.about-purpose-copy { padding-top:29px; }
+.about-purpose-copy p { margin:0 0 13px; color:#687770; font-size:.91rem; line-height:1.85; }
+.about-section-heading { max-width:700px; margin-bottom:22px; }
+.about-section-heading > p:last-child { max-width:610px; margin:12px 0 0; color:#718079; font-size:.88rem; line-height:1.7; }
+.about-audience-grid { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:14px; }
+.about-audience-card { display:flex; min-height:255px; flex-direction:column; align-items:flex-start; padding:23px; border:1px solid #dedfd6; border-top:3px solid #b47c3d; border-radius:8px; background:#fffefa; }
+.about-audience-featured { border-top-color:#628579; background:#f7f8f1; }
+.about-card-number { color:#a47743; font-size:.66rem; font-weight:850; letter-spacing:.1em; }
+.about-audience-featured .about-card-number { color:#507669; }
+.about-audience-card h3 { margin:18px 0 9px; color:#304744; font-family:Georgia,"Times New Roman",serif; font-size:1.27rem; font-weight:600; }
+.about-audience-card p { margin:0 0 19px; color:#6e7b75; font-size:.82rem; line-height:1.75; }
+.about-audience-card a { display:inline-flex; align-items:center; gap:8px; margin-top:auto; color:#2d6658; font-size:.76rem; font-weight:800; text-decoration:none; }
+.about-audience-card a:hover { color:#1d443d; }
+.about-beliefs { display:grid; grid-template-columns:minmax(0,.9fr) minmax(0,1.1fr); gap:clamp(28px,6vw,76px); align-items:start; padding:clamp(26px,4vw,42px); border:1px solid #dedfd6; border-radius:9px; background:#eeece4; }
+.about-beliefs h2 { max-width:440px; }
+.about-beliefs-list { display:grid; }
+.about-belief { display:grid; grid-template-columns:34px 1fr; gap:13px; padding:14px 0; border-top:1px solid #d9d9ce; }
+.about-belief:first-child { padding-top:0; border-top:0; }
+.about-belief > span { display:grid; width:29px; height:29px; place-items:center; border:1px solid #d3cbb9; border-radius:50%; color:#a47743; font-size:.63rem; font-weight:850; }
+.about-belief h3 { margin:1px 0 5px; color:#304744; font-family:Georgia,"Times New Roman",serif; font-size:1rem; font-weight:600; }
+.about-belief p { margin:0; color:#6e7b75; font-size:.8rem; line-height:1.7; }
+.about-final { display:flex; align-items:center; justify-content:space-between; gap:24px; padding:clamp(25px,4vw,39px); border:1px solid #244c43; border-radius:9px; background:#183c36; }
+.about-final .about-eyebrow { color:#e3c18e; }
+.about-final h2 { max-width:590px; margin:0; color:#fffdf7; font-family:Georgia,"Times New Roman",serif; font-size:clamp(1.75rem,3vw,2.35rem); font-weight:600; line-height:1.12; letter-spacing:-.04em; }
+.about-final > div:first-child > p:last-child { max-width:560px; margin:11px 0 0; color:#d1ddd3; font-size:.83rem; line-height:1.7; }
+.about-final-actions { display:flex; flex-direction:column; align-items:flex-start; gap:14px; flex:0 0 auto; }
+.about-final-actions .btn { border-color:#f3eee1; background:#f3eee1; color:#1d443d!important; box-shadow:none; }
+.about-final-actions .btn:hover { border-color:#fff; background:#fff; }
+.about-final-link { color:#e3c18e; font-size:.77rem; font-weight:750; text-decoration:none; }
+.about-final-link:hover { color:#fff1d5; }
+@media (max-width:920px) {
+  .about-hero { grid-template-columns:1fr; }
+  .about-visual { max-width:580px; width:100%; margin:0 auto; }
+  .about-purpose,.about-beliefs { grid-template-columns:1fr; gap:14px; }
+  .about-purpose-copy { padding-top:0; }
+  .about-final { align-items:flex-start; flex-direction:column; }
+  .about-final-actions { flex-direction:row; align-items:center; flex-wrap:wrap; }
+}
+@media (max-width:680px) {
+  .about-page { gap:25px; }
+  .about-hero { padding:25px 19px; }
+  .about-hero h1 { font-size:clamp(2.35rem,10.5vw,3.2rem); }
+  .about-hero-text { font-size:.9rem; }
+  .about-hero-actions { flex-direction:column; }
+  .about-hero-actions .btn { width:100%; }
+  .about-visual { padding:17px 12px; }
+  .about-visual-network { height:274px; }
+  .about-center-mark { width:108px; height:108px; }
+  .about-network-node { width:151px; min-height:58px; gap:7px; padding:7px; }
+  .about-node-students { top:2px; }
+  .about-node-teachers { bottom:7px; left:0; }
+  .about-node-schools { right:0; bottom:7px; }
+  .about-node-icon { width:30px; height:30px; flex-basis:30px; }
+  .about-network-node strong { font-size:.72rem; }
+  .about-network-node small { font-size:.57rem; }
+  .about-network-line { width:105px; }
+  .about-purpose { padding-inline:2px; }
+  .about-audience-grid { grid-template-columns:1fr; }
+  .about-audience-card { min-height:0; padding:21px; }
+  .about-audience-card h3 { margin-top:13px; }
+  .about-beliefs { padding:24px 19px; }
+  .about-final { padding:25px 20px; }
+  .about-final-actions { width:100%; flex-direction:column; align-items:stretch; }
+  .about-final-actions .btn { width:100%; }
+  .about-final-link { text-align:center; }
+}
+@media (max-width:380px) {
+  .about-network-node { width:139px; }
+  .about-network-node small { font-size:.54rem; }
+  .about-network-line { width:92px; }
+}
