@@ -24,7 +24,7 @@ from flask_login import (
 )
 from flask_sqlalchemy import SQLAlchemy
 from flask_wtf.csrf import CSRFProtect
-from sqlalchemy import text
+from sqlalchemy import inspect, text
 from werkzeug.security import check_password_hash, generate_password_hash
 from werkzeug.utils import secure_filename
 
@@ -171,8 +171,6 @@ def validate_field_length(field_name, field_value):
 
 
 def get_client_ip():
-    if request.headers.get("X-Forwarded-For"):
-        return request.headers.get("X-Forwarded-For").split(",")[0].strip()
     return request.remote_addr or "0.0.0.0"
 
 
@@ -507,6 +505,7 @@ def faq():
 
 
 @app.route("/signup", methods=["GET", "POST"])
+@limiter.limit("3 per minute; 15 per hour")
 def signup():
     if current_user.is_authenticated:
         return redirect(url_for("profile"))
@@ -518,8 +517,8 @@ def signup():
         erro = None
         if len(nome) < 3:
             erro = "Nome deve ter pelo menos 3 caracteres."
-        elif len(password) < 6:
-            erro = "Senha deve ter pelo menos 6 caracteres."
+        elif len(password) < 12:
+            erro = "Senha deve ter pelo menos 12 caracteres."
         elif password != confirm:
             erro = "Senhas não conferem."
         elif User.query.filter_by(email=email).first():
@@ -550,6 +549,7 @@ def signup():
 
 
 @app.route("/login", methods=["GET", "POST"])
+@limiter.limit("5 per minute; 20 per hour")
 def login():
     if current_user.is_authenticated:
         return redirect(url_for("profile"))
@@ -833,6 +833,7 @@ def professor_profile_edit():
 
 
 @app.route("/register", methods=["GET", "POST"])
+@limiter.limit("3 per minute; 10 per hour")
 def register():
     if request.method == "POST":
         honeypot = request.form.get("website", "").strip()
@@ -873,8 +874,8 @@ def register():
             erro = "Email é obrigatório e deve ser válido."
         elif User.query.filter_by(email=email).first():
             erro = "Este email já está cadastrado. Faça login ou use outro email."
-        elif len(password) < 6:
-            erro = "Senha deve ter pelo menos 6 caracteres."
+        elif len(password) < 12:
+            erro = "Senha deve ter pelo menos 12 caracteres."
         elif password != confirm_password:
             erro = "As senhas não conferem."
         
@@ -1199,28 +1200,13 @@ def admin_login():
 
 
 @app.route("/admin/forgot-password", methods=["GET", "POST"])
+@limiter.limit("5 per minute; 10 per hour")
 def admin_forgot_password():
     if request.method == "POST":
-        email = normalize_input(request.form.get("email", "").strip())
-        admin = Admin.query.filter_by(email=email).first()
-
-        if admin:
-            token = secrets.token_urlsafe(32)
-            admin.reset_token = token
-            admin.reset_token_expiry = datetime.utcnow() + timedelta(hours=1)
-            db.session.commit()
-            reset_link = url_for("admin_reset_password", token=token, _external=True)
-            logger.info("Password reset requested for %s. Link: %s", email, reset_link)
-            registrar_log(
-                "password_reset_request",
-                f"Solicitação de reset para email: {email}",
-                "não autenticado",
-                get_client_ip(),
-            )
-
         flash(
-            "Se o email existe, você receberá um link para redefinir a senha.",
-            "success",
+            "A recuperação automática por e-mail ainda não está disponível. "
+            "Entre em contato com o suporte para recuperar o acesso.",
+            "error",
         )
         return redirect(url_for("admin_login"))
 
@@ -1228,12 +1214,11 @@ def admin_forgot_password():
 
 
 @app.route("/admin/reset-password/<token>", methods=["GET", "POST"])
+@limiter.limit("5 per minute; 10 per hour")
 def admin_reset_password(token):
     admin = Admin.query.filter_by(reset_token=token).first()
 
-    if not admin or (
-        admin.reset_token_expiry and admin.reset_token_expiry < datetime.utcnow()
-    ):
+    if not admin or not admin.reset_token_expiry or admin.reset_token_expiry < datetime.utcnow():
         flash("Token inválido ou expirado.", "error")
         registrar_log(
             "reset_token_invalido",
@@ -1247,8 +1232,8 @@ def admin_reset_password(token):
         senha = request.form.get("senha", "").strip()
         confirmacao = request.form.get("confirmacao", "").strip()
 
-        if len(senha) < 6:
-            flash("Senha deve ter no mínimo 6 caracteres.", "error")
+        if len(senha) < 12:
+            flash("Senha deve ter no mínimo 12 caracteres.", "error")
         elif senha != confirmacao:
             flash("Senhas não conferem.", "error")
         else:
@@ -1556,8 +1541,8 @@ def admin_novo():
             erro = validate_field_length("email", email)
         elif Admin.query.filter_by(email=email).first():
             erro = "Email já cadastrado."
-        elif len(senha) < 6:
-            erro = "Senha deve ter no mínimo 6 caracteres."
+        elif len(senha) < 12:
+            erro = "Senha deve ter no mínimo 12 caracteres."
         elif senha != confirmacao:
             erro = "Senhas não conferem."
 
@@ -1712,8 +1697,8 @@ def admin_criar_conta_professor(teacher_id):
             erro = "Email é obrigatório e deve ser válido."
         elif User.query.filter_by(email=email).first():
             erro = "Este email já está em uso."
-        elif len(password) < 6:
-            erro = "Senha deve ter pelo menos 6 caracteres."
+        elif len(password) < 12:
+            erro = "Senha deve ter pelo menos 12 caracteres."
         elif password != confirm_password:
             erro = "As senhas não conferem."
         if erro:
@@ -2146,62 +2131,33 @@ def create_admin_seed():
 
 def migrate_add_aprovado_column():
     try:
-        with db.engine.connect() as conn:
-            result = conn.execute(
-                text("""
-                SELECT column_name
-                FROM information_schema.columns
-                WHERE table_name='teacher' AND column_name='aprovado'
-            """)
-            )
-            if result.fetchone() is None:
+        columns = {column["name"] for column in inspect(db.engine).get_columns("teacher")}
+        if "aprovado" not in columns:
+            with db.engine.begin() as conn:
                 conn.execute(
-                    text(
-                        "ALTER TABLE teacher ADD COLUMN aprovado BOOLEAN DEFAULT FALSE NOT NULL"
-                    )
+                    text("ALTER TABLE teacher ADD COLUMN aprovado BOOLEAN DEFAULT FALSE NOT NULL")
                 )
-                conn.commit()
-                logger.info("Coluna aprovado adicionada à tabela teacher")
-            else:
-                logger.info("Coluna aprovado já existe na tabela teacher")
+            logger.info("Coluna aprovado adicionada à tabela teacher")
     except Exception as e:
-        logger.error(f"Erro ao adicionar coluna aprovado: {e}")
+        logger.error("Erro ao adicionar coluna aprovado: %s", e)
 
 
 def migrate_add_formacao_columns():
     try:
-        with db.engine.connect() as conn:
-            result_status = conn.execute(
-                text("""
-                SELECT column_name
-                FROM information_schema.columns
-                WHERE table_name='teacher' AND column_name='status_formacao'
-            """)
-            )
-            if result_status.fetchone() is None:
+        columns = {column["name"] for column in inspect(db.engine).get_columns("teacher")}
+        with db.engine.begin() as conn:
+            if "status_formacao" not in columns:
                 conn.execute(
                     text("ALTER TABLE teacher ADD COLUMN status_formacao VARCHAR(50)")
                 )
-                conn.commit()
                 logger.info("Coluna status_formacao adicionada à tabela teacher")
-
-            result_detalhes = conn.execute(
-                text("""
-                SELECT column_name
-                FROM information_schema.columns
-                WHERE table_name='teacher' AND column_name='detalhes_formacao'
-            """)
-            )
-            if result_detalhes.fetchone() is None:
+            if "detalhes_formacao" not in columns:
                 conn.execute(
-                    text(
-                        "ALTER TABLE teacher ADD COLUMN detalhes_formacao VARCHAR(200)"
-                    )
+                    text("ALTER TABLE teacher ADD COLUMN detalhes_formacao VARCHAR(200)")
                 )
-                conn.commit()
                 logger.info("Coluna detalhes_formacao adicionada à tabela teacher")
     except Exception as e:
-        logger.error(f"Erro ao adicionar colunas de formação: {e}")
+        logger.error("Erro ao adicionar colunas de formação: %s", e)
 
 
 with app.app_context():
