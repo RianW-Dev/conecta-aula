@@ -666,3 +666,25 @@ def test_deleting_teacher_cleans_related_application_and_account_links():
     with ca.app.app_context():
         assert ca.TeacherAccount.query.filter_by(teacher_id=teacher_id).first() is None
         assert ca.Application.query.filter_by(teacher_id=teacher_id).first() is None
+
+
+def test_legacy_teacher_columns_migrate_on_sqlite():
+    with ca.app.app_context():
+        ca.db.drop_all()
+        with ca.db.engine.begin() as conn:
+            conn.execute(
+                ca.text(
+                    "CREATE TABLE teacher (id INTEGER PRIMARY KEY, nome VARCHAR(60) NOT NULL)"
+                )
+            )
+
+        ca.migrate_add_aprovado_column()
+        ca.migrate_add_formacao_columns()
+        columns = {
+            column["name"]
+            for column in ca.inspect(ca.db.engine).get_columns("teacher")
+        }
+
+        assert "aprovado" in columns
+        assert "status_formacao" in columns
+        assert "detalhes_formacao" in columns
