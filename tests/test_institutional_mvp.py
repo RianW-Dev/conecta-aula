@@ -6,6 +6,11 @@ os.environ.setdefault("SECRET_KEY", "conecta-aula-test-secret")
 os.environ.setdefault("INITIAL_ADMIN_EMAIL", "admin-test@conectaaula.local")
 os.environ.setdefault("INITIAL_ADMIN_PASSWORD", "Local-Test-Admin-Password-2026!")
 
+import sys
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+
 import pytest
 import app as ca
 
