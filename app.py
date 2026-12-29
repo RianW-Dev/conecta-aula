@@ -211,9 +211,15 @@ class User(UserMixin, db.Model):
 
     @property
     def is_teacher(self):
-        """Verifica se o usuário é um professor aprovado"""
-        teacher = Teacher.query.filter_by(nome=self.nome, aprovado=True).first()
-        return teacher is not None
+        """Verifica se a conta possui um perfil profissional aprovado."""
+        account = TeacherAccount.query.filter_by(user_id=self.id).first()
+        if account:
+            teacher = Teacher.query.get(account.teacher_id)
+            return bool(teacher and teacher.aprovado)
+
+        teacher_matches = Teacher.query.filter_by(nome=self.nome, aprovado=True).all()
+        user_matches = User.query.filter_by(nome=self.nome).all()
+        return len(teacher_matches) == 1 and len(user_matches) == 1
 
 
 
@@ -356,6 +362,11 @@ def get_current_institution():
         return None
     institution = Institution.query.get(institution_id)
     return institution if institution and institution.is_active else None
+
+
+def get_teacher_for_user(user):
+    account = get_teacher_account(user, create_if_missing=True)
+    return Teacher.query.get(account.teacher_id) if account else None
 
 
 @app.route("/")
@@ -501,7 +512,7 @@ def logout():
 @login_required
 def profile():
     # Buscar perfil de professor se existir
-    teacher = Teacher.query.filter_by(nome=current_user.nome).first()
+    teacher = get_teacher_for_user(current_user)
     
     if request.method == "POST":
         # Processar dados pessoais
@@ -1605,14 +1616,14 @@ def institution_register():
         confirmation = request.form.get("confirmation", "")
 
         error = None
-        if len(name) < 3:
-            error = "Informe o nome da instituição."
+        if len(name) < 3 or len(name) > 120:
+            error = "O nome da instituição deve ter entre 3 e 120 caracteres."
         elif "@" not in email or len(email) > 120:
             error = "Informe um email válido."
         elif Institution.query.filter_by(email=email).first():
             error = "Este email já possui uma conta institucional."
-        elif len(phone) < 8:
-            error = "Informe um telefone com DDD."
+        elif len(phone) < 8 or len(phone) > 30:
+            error = "Informe um telefone válido com DDD."
         elif not city or len(city) > 80:
             error = "Informe a cidade da instituição."
         elif len(state) != 2 or not state.isalpha():
@@ -1815,9 +1826,6 @@ def institution_update_application(application_id):
         return redirect(url_for("institution_applications", opportunity_id=application.opportunity_id))
 
     if new_status == "selected":
-        if application.opportunity.status != "open":
-            flash("Esta oportunidade não está mais aberta para seleção.", "error")
-            return redirect(url_for("institution_applications", opportunity_id=application.opportunity_id))
         application.status = "selected"
         application.opportunity.status = "filled"
         for other in Application.query.filter_by(
