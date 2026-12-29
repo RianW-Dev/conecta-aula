@@ -1042,8 +1042,10 @@ def register():
                 get_client_ip()
             )
 
-            # Fazer login automático
+            # Fazer login automático com uma sessão nova
+            session.clear()
             login_user(user)
+            session.permanent = True
 
             flash(
                 "Cadastro realizado com sucesso! Aguarde aprovação do administrador para que seu perfil fique visível.",
@@ -1246,33 +1248,6 @@ def admin_forgot_password():
 def admin_reset_password(token):
     flash("A redefinição automática de senha ainda não está disponível.", "error")
     return redirect(url_for("admin_login"))
-
-    if request.method == "POST":
-        senha = request.form.get("senha", "").strip()
-        confirmacao = request.form.get("confirmacao", "").strip()
-
-        if len(senha) < 12:
-            flash("Senha deve ter no mínimo 12 caracteres.", "error")
-        elif senha != confirmacao:
-            flash("Senhas não conferem.", "error")
-        else:
-            admin.password_hash = generate_password_hash(senha, method="pbkdf2:sha256")
-            admin.reset_token = None
-            admin.reset_token_expiry = None
-            db.session.commit()
-            registrar_log(
-                "password_reset_sucesso",
-                f"Senha redefinida para: {admin.email}",
-                "não autenticado",
-                get_client_ip(),
-            )
-            flash(
-                "Senha redefinida com sucesso! Faça login com sua nova senha.",
-                "success",
-            )
-            return redirect(url_for("admin_login"))
-
-    return render_template("admin_reset_password.html")
 
 
 @app.route("/admin/logout", methods=["GET", "POST"])
