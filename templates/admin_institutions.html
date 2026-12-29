@@ -1,45 +1,83 @@
-{% extends 'base.html' %} {% block content %}
-<div class="how" style="max-width: 1100px; margin: 40px auto 64px">
-    <div style="display:flex;justify-content:space-between;align-items:center;gap:16px;flex-wrap:wrap">
-        <div><h2>Verificação de instituições</h2><p style="color:#667085">Confira os dados antes de liberar oportunidades no mural público.</p></div>
-        <a href="{{ url_for('admin_dashboard') }}" class="btn btn-outline small">Voltar ao painel</a>
-    </div>
-    <div style="overflow-x:auto">
-        <table style="width:100%;border-collapse:collapse;margin-top:18px;min-width:760px">
-            <thead><tr style="background:#f3f7f9">
-                <th style="padding:10px;text-align:left">Instituição</th>
-                <th style="padding:10px;text-align:left">Contato</th>
-                <th style="padding:10px;text-align:left">Localização</th>
-                <th style="padding:10px;text-align:left">Cadastro</th>
-                <th style="padding:10px;text-align:left">Status</th>
-                <th style="padding:10px;text-align:left">Ações</th>
-            </tr></thead>
+{% extends 'base.html' %}
+{% block content %}
+<div class="gestao-page">
+    <header class="gestao-header">
+        <div>
+            <p class="gestao-eyebrow">Conecta Aula · Administração</p>
+            <h1 class="gestao-title">Gestão de instituições</h1>
+            <p class="gestao-lead">Verifique os cadastros e controle quais instituições podem acessar o painel e publicar oportunidades.</p>
+        </div>
+        <a href="{{ url_for('admin_dashboard') }}" class="gestao-button secondary">Voltar ao painel</a>
+    </header>
+
+    {% with messages = get_flashed_messages(with_categories=true) %}
+        {% if messages %}
+            {% for category, msg in messages %}
+                <div class="flash flash-{{ category }}">{{ msg }}</div>
+            {% endfor %}
+        {% endif %}
+    {% endwith %}
+
+    <div class="gestao-notice">A verificação confirma a instituição para publicação no mural. A ativação controla o acesso à conta. Uma instituição desativada não consegue acessar o painel e suas oportunidades deixam de aparecer publicamente.</div>
+
+    <div class="gestao-card" style="overflow-x:auto">
+        <table style="width:100%;border-collapse:collapse;min-width:900px">
+            <thead>
+                <tr style="background:#f3f7f9;text-align:left">
+                    <th style="padding:12px 10px">Instituição</th>
+                    <th style="padding:12px 10px">Contato</th>
+                    <th style="padding:12px 10px">Localização</th>
+                    <th style="padding:12px 10px">Cadastro</th>
+                    <th style="padding:12px 10px">Verificação</th>
+                    <th style="padding:12px 10px">Acesso</th>
+                    <th style="padding:12px 10px">Ações</th>
+                </tr>
+            </thead>
             <tbody>
             {% for institution in institutions %}
-                <tr style="border-bottom:1px solid #e3e8ee">
-                    <td style="padding:10px">{{ institution.name }}</td>
-                    <td style="padding:10px">{{ institution.email }}<br>{{ institution.phone }}</td>
-                    <td style="padding:10px">{{ institution.city }}/{{ institution.state }}</td>
-                    <td style="padding:10px">{{ institution.created_at.strftime('%d/%m/%Y') }}</td>
-                    <td style="padding:10px">
-                        {% if institution.is_verified %}<strong style="color:#147d52">Verificada</strong>{% else %}<strong style="color:#9a6700">Pendente</strong>{% endif %}
+                <tr style="border-top:1px solid #e2e8f0">
+                    <td style="padding:13px 10px"><strong>{{ institution.name }}</strong><br><small style="color:#64748b">ID #{{ institution.id }}</small></td>
+                    <td style="padding:13px 10px">{{ institution.email }}<br><small style="color:#64748b">{{ institution.phone }}</small></td>
+                    <td style="padding:13px 10px">{{ institution.city }}/{{ institution.state }}</td>
+                    <td style="padding:13px 10px;white-space:nowrap">{{ institution.created_at.strftime('%d/%m/%Y') }}</td>
+                    <td style="padding:13px 10px">
+                        {% if institution.is_verified %}<span class="gestao-status selected">Verificada</span>{% else %}<span class="gestao-status pending">Pendente</span>{% endif %}
                     </td>
-                    <td style="padding:10px">
-                        {% if not institution.is_verified %}
-                        <form method="post" action="{{ url_for('admin_verify_institution', institution_id=institution.id) }}">
-                            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-                            <button class="btn small" type="submit">Verificar</button>
-                        </form>
-                        {% else %}
-                        <form method="post" action="{{ url_for('admin_revoke_institution', institution_id=institution.id) }}">
-                            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-                            <button class="btn btn-outline small" type="submit">Revogar verificação</button>
-                        </form>
-                        {% endif %}
+                    <td style="padding:13px 10px">
+                        {% if institution.is_active %}<span class="gestao-status open">Ativa</span>{% else %}<span class="gestao-status rejected">Desativada</span>{% endif %}
+                    </td>
+                    <td style="padding:13px 10px">
+                        <div style="display:grid;gap:7px;min-width:150px">
+                            {% if not institution.is_verified %}
+                                <form method="post" action="{{ url_for('admin_verify_institution', institution_id=institution.id) }}">
+                                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                                    <button class="gestao-button" style="min-height:36px;padding:0 10px;width:100%" type="submit">Verificar</button>
+                                </form>
+                            {% else %}
+                                <form method="post" action="{{ url_for('admin_revoke_institution', institution_id=institution.id) }}">
+                                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                                    <button class="gestao-button secondary" style="min-height:36px;padding:0 10px;width:100%" type="submit">Revogar verificação</button>
+                                </form>
+                            {% endif %}
+
+                            {% if institution.is_active %}
+                                <form method="post" action="{{ url_for('admin_update_institution_status', institution_id=institution.id) }}" onsubmit="return confirm('Desativar esta instituição? O acesso ao painel será bloqueado e as oportunidades sairão do mural público.')">
+                                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                                    <input type="hidden" name="status" value="inactive">
+                                    <button class="gestao-button danger" style="min-height:36px;padding:0 10px;width:100%" type="submit">Desativar acesso</button>
+                                </form>
+                            {% else %}
+                                <form method="post" action="{{ url_for('admin_update_institution_status', institution_id=institution.id) }}">
+                                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                                    <input type="hidden" name="status" value="active">
+                                    <button class="gestao-button secondary" style="min-height:36px;padding:0 10px;width:100%" type="submit">Reativar acesso</button>
+                                </form>
+                            {% endif %}
+                        </div>
                     </td>
                 </tr>
             {% else %}
-                <tr><td colspan="6" style="text-align:center;color:#888;padding:24px">Nenhuma instituição cadastrada.</td></tr>
+                <tr><td colspan="7" class="gestao-empty">Nenhuma instituição cadastrada.</td></tr>
             {% endfor %}
             </tbody>
         </table>
