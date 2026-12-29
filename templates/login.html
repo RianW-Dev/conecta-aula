@@ -204,6 +204,29 @@
         }
     }
 </style>
+<style>
+    .login-container { max-width: 900px; margin: 28px auto 48px; padding: 0; }
+    .login-hero { margin-bottom: 25px; text-align: left; }
+    .login-hero h2 { color: #17233f; font-size: clamp(2rem, 4vw, 2.7rem); letter-spacing: -.055em; }
+    .login-hero p { color: #68758e; }
+    .login-cards { gap: 16px; margin-bottom: 20px; }
+    .login-card { border: 1px solid #e5eaf3; border-radius: 19px; padding: 25px; box-shadow: 0 6px 20px rgba(23,35,63,.05); }
+    .login-card:hover { transform: translateY(-3px); box-shadow: 0 13px 28px rgba(23,35,63,.09); }
+    .login-card.professor { border-color: #dce4ff; background: #f1f4ff; }
+    .login-card.student { border-color: #d7eee9; background: #eef9f6; }
+    .login-card.professor.selected { border-color: #3659d9; background: linear-gradient(135deg,#3659d9,#2747bd); box-shadow: 0 12px 26px rgba(54,89,217,.2); }
+    .login-card.student.selected { border-color: #159b91; background: linear-gradient(135deg,#159b91,#117c75); box-shadow: 0 12px 26px rgba(21,155,145,.2); }
+    .login-form-section { max-width: 680px; margin: 0 auto; padding: clamp(24px,4vw,38px); border: 1px solid #e5eaf3; border-radius: 21px; box-shadow: 0 10px 30px rgba(23,35,63,.06); }
+    .form-title { color: #17233f; letter-spacing: -.035em; }
+    .form-subtitle { color: #68758e; }
+    .form-label { color: #34415d; }
+    .form-input { min-height: 47px; border: 1px solid #dbe2ed; border-radius: 11px; background: #fbfcff; }
+    .form-input:focus { border-color: #3659d9; box-shadow: 0 0 0 4px rgba(54,89,217,.1); }
+    .login-button { border-radius: 11px; background: #3659d9; box-shadow: 0 6px 15px rgba(54,89,217,.18); }
+    .login-button:hover { background: #2747bd; box-shadow: 0 9px 20px rgba(54,89,217,.22); }
+    .signup-link a { color: #3659d9; }
+    @media (max-width: 700px) { .login-container { padding: 0; } .login-form-section { padding: 24px 19px; } .login-hero { margin-bottom: 20px; } }
+</style>
 
 <div class="login-container">
     <div class="login-hero">
