@@ -11,6 +11,7 @@
       </div>
       <div class="gestao-meta"><span>Email: {{ application.applicant.email }}</span>{% if application.teacher.contato %}<span>Contato: {{ application.teacher.contato }}</span>{% endif %}</div>
       {% if application.teacher.detalhes_formacao %}<p><strong>Formação:</strong> {{ application.teacher.detalhes_formacao }}</p>{% endif %}
+      {% if application.teacher.curriculo %}<p><a href="{{ url_for('download_curriculum', teacher_id=application.teacher.id) }}">Baixar currículo (PDF)</a></p>{% endif %}
       {% if application.teacher.descricao %}<p style="color:var(--gestao-muted)">{{ application.teacher.descricao }}</p>{% endif %}
       {% if application.cover_letter %}<div class="gestao-notice"><strong>Apresentação do professor</strong><br>{{ application.cover_letter }}</div>{% endif %}
       <div class="gestao-meta"><span>Candidatura em {{ application.created_at.strftime('%d/%m/%Y às %H:%M') }}</span></div>
