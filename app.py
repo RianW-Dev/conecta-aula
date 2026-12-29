@@ -2083,27 +2083,29 @@ def my_applications():
 def create_admin_seed():
     email = os.environ.get("INITIAL_ADMIN_EMAIL", "").strip().lower()
     password = os.environ.get("INITIAL_ADMIN_PASSWORD", "")
-    existing_admin = Admin.query.filter_by(email="admin@admin.com").first()
+    legacy_admin = Admin.query.filter_by(email="admin@admin.com").first()
+
     if Admin.query.first():
-        if existing_admin and email and password and len(password) >= 12:
+        if legacy_admin:
+            if not email or not password or len(password) < 12:
+                raise RuntimeError(
+                    "Foi encontrada uma conta administrativa legada. Configure "
+                    "INITIAL_ADMIN_EMAIL e INITIAL_ADMIN_PASSWORD (mínimo de 12 caracteres) "
+                    "para migrá-la antes de iniciar."
+                )
             email_owner = Admin.query.filter_by(email=email).first()
-            if email_owner and email_owner.id != existing_admin.id:
+            if email_owner and email_owner.id != legacy_admin.id:
                 raise RuntimeError(
                     "INITIAL_ADMIN_EMAIL já pertence a outro administrador. "
                     "Use um e-mail exclusivo para substituir a conta legada com segurança."
                 )
-            else:
-                existing_admin.email = email
-                existing_admin.nome = os.environ.get("INITIAL_ADMIN_NAME", "Administrador").strip() or "Administrador"
-                existing_admin.password_hash = generate_password_hash(password, method="pbkdf2:sha256")
-                db.session.commit()
-                logger.warning("Credencial do administrador legado atualizada usando variáveis de ambiente.")
-        elif existing_admin and check_password_hash(existing_admin.password_hash, "admin123"):
-            raise RuntimeError(
-                "A conta administrativa legada ainda usa a senha padrão conhecida. "
-                "Configure INITIAL_ADMIN_EMAIL e INITIAL_ADMIN_PASSWORD para substituí-la antes de iniciar."
-            )
+            legacy_admin.email = email
+            legacy_admin.nome = os.environ.get("INITIAL_ADMIN_NAME", "Administrador").strip() or "Administrador"
+            legacy_admin.password_hash = generate_password_hash(password, method="pbkdf2:sha256")
+            db.session.commit()
+            logger.warning("Credencial do administrador legado atualizada usando variáveis de ambiente.")
         return
+
     if not email or not password:
         logger.warning(
             "Nenhum administrador foi criado: configure INITIAL_ADMIN_EMAIL e "
