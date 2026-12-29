@@ -248,7 +248,7 @@ Em instalações novas, configure `INITIAL_ADMIN_EMAIL`, `INITIAL_ADMIN_PASSWORD
 
 ## Prévia local no Windows
 
-Para abrir uma versão demonstrativa no seu navegador, faça o download da branch `feat/conecta-gestao-mvp`, extraia o projeto e dê dois cliques em `preview.bat`.
+Para abrir uma versão demonstrativa no seu navegador, [baixe o ZIP da branch de prévia](https://github.com/RianW-Dev/conecta-aula/archive/refs/heads/feat/conecta-gestao-mvp.zip), extraia o projeto e dê dois cliques em `preview.bat`.
 
 O iniciador:
 - cria um ambiente Python isolado em `.venv`;
