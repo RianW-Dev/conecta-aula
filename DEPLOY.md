@@ -105,3 +105,8 @@ Em uma instalação nova, configure antes do primeiro deploy:
 * `INITIAL_ADMIN_NAME` — nome exibido no painel (opcional).
 
 O sistema não recria nem redefine a conta administrativa a cada inicialização. Em instalações antigas, se ainda existir a conta legada `admin@admin.com` com a senha padrão conhecida, configure as duas primeiras variáveis para atualizá-la durante a inicialização. Remova/roteie qualquer credencial padrão antes de expor o painel à internet.
+
+
+Armazenamento privado de currículos
+
+Os currículos enviados são gravados fora de `static`, em `private_uploads/curriculos` por padrão. Configure `CONECTA_PRIVATE_UPLOAD_PATH` para apontar para um disco persistente privado ou armazenamento montado quando o serviço for usado em produção. O diretório não deve ser exposto pelo servidor web. O filesystem efêmero do Render não é adequado para guardar currículos de forma durável.
