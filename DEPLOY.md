@@ -22,6 +22,21 @@ A aplicação usa SQLite local quando `DATABASE_URL` não está definida. Para p
 
 A inicialização usa `db.create_all()` para criar tabelas ausentes e executa pequenas migrações de compatibilidade da tabela de professores. Isso ainda não substitui um sistema formal de migrações versionadas. Antes de grandes alterações de schema, faça backup e planeje a migração.
 
+
+### Conectar o PostgreSQL gerenciado no Render
+
+1. Crie um banco PostgreSQL no mesmo workspace e na mesma região do serviço web. O serviço de prévia atual está em **Virginia**; escolha essa mesma região para usar a rede privada do Render.
+2. No painel do banco, abra **Connect** e copie a URL **Internal**. Não publique essa URL nem a inclua em arquivos versionados.
+3. No serviço web, adicione a variável secreta `DATABASE_URL` com essa URL interna.
+4. Faça a implantação e confira os logs antes de liberar qualquer cadastro ou dado real.
+5. Valide leitura, criação, atualização e exclusão de registros, além das migrações de compatibilidade da tabela de professores.
+
+A aplicação já normaliza URLs `postgres://` e `postgresql://` para usar o driver `psycopg` 3, que está incluído em `requirements.txt`. O CI também executa a suíte automatizada contra PostgreSQL.
+
+**Atenção à migração dos dados:** definir `DATABASE_URL` apenas muda o banco usado pela aplicação. `db.create_all()` cria tabelas ausentes, mas não copia os registros do SQLite para PostgreSQL. Antes da troca, faça backup e decida explicitamente se os dados atuais precisam ser preservados. Se precisarem, execute uma migração de dados controlada e valide contagens e relacionamentos antes do corte. Não descarte o banco de origem até concluir essa conferência.
+
+O PostgreSQL gratuito do Render é temporário (30 dias, com 14 dias adicionais antes da exclusão dos dados). Use-o somente para testes descartáveis; para dados que precisam permanecer, selecione um plano pago e confirme o custo no painel antes de criar o recurso. Bancos pagos incluem backups automáticos e opções de recuperação conforme o plano.
+
 ## Armazenamento de currículos
 
 Os currículos ficam fora de `static`, por padrão em `private_uploads/curriculos`. O acesso é feito pela rota autenticada/autorizada `/curriculos/<teacher_id>`.
