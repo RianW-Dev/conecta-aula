@@ -1,7 +1,7 @@
 import os
 from datetime import datetime, timedelta
 
-os.environ["DATABASE_URL"] = "sqlite://"
+os.environ.setdefault("DATABASE_URL", "sqlite://")
 os.environ["SECRET_KEY"] = "conecta-aula-test-secret"
 os.environ["INITIAL_ADMIN_EMAIL"] = "admin-test@conectaaula.local"
 os.environ["INITIAL_ADMIN_PASSWORD"] = "Local-Test-Admin-Password-2026!"
@@ -668,7 +668,7 @@ def test_deleting_teacher_cleans_related_application_and_account_links():
         assert ca.Application.query.filter_by(teacher_id=teacher_id).first() is None
 
 
-def test_legacy_teacher_columns_migrate_on_sqlite():
+def test_legacy_teacher_columns_migrate():
     with ca.app.app_context():
         ca.db.drop_all()
         with ca.db.engine.begin() as conn:
