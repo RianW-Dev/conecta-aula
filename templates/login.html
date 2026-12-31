@@ -285,45 +285,5 @@
     </div>
 </div>
 
-<script>
-    // Elementos
-    const professorCard = document.getElementById("professor-card");
-    const studentCard = document.getElementById("student-card");
-    const formTitle = document.getElementById("form-title");
 
-    // Função para selecionar card de professor
-    professorCard.addEventListener("click", function () {
-        // Remove seleção do card de aluno
-        studentCard.classList.remove("selected");
-
-        // Adiciona seleção ao card de professor
-        professorCard.classList.add("selected");
-
-        // Muda o texto do formulário
-        formTitle.textContent = "Faça seu login como professor";
-    });
-
-    // Função para selecionar card de aluno
-    studentCard.addEventListener("click", function () {
-        // Remove seleção do card de professor
-        professorCard.classList.remove("selected");
-
-        // Adiciona seleção ao card de aluno
-        studentCard.classList.add("selected");
-
-        // Muda o texto do formulário
-        formTitle.textContent = "Faça seu login";
-    });
-
-    // Adicionar efeito de foco suave nos inputs
-    document.querySelectorAll(".form-input").forEach((input) => {
-        input.addEventListener("focus", function () {
-            this.style.transform = "translateY(-1px)";
-        });
-
-        input.addEventListener("blur", function () {
-            this.style.transform = "translateY(0)";
-        });
-    });
-</script>
 {% endblock %}

@@ -8,7 +8,10 @@
             <p class="gestao-lead">Acompanhe professores, instituições, oportunidades e candidaturas em um só lugar.</p>
         </div>
         <div class="gestao-actions">
-            <a href="{{ url_for('admin_logout') }}" class="gestao-button secondary">Sair</a>
+            <form method="post" action="{{ url_for('admin_logout') }}">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <button type="submit" class="gestao-button secondary">Sair</button>
+        </form>
             <a href="{{ url_for('admin_mensagens') }}" class="gestao-button secondary">Mensagens</a>
             <a href="{{ url_for('admin_institutions') }}" class="gestao-button">Instituições{% if pending_institutions %} · {{ pending_institutions }} pendentes{% endif %}</a>
         </div>
@@ -118,12 +121,12 @@
                                 </form>
                                 <form method="post" action="/admin/rejeitar/{{ t.id }}" style="display:inline">
                                     <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-                                    <button type="submit" class="gestao-button danger" style="min-height:34px;padding:0 10px" onclick="return confirm('Rejeitar e remover este professor?')">Rejeitar</button>
+                                    <button type="submit" class="gestao-button danger" style="min-height:34px;padding:0 10px" data-confirm="Rejeitar e remover este professor?">Rejeitar</button>
                                 </form>
                             {% else %}
                                 <form method="post" action="/admin/remove/{{ t.id }}" style="display:inline">
                                     <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-                                    <button type="submit" class="gestao-button danger" style="min-height:34px;padding:0 10px" onclick="return confirm('Remover este professor?')">Remover</button>
+                                    <button type="submit" class="gestao-button danger" style="min-height:34px;padding:0 10px" data-confirm="Remover este professor?">Remover</button>
                                 </form>
                             {% endif %}
                         </td>

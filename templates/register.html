@@ -160,7 +160,7 @@
   </div>
 
   <div class="register-card">
-    <form method="post" enctype="multipart/form-data">
+    <form method="post" enctype="multipart/form-data" data-password-confirm>
       <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
       <input type="text" name="website" style="display:none;" tabindex="-1" autocomplete="off">
 
@@ -289,17 +289,5 @@
   </div>
 </div>
 
-<script>
-  // Validar senhas iguais
-  document.querySelector('form').addEventListener('submit', function (e) {
-    const password = document.getElementById('password').value;
-    const confirmPassword = document.getElementById('confirm_password').value;
 
-    if (password !== confirmPassword) {
-      e.preventDefault();
-      alert('As senhas não conferem. Por favor, verifique.');
-      document.getElementById('confirm_password').focus();
-    }
-  });
-</script>
 {% endblock %}

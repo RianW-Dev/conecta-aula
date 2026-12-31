@@ -1,4 +1,5 @@
 import importlib.util as _importlib_util
+import ipaddress
 import logging
 import os
 import pkgutil as _pkgutil
@@ -12,7 +13,6 @@ from urllib.parse import urlsplit
 
 from flask import Flask, abort, flash, redirect, render_template, request, send_from_directory, session, url_for
 from flask_limiter import Limiter
-from flask_limiter.util import get_remote_address
 from flask_login import (
     LoginManager,
     UserMixin,
@@ -24,6 +24,7 @@ from flask_login import (
 from flask_sqlalchemy import SQLAlchemy
 from flask_wtf.csrf import CSRFProtect
 from sqlalchemy import inspect, text
+from sqlalchemy.exc import IntegrityError
 from werkzeug.security import check_password_hash, generate_password_hash
 
 if not hasattr(_pkgutil, "get_loader"):
@@ -83,12 +84,24 @@ db = SQLAlchemy(app)
 
 csrf = CSRFProtect(app)
 
+
+def get_client_ip():
+    if is_production:
+        forwarded_ip = request.headers.get("CF-Connecting-IP", "").strip()
+        if forwarded_ip:
+            try:
+                return str(ipaddress.ip_address(forwarded_ip))
+            except ValueError:
+                logger.warning("Cabeçalho CF-Connecting-IP inválido; usando o endereço da conexão.")
+    return request.remote_addr or "0.0.0.0"
+
+
 app.config["RATELIMIT_STORAGE_URL"] = os.environ.get("RATELIMIT_STORAGE_URL")
 
 limiter_storage = app.config.get("RATELIMIT_STORAGE_URL") or "memory://"
 limiter = Limiter(
     app=app,
-    key_func=get_remote_address,
+    key_func=get_client_ip,
     storage_uri=limiter_storage,
     default_limits=["1000 per day", "200 per hour"],
 )
@@ -126,7 +139,7 @@ def add_security_headers(response):
     response.headers.setdefault(
         "Content-Security-Policy",
         "default-src 'self'; img-src 'self' data:; style-src 'self' 'unsafe-inline'; "
-        "script-src 'self' 'unsafe-inline'; frame-ancestors 'self'; base-uri 'self'; form-action 'self'",
+        "script-src 'self'; object-src 'none'; frame-ancestors 'self'; base-uri 'self'; form-action 'self'",
     )
     if is_production:
         response.headers.setdefault("Strict-Transport-Security", "max-age=31536000; includeSubDomains")
@@ -161,6 +174,53 @@ def validate_file_mimetype(file_path):
             return f.read(5) == b"%PDF-"
     except OSError:
         return False
+
+
+
+
+def save_private_curriculum(upload):
+    if not upload or not upload.filename or not allowed_file(upload.filename):
+        raise ValueError("Currículo deve ser um arquivo PDF válido.")
+
+    filename = f"{secrets.token_hex(16)}.pdf"
+    relative_path = f"curriculos/{filename}"
+    destination = os.path.join(app.config["UPLOAD_FOLDER"], filename)
+    upload.save(destination)
+    if not validate_file_mimetype(destination):
+        try:
+            os.remove(destination)
+        except OSError:
+            pass
+        raise ValueError("Arquivo não é um PDF válido.")
+    return relative_path
+
+
+def remove_private_curriculum(relative_path):
+    if not relative_path:
+        return
+    root = os.path.realpath(app.config["UPLOAD_ROOT"])
+    candidate = os.path.realpath(os.path.join(root, relative_path))
+    try:
+        if os.path.commonpath([root, candidate]) != root or candidate == root:
+            return
+    except ValueError:
+        return
+    if os.path.isfile(candidate):
+        os.remove(candidate)
+
+
+def remove_profile_image(relative_path):
+    if not relative_path or not relative_path.startswith("profile_pics/"):
+        return
+    root = os.path.realpath(app.config["USER_PROFILE_PICS_FOLDER"])
+    candidate = os.path.realpath(os.path.join(basedir, "static", relative_path))
+    try:
+        if os.path.commonpath([root, candidate]) != root or candidate == root:
+            return
+    except ValueError:
+        return
+    if os.path.isfile(candidate):
+        os.remove(candidate)
 
 
 def detect_profile_image_format(file_path):
@@ -199,10 +259,6 @@ def validate_field_length(field_name, field_value):
     return None
 
 
-def get_client_ip():
-    return request.remote_addr or "0.0.0.0"
-
-
 login_manager = LoginManager(app)
 login_manager.login_view = "login"
 
@@ -231,10 +287,18 @@ class Teacher(db.Model):
 class Avaliacao(db.Model):
     id = db.Column(db.Integer, primary_key=True)
     professor_id = db.Column(db.Integer, db.ForeignKey("teacher.id"), nullable=False)
+    avaliador_id = db.Column(db.Integer, db.ForeignKey("user.id"), nullable=True)
     nota = db.Column(db.Integer, nullable=False)
     comentario = db.Column(db.String(500))
     data = db.Column(db.DateTime, default=datetime.utcnow)
     professor = db.relationship("Teacher", backref=db.backref("avaliacoes", lazy=True))
+    avaliador = db.relationship("User")
+    __table_args__ = (
+        db.UniqueConstraint(
+            "professor_id", "avaliador_id",
+            name="uq_avaliacao_professor_avaliador",
+        ),
+    )
 
 
 class Log(db.Model):
@@ -500,15 +564,25 @@ def contato():
         assunto = normalize_input(request.form.get("assunto", "").strip())
         mensagem = normalize_input(request.form.get("mensagem", "").strip())
 
-        if nome and email and assunto and mensagem:
-            # Salvar mensagem na tabela específica
+        valid_email = bool(re.fullmatch(r"[^@\s]+@[^@\s]+\.[^@\s]+", email))
+        invalid_fields = (
+            not nome or len(nome) > 120
+            or not valid_email or len(email) > 120
+            or len(tipo) > 50
+            or not assunto or len(assunto) > 200
+            or not mensagem or len(mensagem) > 5000
+        )
+        if invalid_fields:
+            flash(
+                "Confira os campos: nome (até 120), e-mail válido, assunto (até 200) e mensagem (até 5.000 caracteres).",
+                "error",
+            )
+        else:
             nova_mensagem = Mensagem(
                 nome=nome, email=email, tipo=tipo, assunto=assunto, mensagem=mensagem
             )
             db.session.add(nova_mensagem)
             db.session.commit()
-
-            # Registrar no log para auditoria
             registrar_log(
                 "contato",
                 f"Mensagem de {nome} ({email}): {assunto}",
@@ -516,8 +590,6 @@ def contato():
                 get_client_ip(),
             )
             flash("Mensagem enviada com sucesso! Responderemos em breve.", "success")
-        else:
-            flash("Por favor, preencha todos os campos obrigatórios.", "error")
 
     initial_type = normalize_input(request.args.get("tipo", "").strip())
     initial_subject = normalize_input(request.args.get("assunto", "").strip())
@@ -604,7 +676,7 @@ def login():
     return render_template("login.html")
 
 
-@app.route("/logout")
+@app.route("/logout", methods=["POST"])
 @login_required
 def logout():
     registrar_log(
@@ -617,9 +689,12 @@ def logout():
 @app.route("/profile", methods=["GET", "POST"])
 @login_required
 def profile():
-    # Buscar perfil de professor se existir
     teacher = get_teacher_for_user(current_user)
-    
+    new_curriculum_path = None
+    new_profile_path = None
+    old_curriculum_path = teacher.curriculo if teacher else None
+    old_profile_path = current_user.profile_pic
+
     if request.method == "POST":
         # Processar dados pessoais
         nome = normalize_input(request.form.get("nome", "").strip())
@@ -653,11 +728,8 @@ def profile():
                             filename = f"{secrets.token_hex(16)}.{image_format}"
                             final_path = os.path.join(app.config["USER_PROFILE_PICS_FOLDER"], filename)
                             os.replace(temp_path, final_path)
-                            if current_user.profile_pic and current_user.profile_pic.startswith("profile_pics/"):
-                                old_path = os.path.abspath(os.path.join(basedir, "static", current_user.profile_pic))
-                                if os.path.commonpath([old_path, app.config["USER_PROFILE_PICS_FOLDER"]]) == app.config["USER_PROFILE_PICS_FOLDER"] and os.path.isfile(old_path):
-                                    os.remove(old_path)
-                            current_user.profile_pic = f"profile_pics/{filename}"
+                            new_profile_path = f"profile_pics/{filename}"
+                            current_user.profile_pic = new_profile_path
             
             # Se for professor, processar dados de professor também
             if teacher:
@@ -695,30 +767,38 @@ def profile():
                     if "curriculo" in request.files:
                         file = request.files["curriculo"]
                         if file and file.filename != "":
-                            if not allowed_file(file.filename):
-                                flash("Currículo deve ser um arquivo PDF válido.", "error")
-                            else:
-                                filename = f"{secrets.token_hex(16)}.pdf"
-                                temp_path = os.path.join(app.config["UPLOAD_FOLDER"], filename)
-                                file.save(temp_path)
-                                if validate_file_mimetype(temp_path):
-                                    teacher.curriculo = f"curriculos/{filename}"
-                                else:
-                                    os.remove(temp_path)
-                                    flash("Arquivo não é um PDF válido.", "error")
+                            try:
+                                new_curriculum_path = save_private_curriculum(file)
+                                teacher.curriculo = new_curriculum_path
+                            except ValueError as error:
+                                flash(str(error), "error")
             
             if erro:
+                db.session.rollback()
+                remove_private_curriculum(new_curriculum_path)
+                remove_profile_image(new_profile_path)
                 flash(erro, "error")
             else:
-                db.session.commit()
-                registrar_log(
-                    "profile_updated",
-                    f"Perfil atualizado: {current_user.id}",
-                    "user",
-                    get_client_ip(),
-                )
-                flash("Perfil atualizado com sucesso!", "success")
-                return redirect(url_for("profile"))
+                try:
+                    db.session.commit()
+                except Exception:
+                    db.session.rollback()
+                    remove_private_curriculum(new_curriculum_path)
+                    remove_profile_image(new_profile_path)
+                    flash("Não foi possível salvar as alterações. Tente novamente.", "error")
+                else:
+                    if new_curriculum_path and old_curriculum_path != new_curriculum_path:
+                        remove_private_curriculum(old_curriculum_path)
+                    if new_profile_path and old_profile_path != new_profile_path:
+                        remove_profile_image(old_profile_path)
+                    registrar_log(
+                        "profile_updated",
+                        f"Perfil atualizado: {current_user.id}",
+                        "user",
+                        get_client_ip(),
+                    )
+                    flash("Perfil atualizado com sucesso!", "success")
+                    return redirect(url_for("profile"))
         else:
             flash(erro, "error")
 
@@ -743,6 +823,8 @@ def professor_profile_edit():
         flash("Você não possui um perfil de professor cadastrado.", "error")
         return redirect(url_for("profile"))
 
+    new_curriculum_path = None
+    old_curriculum_path = teacher.curriculo
     if request.method == "POST":
         # Coletar dados do formulário
         materias = normalize_input(request.form.get("materias", "").strip())
@@ -810,42 +892,35 @@ def professor_profile_edit():
             if "curriculo" in request.files:
                 file = request.files["curriculo"]
                 if file and file.filename != "":
-                    if not allowed_file(file.filename):
-                        flash("Currículo deve ser um arquivo PDF válido.", "error")
-                    else:
-                        filename = f"{secrets.token_hex(16)}.pdf"
-                        temp_path = os.path.join(app.config["UPLOAD_FOLDER"], filename)
-                        file.save(temp_path)
+                    try:
+                        new_curriculum_path = save_private_curriculum(file)
+                        teacher.curriculo = new_curriculum_path
+                    except ValueError as error:
+                        flash(str(error), "error")
+                        registrar_log(
+                            "invalid_pdf",
+                            f"Tentativa de upload de arquivo inválido: {file.filename}",
+                            f"user_{current_user.id}",
+                            get_client_ip(),
+                        )
 
-                        if not validate_file_mimetype(temp_path):
-                            os.remove(temp_path)
-                            flash("Arquivo não é um PDF válido.", "error")
-                            registrar_log(
-                                "invalid_pdf",
-                                f"Tentativa de upload de arquivo inválido: {file.filename}",
-                                f"user_{current_user.id}",
-                                get_client_ip(),
-                            )
-                        else:
-                            # Remover currículo antigo se existir
-                            if teacher.curriculo:
-                                old_path = os.path.join(
-                                    app.config["UPLOAD_ROOT"], teacher.curriculo
-                                )
-                                if os.path.exists(old_path):
-                                    os.remove(old_path)
-
-                            teacher.curriculo = f"curriculos/{filename}"
-
-            db.session.commit()
-            registrar_log(
-                "professor_atualizado",
-                f"Professor {teacher.id} atualizou perfil",
-                f"user_{current_user.id}",
-                get_client_ip(),
-            )
-            flash("Perfil de professor atualizado com sucesso!", "success")
-            return redirect(url_for("professor_profile_edit"))
+            try:
+                db.session.commit()
+            except Exception:
+                db.session.rollback()
+                remove_private_curriculum(new_curriculum_path)
+                flash("Não foi possível salvar as alterações. Tente novamente.", "error")
+            else:
+                if new_curriculum_path and old_curriculum_path != new_curriculum_path:
+                    remove_private_curriculum(old_curriculum_path)
+                registrar_log(
+                    "professor_atualizado",
+                    f"Professor {teacher.id} atualizou perfil",
+                    f"user_{current_user.id}",
+                    get_client_ip(),
+                )
+                flash("Perfil de professor atualizado com sucesso!", "success")
+                return redirect(url_for("professor_profile_edit"))
 
     # Calcular estatísticas
     num_disciplinas = 0
@@ -975,13 +1050,10 @@ def register():
                         detalhes_formacao=detalhes_formacao,
                     )
 
-                filename = f"{secrets.token_hex(16)}.pdf"
-                temp_path = os.path.join(app.config["UPLOAD_FOLDER"], filename)
-                file.save(temp_path)
-
-                if not validate_file_mimetype(temp_path):
-                    os.remove(temp_path)
-                    flash("Arquivo não é um PDF válido.", "error")
+                try:
+                    curriculo_path = save_private_curriculum(file)
+                except ValueError as error:
+                    flash(str(error), "error")
                     registrar_log(
                         "invalid_pdf",
                         f"Tentativa de upload de arquivo inválido: {file.filename}",
@@ -1001,8 +1073,6 @@ def register():
                         status_formacao=status_formacao,
                         detalhes_formacao=detalhes_formacao,
                     )
-
-                curriculo_path = f"curriculos/{filename}"
 
         try:
             # Criar conta de usuário primeiro
@@ -1058,6 +1128,7 @@ def register():
 
         except Exception as e:
             db.session.rollback()
+            remove_private_curriculum(curriculo_path)
             logger.error(f"Erro ao criar professor: {e}")
             flash("Erro ao realizar cadastro. Tente novamente.", "error")
             return render_template(
@@ -1134,6 +1205,7 @@ def teachers():
 
 @app.route("/professor/<int:prof_id>", methods=["GET", "POST"])
 @login_required
+@limiter.limit("10 per day", methods=["POST"])
 def professor_profile(prof_id):
     prof = Teacher.query.filter_by(id=prof_id, aprovado=True).first_or_404()
     contact_url = build_contact_url(prof.contato)
@@ -1143,33 +1215,48 @@ def professor_profile(prof_id):
         comentario = normalize_input(
             request.form.get("comentario", "").strip(), "textarea"
         )
+        own_teacher = get_teacher_for_user(current_user)
 
         erro = None
         try:
             nota_int = int(nota)
             if nota_int < 1 or nota_int > 5:
                 erro = "Nota deve ser de 1 a 5."
-        except Exception:
+        except (TypeError, ValueError):
             erro = "Nota inválida."
 
-        if not erro and comentario and len(comentario) > 500:
+        if not erro and own_teacher and own_teacher.id == prof.id:
+            erro = "Você não pode avaliar o seu próprio perfil."
+        elif not erro and Avaliacao.query.filter_by(
+            professor_id=prof.id, avaliador_id=current_user.id
+        ).first():
+            erro = "Você já avaliou este professor."
+        elif not erro and comentario and len(comentario) > 500:
             erro = "Comentário não pode ter mais de 500 caracteres."
 
         if erro:
             flash(erro, "error")
         else:
             avaliacao = Avaliacao(
-                professor_id=prof.id, nota=nota_int, comentario=comentario
+                professor_id=prof.id,
+                avaliador_id=current_user.id,
+                nota=nota_int,
+                comentario=comentario,
             )
             db.session.add(avaliacao)
-            db.session.commit()
-            registrar_log(
-                "avaliacao_criada",
-                f"Professor {prof.id} avaliado com nota {nota_int}",
-                "público",
-                get_client_ip(),
-            )
-            flash("Avaliação registrada com sucesso!", "success")
+            try:
+                db.session.commit()
+            except IntegrityError:
+                db.session.rollback()
+                flash("Você já avaliou este professor.", "info")
+            else:
+                registrar_log(
+                    "avaliacao_criada",
+                    f"Professor {prof.id} avaliado com nota {nota_int}",
+                    f"user_{current_user.id}",
+                    get_client_ip(),
+                )
+                flash("Avaliação registrada com sucesso!", "success")
 
         return redirect(url_for("professor_profile", prof_id=prof.id))
 
@@ -1244,7 +1331,7 @@ def admin_reset_password(token):
     return redirect(url_for("admin_login"))
 
 
-@app.route("/admin/logout", methods=["GET", "POST"])
+@app.route("/admin/logout", methods=["POST"])
 @admin_login_required
 def admin_logout():
     admin_id = session.get("admin_id")
@@ -1424,17 +1511,6 @@ def admin_mensagens():
 @admin_login_required
 def admin_mensagem_detalhes(mensagem_id):
     mensagem = Mensagem.query.get_or_404(mensagem_id)
-
-    # Marcar como lida se ainda não foi
-    if not mensagem.lida:
-        mensagem.lida = True
-        db.session.commit()
-        registrar_log(
-            "mensagem_lida",
-            f"Mensagem #{mensagem.id} marcada como lida",
-            f"admin_{session.get('admin_id')}",
-            get_client_ip(),
-        )
 
     if request.method == "POST":
         resposta = normalize_input(request.form.get("resposta", "").strip())
@@ -1826,7 +1902,7 @@ def institution_login():
     return render_template("institution_login.html")
 
 
-@app.route("/instituicoes/logout")
+@app.route("/instituicoes/logout", methods=["POST"])
 @institution_login_required
 def institution_logout():
     session.pop("institution_id", None)
@@ -2173,6 +2249,40 @@ def create_admin_seed():
     logger.info("Administrador inicial criado para %s.", email)
 
 
+
+def migrate_add_evaluation_reviewer():
+    inspector = inspect(db.engine)
+    if "avaliacao" not in inspector.get_table_names():
+        return
+
+    columns = {column["name"] for column in inspector.get_columns("avaliacao")}
+    if "avaliador_id" not in columns:
+        with db.engine.begin() as conn:
+            conn.execute(
+                text('ALTER TABLE avaliacao ADD COLUMN avaliador_id INTEGER REFERENCES "user"(id)')
+            )
+
+    inspector = inspect(db.engine)
+    constraints = inspector.get_unique_constraints("avaliacao")
+    indexes = inspector.get_indexes("avaliacao")
+    has_unique_pair = any(
+        constraint.get("column_names") == ["professor_id", "avaliador_id"]
+        for constraint in constraints
+    ) or any(
+        index.get("unique")
+        and index.get("column_names") == ["professor_id", "avaliador_id"]
+        for index in indexes
+    )
+    if not has_unique_pair:
+        with db.engine.begin() as conn:
+            conn.execute(
+                text(
+                    "CREATE UNIQUE INDEX IF NOT EXISTS uq_avaliacao_professor_avaliador "
+                    "ON avaliacao (professor_id, avaliador_id)"
+                )
+            )
+
+
 def migrate_add_aprovado_column():
     try:
         columns = {column["name"] for column in inspect(db.engine).get_columns("teacher")}
@@ -2210,6 +2320,7 @@ with app.app_context():
     create_admin_seed()
     migrate_add_aprovado_column()
     migrate_add_formacao_columns()
+    migrate_add_evaluation_reviewer()
 
 if __name__ == "__main__":
     app.run(
