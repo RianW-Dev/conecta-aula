@@ -61,7 +61,7 @@
                             {% endif %}
 
                             {% if institution.is_active %}
-                                <form method="post" action="{{ url_for('admin_update_institution_status', institution_id=institution.id) }}" onsubmit="return confirm('Desativar esta instituição? O acesso ao painel será bloqueado e as oportunidades sairão do mural público.')">
+                                <form method="post" action="{{ url_for('admin_update_institution_status', institution_id=institution.id) }}" data-confirm="Desativar esta instituição? O acesso ao painel será bloqueado e as oportunidades sairão do mural público.">
                                     <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
                                     <input type="hidden" name="status" value="inactive">
                                     <button class="gestao-button danger" style="min-height:36px;padding:0 10px;width:100%" type="submit">Desativar acesso</button>
