@@ -1224,3 +1224,16 @@ def test_teacher_curriculum_replacement_removes_old_file_after_commit(tmp_path):
         ca.app.config["UPLOAD_ROOT"] = previous_root
         ca.app.config["UPLOAD_FOLDER"] = previous_folder
 
+
+
+def test_about_page_has_distinct_project_story_from_homepage():
+    client = ca.app.test_client()
+    about = client.get("/sobre")
+    homepage = client.get("/")
+
+    assert about.status_code == 200
+    assert homepage.status_code == 200
+    assert "O Conecta Aula começou com uma pergunta".encode("utf-8") in about.data
+    assert "O Conecta Aula começou com uma pergunta".encode("utf-8") not in homepage.data
+    assert "Estamos na fase de validação".encode("utf-8") in about.data
+
