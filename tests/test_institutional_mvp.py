@@ -1124,3 +1124,100 @@ def test_private_curriculum_cleanup_rejects_paths_outside_upload_root(tmp_path):
         ca.app.config["UPLOAD_ROOT"] = old_root
 
 
+
+
+def test_security_policy_disallows_inline_scripts_and_handlers():
+    response = ca.app.test_client().get("/")
+    policy = response.headers["Content-Security-Policy"]
+    script_policy = next(
+        part.strip() for part in policy.split(";")
+        if part.strip().startswith("script-src")
+    )
+    assert "'unsafe-inline'" not in script_policy
+    assert script_policy == "script-src 'self'"
+
+    template_root = Path(__file__).resolve().parents[1] / "templates"
+    import re
+    inline_script = re.compile(r"<script\b(?![^>]*\bsrc=)", re.IGNORECASE)
+    inline_handler = re.compile(
+        r"\son(?:click|submit|change|keyup|keydown|input)\s*=",
+        re.IGNORECASE,
+    )
+    for template in template_root.glob("*.html"):
+        source = template.read_text(encoding="utf-8")
+        assert not inline_script.search(source), template.name
+        assert not inline_handler.search(source), template.name
+
+
+def test_teacher_curriculum_replacement_removes_old_file_after_commit(tmp_path):
+    from io import BytesIO
+
+    root = tmp_path / "private"
+    curriculum_dir = root / "curriculos"
+    curriculum_dir.mkdir(parents=True)
+    old_file = curriculum_dir / "old-curriculum.pdf"
+    old_file.write_bytes(b"%PDF-1.4\nold")
+
+    previous_root = ca.app.config["UPLOAD_ROOT"]
+    previous_folder = ca.app.config["UPLOAD_FOLDER"]
+    ca.app.config["UPLOAD_ROOT"] = str(root)
+    ca.app.config["UPLOAD_FOLDER"] = str(curriculum_dir)
+    try:
+        with ca.app.app_context():
+            user = ca.User(
+                nome="Professor com currículo",
+                email="professor-troca-cv@exemplo.com",
+                password_hash=ca.generate_password_hash("Teacher-CV-Replace-2026!"),
+            )
+            teacher = ca.Teacher(
+                nome="Professor com currículo",
+                materias="Matemática",
+                cidade="Campina Grande",
+                disponibilidade="Tarde",
+                contato="83999999999",
+                status_formacao="cursando",
+                aprovado=True,
+                curriculo="curriculos/old-curriculum.pdf",
+            )
+            ca.db.session.add_all([user, teacher])
+            ca.db.session.flush()
+            ca.db.session.add(ca.TeacherAccount(user_id=user.id, teacher_id=teacher.id))
+            teacher_id = teacher.id
+            ca.db.session.commit()
+
+        client = ca.app.test_client()
+        client.post(
+            "/login",
+            data={
+                "email": "professor-troca-cv@exemplo.com",
+                "password": "Teacher-CV-Replace-2026!",
+            },
+        )
+        response = client.post(
+            "/professor-profile",
+            data={
+                "materias": "Matemática",
+                "cidade": "Campina Grande",
+                "modalidade": "online",
+                "preco": "",
+                "disponibilidade": "Tarde",
+                "descricao": "Aulas de matemática.",
+                "contato": "83999999999",
+                "status_formacao": "cursando",
+                "detalhes_formacao": "Licenciatura em andamento",
+                "curriculo": (BytesIO(b"%PDF-1.4\nnew"), "novo.pdf", "application/pdf"),
+            },
+            content_type="multipart/form-data",
+        )
+        assert response.status_code == 302
+        assert not old_file.exists()
+        with ca.app.app_context():
+            teacher = ca.db.session.get(ca.Teacher, teacher_id)
+            assert teacher.curriculo.startswith("curriculos/")
+            new_file = root / teacher.curriculo
+            assert new_file.exists()
+            assert new_file.read_bytes().startswith(b"%PDF-")
+    finally:
+        ca.app.config["UPLOAD_ROOT"] = previous_root
+        ca.app.config["UPLOAD_FOLDER"] = previous_folder
+
