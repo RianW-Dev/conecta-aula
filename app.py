@@ -774,6 +774,9 @@ def profile():
                                 flash(str(error), "error")
             
             if erro:
+                db.session.rollback()
+                remove_private_curriculum(new_curriculum_path)
+                remove_profile_image(new_profile_path)
                 flash(erro, "error")
             else:
                 try:
