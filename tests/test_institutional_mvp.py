@@ -912,3 +912,215 @@ def test_admin_dashboard_offers_explicit_link_for_legacy_teacher_profile():
     assert response.status_code == 200
     assert f"/admin/criar-conta-professor/{teacher_id}".encode() in response.data
     assert b"Vincular conta" in response.data
+
+
+def test_render_client_ip_uses_cloudflare_validated_header():
+    original = ca.is_production
+    ca.is_production = True
+    try:
+        with ca.app.test_request_context(
+            "/",
+            headers={
+                "CF-Connecting-IP": "203.0.113.42",
+                "X-Forwarded-For": "198.51.100.77",
+            },
+            environ_base={"REMOTE_ADDR": "127.0.0.1"},
+        ):
+            assert ca.get_client_ip() == "203.0.113.42"
+
+        with ca.app.test_request_context(
+            "/",
+            headers={
+                "CF-Connecting-IP": "not-an-ip",
+                "X-Forwarded-For": "198.51.100.77",
+            },
+            environ_base={"REMOTE_ADDR": "127.0.0.1"},
+        ):
+            assert ca.get_client_ip() == "127.0.0.1"
+    finally:
+        ca.is_production = original
+
+
+def test_contact_rejects_invalid_email_and_oversized_fields():
+    client = ca.app.test_client()
+    response = client.post(
+        "/contato",
+        data={
+            "nome": "Pessoa Teste",
+            "email": "nao-e-um-email",
+            "assunto": "Contato",
+            "mensagem": "Mensagem válida.",
+        },
+    )
+    assert response.status_code == 200
+    with ca.app.app_context():
+        assert ca.Mensagem.query.count() == 0
+
+    response = client.post(
+        "/contato",
+        data={
+            "nome": "Pessoa Teste",
+            "email": "pessoa@exemplo.com",
+            "assunto": "Contato",
+            "mensagem": "x" * 5001,
+        },
+    )
+    assert response.status_code == 200
+    with ca.app.app_context():
+        assert ca.Mensagem.query.count() == 0
+
+
+def test_user_cannot_rate_self_or_submit_duplicate_teacher_reviews():
+    with ca.app.app_context():
+        teacher_user = ca.User(
+            nome="Professor avaliador",
+            email="professor-avaliador@exemplo.com",
+            password_hash=ca.generate_password_hash("Teacher-Rating-Password-2026!"),
+        )
+        other_user = ca.User(
+            nome="Aluno avaliador",
+            email="aluno-avaliador@exemplo.com",
+            password_hash=ca.generate_password_hash("Student-Rating-Password-2026!"),
+        )
+        teacher = ca.Teacher(
+            nome="Professor avaliador",
+            materias="Matemática",
+            aprovado=True,
+            contato="83999999999",
+        )
+        ca.db.session.add_all([teacher_user, other_user, teacher])
+        ca.db.session.flush()
+        ca.db.session.add(ca.TeacherAccount(user_id=teacher_user.id, teacher_id=teacher.id))
+        teacher_id = teacher.id
+        ca.db.session.commit()
+
+    owner = ca.app.test_client()
+    owner.post(
+        "/login",
+        data={
+            "email": "professor-avaliador@exemplo.com",
+            "password": "Teacher-Rating-Password-2026!",
+        },
+    )
+    own_review = owner.post(
+        f"/professor/{teacher_id}",
+        data={"nota": "5", "comentario": "Autoavaliação"},
+        follow_redirects=True,
+    )
+    assert own_review.status_code == 200
+
+    with ca.app.app_context():
+        assert ca.Avaliacao.query.filter_by(professor_id=teacher_id).count() == 0
+
+    student = ca.app.test_client()
+    student.post(
+        "/login",
+        data={
+            "email": "aluno-avaliador@exemplo.com",
+            "password": "Student-Rating-Password-2026!",
+        },
+    )
+    first = student.post(
+        f"/professor/{teacher_id}",
+        data={"nota": "5", "comentario": "Boa experiência."},
+        follow_redirects=True,
+    )
+    second = student.post(
+        f"/professor/{teacher_id}",
+        data={"nota": "1", "comentario": "Tentativa duplicada."},
+        follow_redirects=True,
+    )
+    assert first.status_code == 200
+    assert second.status_code == 200
+    with ca.app.app_context():
+        reviews = ca.Avaliacao.query.filter_by(
+            professor_id=teacher_id, avaliador_id=ca.User.query.filter_by(
+                email="aluno-avaliador@exemplo.com"
+            ).first().id
+        ).all()
+        assert len(reviews) == 1
+        assert reviews[0].nota == 5
+
+
+def test_legacy_evaluation_table_migration_adds_nullable_reviewer_and_unique_index():
+    with ca.app.app_context():
+        ca.db.session.remove()
+        with ca.db.engine.begin() as conn:
+            conn.execute(ca.text("DROP TABLE avaliacao"))
+            conn.execute(
+                ca.text(
+                    "CREATE TABLE avaliacao ("
+                    "id INTEGER PRIMARY KEY, "
+                    "professor_id INTEGER NOT NULL, "
+                    "nota INTEGER NOT NULL, "
+                    "comentario VARCHAR(500), "
+                    "data DATETIME)"
+                )
+            )
+
+        ca.migrate_add_evaluation_reviewer()
+        inspector = ca.inspect(ca.db.engine)
+        columns = {column["name"] for column in inspector.get_columns("avaliacao")}
+        indexes = inspector.get_indexes("avaliacao")
+        constraints = inspector.get_unique_constraints("avaliacao")
+        assert "avaliador_id" in columns
+        assert any(
+            index.get("unique")
+            and index.get("column_names") == ["professor_id", "avaliador_id"]
+            for index in indexes
+        ) or any(
+            constraint.get("column_names") == ["professor_id", "avaliador_id"]
+            for constraint in constraints
+        )
+
+
+def test_logout_endpoints_are_post_only():
+    client = ca.app.test_client()
+    assert client.get("/logout").status_code == 405
+    assert client.get("/instituicoes/logout").status_code == 405
+    assert client.get("/admin/logout").status_code == 405
+
+
+def test_admin_message_detail_get_does_not_mark_message_as_read():
+    with ca.app.app_context():
+        message = ca.Mensagem(
+            nome="Remetente",
+            email="remetente@exemplo.com",
+            assunto="Mensagem pendente",
+            mensagem="Conteúdo da mensagem.",
+            lida=False,
+        )
+        admin = ca.Admin.query.filter_by(email=os.environ["INITIAL_ADMIN_EMAIL"]).first()
+        ca.db.session.add(message)
+        ca.db.session.commit()
+        message_id = message.id
+        admin_id = admin.id
+
+    client = ca.app.test_client()
+    with client.session_transaction() as session:
+        session["admin_id"] = admin_id
+    response = client.get(f"/admin/mensagem/{message_id}")
+    assert response.status_code == 200
+    with ca.app.app_context():
+        assert ca.db.session.get(ca.Mensagem, message_id).lida is False
+
+
+def test_private_curriculum_cleanup_rejects_paths_outside_upload_root(tmp_path):
+    root = tmp_path / "private"
+    outside = tmp_path / "outside.pdf"
+    root.mkdir()
+    outside.write_bytes(b"keep")
+    old_root = ca.app.config["UPLOAD_ROOT"]
+    ca.app.config["UPLOAD_ROOT"] = str(root)
+    try:
+        ca.remove_private_curriculum(str(outside))
+        assert outside.exists()
+        candidate = root / "curriculos" / "old.pdf"
+        candidate.parent.mkdir()
+        candidate.write_bytes(b"%PDF-1.4")
+        ca.remove_private_curriculum("curriculos/old.pdf")
+        assert not candidate.exists()
+    finally:
+        ca.app.config["UPLOAD_ROOT"] = old_root
+
+
