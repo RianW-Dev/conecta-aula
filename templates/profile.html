@@ -191,7 +191,7 @@
 
     {% if teacher %}
     <div class="action-buttons">
-        <a href="/professor/{{ teacher.id }}" target="_blank" class="action-btn green">
+        <a href="/professor/{{ teacher.id }}" target="_blank" rel="noopener noreferrer" class="action-btn green">
             Ver Meu Perfil Público
         </a>
         <a href="{{ url_for('my_applications') }}" class="action-btn green">
@@ -330,7 +330,7 @@
                     <p style="color: #48bb78; margin-bottom: 10px">
                         ✓ Você já possui um currículo cadastrado
                     </p>
-                    <a href="{{ url_for('download_curriculum', teacher_id=teacher.id) }}" target="_blank" style="
+                    <a href="{{ url_for('download_curriculum', teacher_id=teacher.id) }}" target="_blank" rel="noopener noreferrer" style="
                             color: #667eea;
                             text-decoration: none;
                             font-weight: 600;
