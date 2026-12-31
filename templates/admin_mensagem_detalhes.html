@@ -117,7 +117,7 @@
       <div>
         <form method="post" action="/admin/mensagem/{{ mensagem.id }}/excluir" style="display:inline;">
           <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-          <button type="submit" class="btn btn-outline small" style="color:#dc3545;" onclick="return confirm('Excluir esta mensagem permanentemente?')">
+          <button type="submit" class="btn btn-outline small" style="color:#dc3545;" data-confirm="Excluir esta mensagem permanentemente?">
             Excluir Mensagem
           </button>
         </form>
