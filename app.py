@@ -564,7 +564,7 @@ def contato():
         assunto = normalize_input(request.form.get("assunto", "").strip())
         mensagem = normalize_input(request.form.get("mensagem", "").strip())
 
-        valid_email = bool(re.fullmatch(r"[^@\\s]+@[^@\\s]+\\.[^@\\s]+", email))
+        valid_email = bool(re.fullmatch(r"[^@\s]+@[^@\s]+\.[^@\s]+", email))
         invalid_fields = (
             not nome or len(nome) > 120
             or not valid_email or len(email) > 120
