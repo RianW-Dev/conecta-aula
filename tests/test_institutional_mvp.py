@@ -1047,6 +1047,9 @@ def test_legacy_evaluation_table_migration_adds_nullable_reviewer_and_unique_ind
         ca.db.session.remove()
         with ca.db.engine.begin() as conn:
             conn.execute(ca.text("DROP TABLE avaliacao"))
+            legacy_datetime_type = (
+                "TIMESTAMP" if ca.db.engine.dialect.name == "postgresql" else "DATETIME"
+            )
             conn.execute(
                 ca.text(
                     "CREATE TABLE avaliacao ("
@@ -1054,7 +1057,7 @@ def test_legacy_evaluation_table_migration_adds_nullable_reviewer_and_unique_ind
                     "professor_id INTEGER NOT NULL, "
                     "nota INTEGER NOT NULL, "
                     "comentario VARCHAR(500), "
-                    "data DATETIME)"
+                    f"data {legacy_datetime_type})"
                 )
             )
 
