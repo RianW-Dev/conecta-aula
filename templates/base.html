@@ -58,7 +58,10 @@
                             <a href="/teachers">Professores</a>
                         {% endif %}
                         <a href="/profile">Meu perfil</a>
-                        <a href="/logout">Sair</a>
+                        <form method="post" action="{{ url_for('logout') }}">
+                            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                            <button type="submit" style="display:block;width:100%;padding:10px 16px;text-align:left;color:inherit;background:none;border:0;font:inherit;cursor:pointer;">Sair</button>
+                        </form>
                     {% else %}
                         <a href="{{ url_for('institution_login') }}">Área institucional</a>
                         <a href="/login">Entrar</a>
@@ -77,7 +80,10 @@
                         <a class="header-link" href="/teachers">Professores</a>
                     {% endif %}
                     <a class="header-avatar" href="/profile" aria-label="Meu perfil">Meu perfil</a>
-                    <a class="header-logout" href="/logout">Sair</a>
+                    <form method="post" action="{{ url_for('logout') }}">
+                        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                        <button class="header-logout" type="submit" style="border:0;background:transparent;padding:0;cursor:pointer;font:inherit;">Sair</button>
+                    </form>
                 {% else %}
                     <a class="header-link institution-access" href="{{ url_for('institution_login') }}">Área institucional</a>
                     <a class="header-link" href="/login">Entrar</a>
