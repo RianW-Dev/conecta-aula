@@ -45,7 +45,10 @@ document.addEventListener("focusout", function (event) {
 
 document.addEventListener("submit", function (event) {
     const form = event.target;
-    if (form.matches("form[data-confirm]") && !window.confirm(form.dataset.confirm)) {
+    const trigger = event.submitter && event.submitter.dataset.confirm
+        ? event.submitter
+        : form;
+    if (trigger.dataset.confirm && !window.confirm(trigger.dataset.confirm)) {
         event.preventDefault();
     }
 });
