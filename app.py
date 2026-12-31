@@ -1205,7 +1205,7 @@ def teachers():
 
 @app.route("/professor/<int:prof_id>", methods=["GET", "POST"])
 @login_required
-@limiter.limit("10 per day")
+@limiter.limit("10 per day", methods=["POST"])
 def professor_profile(prof_id):
     prof = Teacher.query.filter_by(id=prof_id, aprovado=True).first_or_404()
     contact_url = build_contact_url(prof.contato)
