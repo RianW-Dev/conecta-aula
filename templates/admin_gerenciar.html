@@ -25,7 +25,7 @@
             {% for admin in admins %}
             <tr style="border-bottom: 1px solid #e3e8ee">
                 <td style="padding: 8px 6px">
-                    {{ admin.nome }}{% if admin.email == admin_principal_email
+                    {{ admin.nome }}{% if admin.id == current_admin_id
                     %}<span
                         style="
                             background: #d6f5f2;
@@ -34,7 +34,7 @@
                             font-size: 0.85rem;
                             margin-left: 6px;
                         "
-                        >(Principal)</span
+                        >(Sua conta)</span
                     >{% endif %}
                 </td>
                 <td style="padding: 8px 6px">{{ admin.email }}</td>
@@ -42,7 +42,7 @@
                     {{ admin.data_criacao.strftime('%d/%m/%Y %H:%M') }}
                 </td>
                 <td style="padding: 8px 6px">
-                    {% if admin.email != admin_principal_email %}
+                    {% if admin.id != current_admin_id and admins|length > 1 %}
                     <form
                         method="post"
                         action="/admin/remover-admin/{{ admin.id }}"
@@ -56,16 +56,14 @@
                         <button
                             type="submit"
                             class="btn btn-outline small"
-                            onclick="
-                                return confirm('Remover este administrador?');
-                            "
+                            data-confirm="Remover este administrador?"
                         >
                             Remover
                         </button>
                     </form>
                     {% else %}
                     <span style="color: #888; font-size: 0.9rem"
-                        >Não pode remover</span
+                        >Não pode remover sua própria conta</span
                     >
                     {% endif %}
                 </td>

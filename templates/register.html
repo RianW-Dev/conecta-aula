@@ -138,6 +138,20 @@
     }
   }
 </style>
+<style>
+  .register-container { max-width: 820px; margin: 28px auto 48px; padding: 0; }
+  .register-hero { padding: 29px clamp(23px,4vw,40px); border-radius: 21px; text-align: left; background: linear-gradient(125deg,#203a79,#3659d9); box-shadow: 0 12px 28px rgba(36,73,177,.18); }
+  .register-hero h2 { font-size: clamp(1.75rem,3.5vw,2.2rem); letter-spacing: -.045em; }
+  .register-card { padding: clamp(23px,4vw,38px); border: 1px solid #e5eaf3; border-radius: 21px; box-shadow: 0 10px 30px rgba(23,35,63,.06); }
+  .section-title { color: #17233f; border-bottom-color: #e7ebf4; letter-spacing: -.02em; }
+  .form-label { color: #34415d; }
+  .form-input, .form-select, .form-textarea { min-height: 46px; border: 1px solid #dbe2ed; border-radius: 11px; background: #fbfcff; }
+  .form-input:focus, .form-select:focus, .form-textarea:focus { border-color: #3659d9; box-shadow: 0 0 0 4px rgba(54,89,217,.1); }
+  .submit-button { border-radius: 11px; background: #3659d9; box-shadow: 0 6px 15px rgba(54,89,217,.18); }
+  .submit-button:hover { background: #2747bd; box-shadow: 0 9px 20px rgba(54,89,217,.22); }
+  .cancel-link:hover { color: #3659d9; }
+  @media (max-width: 700px) { .register-container { padding: 0; } .register-card { padding: 24px 19px; } }
+</style>
 
 <div class="register-container">
   <div class="register-hero">
@@ -146,7 +160,7 @@
   </div>
 
   <div class="register-card">
-    <form method="post" enctype="multipart/form-data">
+    <form method="post" enctype="multipart/form-data" data-password-confirm>
       <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
       <input type="text" name="website" style="display:none;" tabindex="-1" autocomplete="off">
 
@@ -164,13 +178,13 @@
         <div class="form-group">
           <label for="password" class="form-label">Senha *</label>
           <input type="password" id="password" name="password" required class="form-input"
-            placeholder="Mínimo 6 caracteres" minlength="6">
+            placeholder="Mínimo 12 caracteres" minlength="12">
         </div>
 
         <div class="form-group">
           <label for="confirm_password" class="form-label">Confirmar Senha *</label>
           <input type="password" id="confirm_password" name="confirm_password" required class="form-input"
-            placeholder="Digite a senha novamente" minlength="6">
+            placeholder="Digite a senha novamente" minlength="12">
         </div>
       </div>
 
@@ -275,17 +289,5 @@
   </div>
 </div>
 
-<script>
-  // Validar senhas iguais
-  document.querySelector('form').addEventListener('submit', function (e) {
-    const password = document.getElementById('password').value;
-    const confirmPassword = document.getElementById('confirm_password').value;
 
-    if (password !== confirmPassword) {
-      e.preventDefault();
-      alert('As senhas não conferem. Por favor, verifique.');
-      document.getElementById('confirm_password').focus();
-    }
-  });
-</script>
 {% endblock %}

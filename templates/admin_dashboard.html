@@ -1,140 +1,143 @@
-{% extends 'base.html' %} {% block content %}
-<div class="how" style="max-width: 900px; margin: 40px auto 24px auto">
-    <h2>Painel Administrativo</h2>
-    <div style="margin-bottom: 18px">
-        <a href="/admin/logout" class="btn btn-outline small">Sair</a>
-        <a
-            href="/admin/mensagens"
-            class="btn btn-outline small"
-            style="margin-left: 8px"
-            >Mensagens</a
-        >
-        <a
-            href="/admin/logs"
-            class="btn btn-outline small"
-            style="margin-left: 8px"
-            >Ver Logs</a
-        >
-        <a
-            href="/admin/administradores"
-            class="btn btn-outline small"
-            style="margin-left: 8px"
-            >Gerenciar Admins</a
-        >
-    </div>
-    {% with messages = get_flashed_messages(with_categories=true) %} {% if
-    messages %} {% for category, msg in messages %}
-    <div class="flash flash-{{category}}">{{ msg }}</div>
-    {% endfor %} {% endif %} {% endwith %}
-    <h3>Professores cadastrados</h3>
-    <table style="width: 100%; border-collapse: collapse; margin-top: 12px">
-        <thead>
-            <tr style="background: #f3f7f9">
-                <th style="padding: 8px 6px; text-align: left">Nome</th>
-                <th style="padding: 8px 6px; text-align: left">Matérias</th>
-                <th style="padding: 8px 6px; text-align: left">Cidade</th>
-                <th style="padding: 8px 6px; text-align: left">Modalidade</th>
-                <th style="padding: 8px 6px; text-align: left">Status</th>
-                <th style="padding: 8px 6px; text-align: left">Ações</th>
-            </tr>
-        </thead>
-        <tbody>
-            {% for t in teachers %}
-            <tr style="border-bottom: 1px solid #e3e8ee">
-                <td style="padding: 8px 6px">{{ t.nome }}</td>
-                <td style="padding: 8px 6px">{{ t.materias }}</td>
-                <td style="padding: 8px 6px">{{ t.cidade }}</td>
-                <td style="padding: 8px 6px">{{ t.modalidade }}</td>
-                <td style="padding: 8px 6px">
-                    {% if t.aprovado %}
-                    <span style="color: #28a745; font-weight: bold"
-                        >Aprovado</span
-                    >
-                    {% else %}
-                    <span style="color: #ffc107; font-weight: bold"
-                        >⏳ Pendente</span
-                    >
-                    {% endif %}
-                </td>
-                <td style="padding: 8px 6px">
-                    {% if not t.aprovado %}
-                    <form
-                        method="post"
-                        action="/admin/aprovar/{{ t.id }}"
-                        style="display: inline"
-                    >
-                        <input
-                            type="hidden"
-                            name="csrf_token"
-                            value="{{ csrf_token() }}"
-                        />
-                        <button
-                            type="submit"
-                            class="btn small"
-                            style="
-                                background: #28a745;
-                                color: white;
-                                margin-right: 4px;
-                            "
-                        >
-                            Aprovar
-                        </button>
-                    </form>
-                    <form
-                        method="post"
-                        action="/admin/rejeitar/{{ t.id }}"
-                        style="display: inline"
-                    >
-                        <input
-                            type="hidden"
-                            name="csrf_token"
-                            value="{{ csrf_token() }}"
-                        />
-                        <button
-                            type="submit"
-                            class="btn btn-outline small"
-                            onclick="
-                                return confirm(
-                                    'Rejeitar e remover este professor?',
-                                );
-                            "
-                        >
-                            Rejeitar
-                        </button>
-                    </form>
-                    {% else %}
-                    <form
-                        method="post"
-                        action="/admin/remove/{{ t.id }}"
-                        style="display: inline"
-                    >
-                        <input
-                            type="hidden"
-                            name="csrf_token"
-                            value="{{ csrf_token() }}"
-                        />
-                        <button
-                            type="submit"
-                            class="btn btn-outline small"
-                            onclick="return confirm('Remover este professor?');"
-                        >
-                            Remover
-                        </button>
-                    </form>
-                    {% endif %}
-                </td>
-            </tr>
-            {% else %}
-            <tr>
-                <td
-                    colspan="6"
-                    style="text-align: center; color: #888; padding: 18px"
-                >
-                    Nenhum professor cadastrado.
-                </td>
-            </tr>
+{% extends 'base.html' %}
+{% block content %}
+<div class="gestao-page" style="max-width:1180px">
+    <header class="gestao-header">
+        <div>
+            <p class="gestao-eyebrow">Conecta Aula · Administração</p>
+            <h1 class="gestao-title">Visão geral da plataforma</h1>
+            <p class="gestao-lead">Acompanhe professores, instituições, oportunidades e candidaturas em um só lugar.</p>
+        </div>
+        <div class="gestao-actions">
+            <form method="post" action="{{ url_for('admin_logout') }}">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <button type="submit" class="gestao-button secondary">Sair</button>
+        </form>
+            <a href="{{ url_for('admin_mensagens') }}" class="gestao-button secondary">Mensagens</a>
+            <a href="{{ url_for('admin_institutions') }}" class="gestao-button">Instituições{% if pending_institutions %} · {{ pending_institutions }} pendentes{% endif %}</a>
+        </div>
+    </header>
+
+    {% with messages = get_flashed_messages(with_categories=true) %}
+        {% if messages %}
+            {% for category, msg in messages %}
+                <div class="flash flash-{{ category }}">{{ msg }}</div>
             {% endfor %}
-        </tbody>
-    </table>
+        {% endif %}
+    {% endwith %}
+
+    <section aria-label="Indicadores principais">
+        <h2 style="font-size:1.2rem;margin:0 0 14px">Instituições e oportunidades</h2>
+        <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:14px;margin-bottom:26px">
+            <div class="gestao-stat"><span>Instituições cadastradas</span><strong>{{ stats.institutions_total }}</strong><small>{{ stats.institutions_verified }} verificadas</small></div>
+            <div class="gestao-stat"><span>Aguardando verificação</span><strong>{{ stats.institutions_pending }}</strong><small>Precisam de análise administrativa</small></div>
+            <div class="gestao-stat"><span>Instituições desativadas</span><strong>{{ stats.institutions_inactive }}</strong><small>Sem acesso ao painel e mural</small></div>
+            <div class="gestao-stat"><span>Oportunidades publicadas</span><strong>{{ stats.opportunities_total }}</strong><small>{{ stats.opportunities_open }} abertas</small></div>
+            <div class="gestao-stat"><span>Oportunidades preenchidas</span><strong>{{ stats.opportunities_filled }}</strong><small>{{ stats.opportunities_closed }} encerradas</small></div>
+            <div class="gestao-stat"><span>Candidaturas recebidas</span><strong>{{ stats.applications_total }}</strong><small>{{ stats.applications_pending }} em análise</small></div>
+            <div class="gestao-stat"><span>Interesses comerciais novos</span><strong>{{ stats.commercial_leads_new }}</strong><small>Mensagens de escolas ainda não lidas</small></div>
+        </div>
+    </section>
+
+    <section style="display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr));gap:18px;margin-bottom:30px">
+        <div class="gestao-card">
+            <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:14px">
+                <div><h2 style="font-size:1.15rem;margin:0">Instituições recentes</h2><p class="gestao-help" style="margin:5px 0 0">Cadastros mais novos da plataforma.</p></div>
+                <a href="{{ url_for('admin_institutions') }}" class="gestao-button secondary">Gerenciar</a>
+            </div>
+            <div style="overflow-x:auto">
+                <table style="width:100%;border-collapse:collapse;min-width:390px">
+                    <thead><tr style="text-align:left;color:#64748b;font-size:.82rem">
+                        <th style="padding:9px 6px">Instituição</th><th style="padding:9px 6px">Cadastro</th><th style="padding:9px 6px">Situação</th>
+                    </tr></thead>
+                    <tbody>
+                    {% for institution in recent_institutions %}
+                        <tr style="border-top:1px solid #e2e8f0">
+                            <td style="padding:11px 6px"><strong>{{ institution.name }}</strong><br><small style="color:#64748b">{{ institution.city }}/{{ institution.state }}</small></td>
+                            <td style="padding:11px 6px;white-space:nowrap">{{ institution.created_at.strftime('%d/%m/%Y') }}</td>
+                            <td style="padding:11px 6px">
+                                {% if not institution.is_active %}<span class="gestao-status rejected">Desativada</span>
+                                {% elif institution.is_verified %}<span class="gestao-status selected">Verificada</span>
+                                {% else %}<span class="gestao-status pending">Pendente</span>{% endif %}
+                            </td>
+                        </tr>
+                    {% else %}
+                        <tr><td colspan="3" class="gestao-empty">Nenhuma instituição cadastrada ainda.</td></tr>
+                    {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <div class="gestao-card">
+            <div style="margin-bottom:14px">
+                <h2 style="font-size:1.15rem;margin:0">Oportunidades recentes</h2>
+                <p class="gestao-help" style="margin:5px 0 0">Últimas oportunidades criadas pelas instituições.</p>
+            </div>
+            <div class="gestao-list">
+                {% for opportunity in recent_opportunities %}
+                    <article class="gestao-opportunity">
+                        <div style="display:flex;justify-content:space-between;gap:12px;align-items:flex-start">
+                            <div><h3>{{ opportunity.title }}</h3><p class="gestao-help" style="margin:0">{{ opportunity.institution.name }} · {{ opportunity.city }}/{{ opportunity.state }}</p></div>
+                            <span class="gestao-status {{ opportunity.status }}">{{ {'open':'Aberta','filled':'Preenchida','closed':'Encerrada'}.get(opportunity.status, opportunity.status) }}</span>
+                        </div>
+                        <div class="gestao-meta"><span>{{ opportunity.subject }}</span><span>{{ opportunity.start_date.strftime('%d/%m/%Y') }}</span><span>{{ opportunity.applications|length }} candidatura(s)</span></div>
+                    </article>
+                {% else %}
+                    <div class="gestao-empty">Nenhuma oportunidade criada ainda.</div>
+                {% endfor %}
+            </div>
+        </div>
+    </section>
+
+    <section class="gestao-card" style="margin-bottom:28px">
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap">
+            <div><h2 style="font-size:1.15rem;margin:0">Professores</h2><p class="gestao-help" style="margin:5px 0 0">{{ stats.teachers_total }} perfis · {{ stats.teachers_approved }} aprovados · {{ stats.teachers_pending }} pendentes.</p></div>
+            <a href="/admin/logs" class="gestao-button secondary">Ver logs</a>
+            <a href="/admin/administradores" class="gestao-button secondary">Gerenciar administradores</a>
+        </div>
+        <div style="overflow-x:auto">
+            <table style="width:100%;border-collapse:collapse;margin-top:14px;min-width:760px">
+                <thead><tr style="background:#f3f7f9;text-align:left">
+                    <th style="padding:10px 8px">Nome</th><th style="padding:10px 8px">Matérias</th><th style="padding:10px 8px">Cidade</th><th style="padding:10px 8px">Modalidade</th><th style="padding:10px 8px">Status</th><th style="padding:10px 8px">Ações</th>
+                </tr></thead>
+                <tbody>
+                {% for t in teachers %}
+                    <tr style="border-top:1px solid #e2e8f0">
+                        <td style="padding:10px 8px">{{ t.nome }}</td>
+                        <td style="padding:10px 8px">{{ t.materias }}</td>
+                        <td style="padding:10px 8px">{{ t.cidade }}</td>
+                        <td style="padding:10px 8px">{{ t.modalidade }}</td>
+                        <td style="padding:10px 8px">{% if t.aprovado %}<span class="gestao-status selected">Aprovado</span>{% else %}<span class="gestao-status pending">Pendente</span>{% endif %}</td>
+                        <td style="padding:10px 8px;white-space:nowrap">
+                            {% if t.id not in linked_teacher_ids %}
+                                <a href="{{ url_for('admin_criar_conta_professor', teacher_id=t.id) }}" class="gestao-button secondary" style="display:inline-flex;min-height:34px;padding:0 10px;align-items:center;margin-bottom:5px">Vincular conta</a>
+                            {% else %}
+                                <span class="gestao-status selected" style="margin-bottom:5px">Conta vinculada</span>
+                            {% endif %}
+                            {% if not t.aprovado %}
+                                <form method="post" action="/admin/aprovar/{{ t.id }}" style="display:inline">
+                                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                                    <button type="submit" class="gestao-button" style="min-height:34px;padding:0 10px">Aprovar</button>
+                                </form>
+                                <form method="post" action="/admin/rejeitar/{{ t.id }}" style="display:inline">
+                                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                                    <button type="submit" class="gestao-button danger" style="min-height:34px;padding:0 10px" data-confirm="Rejeitar e remover este professor?">Rejeitar</button>
+                                </form>
+                            {% else %}
+                                <form method="post" action="/admin/remove/{{ t.id }}" style="display:inline">
+                                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                                    <button type="submit" class="gestao-button danger" style="min-height:34px;padding:0 10px" data-confirm="Remover este professor?">Remover</button>
+                                </form>
+                            {% endif %}
+                        </td>
+                    </tr>
+                {% else %}
+                    <tr><td colspan="6" style="text-align:center;color:#64748b;padding:22px">Nenhum professor cadastrado.</td></tr>
+                {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </section>
+    <p class="gestao-help">Os indicadores são calculados a partir dos registros atuais. A desativação de uma instituição bloqueia o login institucional e remove suas oportunidades do mural público, sem apagar seu histórico.</p>
 </div>
 {% endblock %}

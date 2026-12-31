@@ -1,0 +1,75 @@
+{% extends 'base.html' %}
+{% block content %}
+<div class="gestao-page">
+  <div class="gestao-header">
+    <div>
+      <p class="gestao-eyebrow">Conecta Talentos</p>
+      <h1 class="gestao-title">Oportunidades para professores</h1>
+      <p class="gestao-lead">Encontre oportunidades de substituição e trabalho educacional publicadas por instituições.</p>
+    </div>
+    {% if can_apply %}
+    <a class="gestao-button secondary" href="{{ url_for('my_applications') }}">Minhas candidaturas</a>
+    {% endif %}
+  </div>
+
+  <section class="gestao-card" style="margin-bottom:22px">
+    <form method="get" class="gestao-form-grid">
+      <div class="gestao-field"><label for="disciplina">Disciplina</label><input id="disciplina" name="disciplina" value="{{ filters.disciplina }}" placeholder="Ex.: Matemática"></div>
+      <div class="gestao-field"><label for="cidade">Cidade</label><input id="cidade" name="cidade" value="{{ filters.cidade }}" placeholder="Ex.: Campina Grande"></div>
+      <div class="gestao-actions">
+        <button class="gestao-button" type="submit">Buscar oportunidades</button>
+        <a class="gestao-button secondary" href="{{ url_for('public_opportunities') }}">Limpar filtros</a>
+      </div>
+    </form>
+  </section>
+
+  {% if not current_user.is_authenticated %}
+  <div class="gestao-notice">Para se candidatar, entre na sua conta de professor. <a href="{{ url_for('login', next=url_for('public_opportunities')) }}">Fazer login</a>.</div>
+  {% elif not can_apply %}
+  <div class="gestao-notice">As candidaturas estão disponíveis para professores com perfil cadastrado e aprovado. Complete seu cadastro ou aguarde a aprovação administrativa.</div>
+  {% endif %}
+
+  <div class="gestao-list">
+    {% for opportunity in opportunities %}
+    <article class="gestao-opportunity">
+      <div style="display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap">
+        <h3>{{ opportunity.title }}</h3>
+        <span class="gestao-status open">Aberta</span>
+      </div>
+      <div class="gestao-meta">
+        <span>{{ opportunity.subject }}</span>
+        <span>{{ opportunity.city }}/{{ opportunity.state }}</span>
+        <span>{{ opportunity.start_date.strftime('%d/%m/%Y') }}</span>
+        <span>{{ opportunity.start_time.strftime('%H:%M') }}–{{ opportunity.end_time.strftime('%H:%M') }}</span>
+        <span>{{ {'presencial':'Presencial','online':'Online','hibrido':'Híbrido'}.get(opportunity.modality, opportunity.modality) }}</span>
+      </div>
+      <p style="color:var(--gestao-muted);line-height:1.6">{{ opportunity.description }}</p>
+      {% if opportunity.remuneration is not none %}
+      <p><strong>Remuneração informada:</strong> R$ {{ '%.2f'|format(opportunity.remuneration) }}</p>
+      {% else %}
+      <p class="gestao-help">Remuneração: a combinar com a instituição.</p>
+      {% endif %}
+      <p class="gestao-help">Instituição: {{ opportunity.institution.name }}</p>
+
+      {% if can_apply and opportunity.id in applied_opportunity_ids %}
+      <div class="gestao-actions">
+        <span class="gestao-status pending">Você já se candidatou</span>
+        <a class="gestao-button secondary" href="{{ url_for('my_applications') }}">Acompanhar candidatura</a>
+      </div>
+      {% elif can_apply %}
+      <form method="post" action="{{ url_for('apply_opportunity', opportunity_id=opportunity.id) }}" class="gestao-form">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <div class="gestao-field">
+          <label for="cover_letter_{{ opportunity.id }}">Apresentação (opcional)</label>
+          <textarea id="cover_letter_{{ opportunity.id }}" name="cover_letter" maxlength="1000" placeholder="Conte brevemente por que você tem interesse nesta oportunidade."></textarea>
+        </div>
+        <div><button class="gestao-button" type="submit">Tenho interesse</button></div>
+      </form>
+      {% endif %}
+    </article>
+    {% else %}
+    <div class="gestao-empty"><strong>Nenhuma oportunidade encontrada.</strong><p>Tente ajustar a disciplina ou a cidade pesquisada.</p></div>
+    {% endfor %}
+  </div>
+</div>
+{% endblock %}

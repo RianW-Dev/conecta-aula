@@ -1,0 +1,25 @@
+{% extends 'base.html' %}
+{% block content %}
+<div class="gestao-page gestao-narrow">
+  <div class="gestao-header">
+    <div><p class="gestao-eyebrow">Conecta Gestão</p><h1 class="gestao-title">Cadastre sua instituição</h1><p class="gestao-lead">Crie o acesso da sua escola para publicar oportunidades e organizar a busca por professores substitutos.</p></div>
+  </div>
+  <div class="gestao-notice">O cadastro cria uma conta institucional independente das contas de professores e alunos. A verificação da instituição poderá ser concluída com a equipe Conecta Aula.</div>
+  <section class="gestao-card">
+    <form method="post" class="gestao-form">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <div class="gestao-field"><label for="name">Nome da escola ou instituição</label><input id="name" name="name" value="{{ name or '' }}" maxlength="120" required autocomplete="organization"></div>
+      <div class="gestao-field"><label for="email">Email institucional</label><input id="email" type="email" name="email" value="{{ email or '' }}" maxlength="120" required autocomplete="email"></div>
+      <div class="gestao-field"><label for="phone">Telefone com DDD</label><input id="phone" name="phone" value="{{ phone or '' }}" maxlength="30" required autocomplete="tel"></div>
+      <div class="gestao-form-grid">
+        <div class="gestao-field"><label for="city">Cidade</label><input id="city" name="city" value="{{ city or '' }}" maxlength="80" required autocomplete="address-level2"></div>
+        <div class="gestao-field"><label for="state">Estado (UF)</label><input id="state" name="state" value="{{ state or '' }}" maxlength="2" minlength="2" required placeholder="PB" autocomplete="address-level1"></div>
+      </div>
+      <hr class="gestao-divider">
+      <div class="gestao-field"><label for="password">Senha</label><input id="password" type="password" name="password" minlength="12" required autocomplete="new-password"><span class="gestao-help">Use pelo menos 12 caracteres.</span></div>
+      <div class="gestao-field"><label for="confirmation">Confirme a senha</label><input id="confirmation" type="password" name="confirmation" minlength="12" required autocomplete="new-password"></div>
+      <div class="gestao-actions"><button class="gestao-button" type="submit">Criar conta institucional</button><a class="gestao-button secondary" href="{{ url_for('institution_login') }}">Já tenho conta</a></div>
+    </form>
+  </section>
+</div>
+{% endblock %}

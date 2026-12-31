@@ -58,8 +58,8 @@
     <!-- Mensagem Original -->
     <div>
       <strong style="color:#666;font-size:14px;display:block;margin-bottom:8px;">MENSAGEM:</strong>
-      <div style="background:#fff;border:1px solid #e3e8ee;padding:16px;border-radius:6px;line-height:1.6;">
-        {{ mensagem.mensagem|replace('\n', '<br>')|safe }}
+      <div style="background:#fff;border:1px solid #e3e8ee;padding:16px;border-radius:6px;line-height:1.6;white-space:pre-line;">
+        {{ mensagem.mensagem }}
       </div>
     </div>
   </div>
@@ -71,8 +71,8 @@
       <div style="margin-bottom:12px;font-size:14px;color:#155724;">
         Respondida em {{ mensagem.data_resposta.strftime('%d/%m/%Y às %H:%M') }}
       </div>
-      <div style="background:white;border:1px solid #c3e6cb;padding:16px;border-radius:6px;line-height:1.6;">
-        {{ mensagem.resposta|replace('\n', '<br>')|safe }}
+      <div style="background:white;border:1px solid #c3e6cb;padding:16px;border-radius:6px;line-height:1.6;white-space:pre-line;">
+        {{ mensagem.resposta }}
       </div>
     </div>
   {% else %}
@@ -117,7 +117,7 @@
       <div>
         <form method="post" action="/admin/mensagem/{{ mensagem.id }}/excluir" style="display:inline;">
           <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-          <button type="submit" class="btn btn-outline small" style="color:#dc3545;" onclick="return confirm('Excluir esta mensagem permanentemente?')">
+          <button type="submit" class="btn btn-outline small" style="color:#dc3545;" data-confirm="Excluir esta mensagem permanentemente?">
             Excluir Mensagem
           </button>
         </form>

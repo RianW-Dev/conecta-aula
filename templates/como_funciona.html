@@ -1,94 +1,130 @@
 {% extends 'base.html' %}
+{% block title %}Como funciona | Conecta Aula{% endblock %}
 {% block content %}
-  <div class="hero">
-    <h2>Como Funciona Conecta Aula</h2>
-    <p>Um guia simples para conectar professores e facilitar substituições.</p>
-  </div>
+<div class="how-page">
+  <section class="how-intro">
+    <div class="how-intro-copy">
+      <p class="how-eyebrow"><span></span> Como funciona</p>
+      <h1>Educação se move quando as pessoas certas se <em>encontram.</em></h1>
+      <p class="how-intro-lead">O Conecta Aula aproxima quem procura conhecimento, profissionais que querem ensinar e instituições que precisam encontrar bons professores. Cada pessoa tem um caminho próprio — e a plataforma organiza esse encontro.</p>
+      <nav class="how-jump" aria-label="Ir para uma jornada">
+        <a href="#estudantes">Quero aprender</a>
+        <a href="#professores">Quero ensinar</a>
+        <a href="#instituicoes">Represento uma escola</a>
+      </nav>
+    </div>
 
-  <div class="how">
-    <h3>Passo 1: Cadastro do Professor</h3>
-    <p>
-      Todo professor começa criando um perfil completo com suas informações:
-    </p>
-    <ul>
-      <li>Nome e especialidades (matérias que ensina)</li>
-      <li>Localização (cidade/região)</li>
-      <li>Modalidade de ensino (online, presencial ou ambas)</li>
-      <li>Preço por hora (opcional)</li>
-      <li>Disponibilidade (manhã, tarde, noite, fins de semana, etc.)</li>
-      <li>Descrição pessoal e dados de contato (WhatsApp/Telegram)</li>
-    </ul>
-  </div>
+    <aside class="how-summary">
+      <p class="how-summary-label">Uma plataforma, três jornadas</p>
+      <div class="how-summary-list">
+        <a href="#estudantes" class="how-summary-item">
+          <span class="how-summary-number">01</span>
+          <span><strong>Aprender</strong><small>Encontrar o professor ideal</small></span>
+          <span class="how-summary-arrow" aria-hidden="true">↗</span>
+        </a>
+        <a href="#professores" class="how-summary-item">
+          <span class="how-summary-number">02</span>
+          <span><strong>Ensinar</strong><small>Apresentar seu trabalho e se candidatar</small></span>
+          <span class="how-summary-arrow" aria-hidden="true">↗</span>
+        </a>
+        <a href="#instituicoes" class="how-summary-item">
+          <span class="how-summary-number">03</span>
+          <span><strong>Conectar equipes</strong><small>Publicar oportunidades e selecionar</small></span>
+          <span class="how-summary-arrow" aria-hidden="true">↗</span>
+        </a>
+      </div>
+      <p class="how-summary-foot">Três caminhos. Um propósito em comum: aproximar pessoas por meio da educação.</p>
+    </aside>
+  </section>
 
-  <div class="how">
-    <h3>Passo 2: Buscar e Filtrar</h3>
-    <p>
-      Quando você precisa de um professor ou quer oferecer suas aulas:
-    </p>
-    <ul>
-      <li>Acesse a página "Encontrar Professor"</li>
-      <li>Use os filtros: matéria, cidade, modalidade e disponibilidade</li>
-      <li>Veja uma lista de professores que atendem seus critérios</li>
-      <li>Clique em "Ver Perfil" para conhecer melhor o profissional</li>
-    </ul>
-  </div>
+  <section class="how-journey how-student" id="estudantes">
+    <div class="how-journey-heading">
+      <p class="how-journey-kicker">01 <span>/</span> Para estudantes</p>
+      <h2>Encontre alguém que ajude você a avançar.</h2>
+      <p>Procure professores considerando o que precisa aprender, onde está e como prefere estudar.</p>
+      <a class="how-journey-cta" href="/teachers">Buscar professores <span aria-hidden="true">→</span></a>
+    </div>
+    <ol class="how-steps">
+      <li>
+        <span class="how-step-number">01</span>
+        <div><h3>Defina o que procura</h3><p>Use os filtros de matéria, cidade, modalidade e disponibilidade para encontrar profissionais compatíveis com sua rotina.</p></div>
+      </li>
+      <li>
+        <span class="how-step-number">02</span>
+        <div><h3>Conheça os perfis</h3><p>Veja as informações, a formação, a experiência, a modalidade de atendimento e os valores informados por cada professor.</p></div>
+      </li>
+      <li>
+        <span class="how-step-number">03</span>
+        <div><h3>Converse e combine</h3><p>Entre em contato pelo canal disponibilizado no perfil e alinhe diretamente com o professor os horários, objetivos e condições das aulas.</p></div>
+      </li>
+    </ol>
+    <div class="how-journey-note"><strong>O primeiro passo é simples.</strong><span>Uma boa escolha começa com informação clara e uma conversa direta.</span></div>
+  </section>
 
-  <div class="how">
-    <h3>Passo 3: Avaliar e Conectar</h3>
-    <p>
-      Na página do professor, você pode:
-    </p>
-    <ul>
-      <li>Ver informações completas e média de avaliações</li>
-      <li>Ler comentários de outros professores</li>
-      <li>Deixar sua própria avaliação (nota de 1 a 5 + comentário)</li>
-      <li>Clicar em "Entrar em Contato" para abrir WhatsApp ou Telegram</li>
-    </ul>
-  </div>
+  <section class="how-journey how-teacher" id="professores">
+    <div class="how-journey-heading">
+      <p class="how-journey-kicker">02 <span>/</span> Para professores</p>
+      <h2>Seu trabalho merece ser encontrado.</h2>
+      <p>Apresente sua atuação, deixe suas informações organizadas e acompanhe oportunidades divulgadas por instituições.</p>
+      <a class="how-journey-cta" href="/register">Criar perfil profissional <span aria-hidden="true">→</span></a>
+    </div>
+    <ol class="how-steps">
+      <li>
+        <span class="how-step-number">01</span>
+        <div><h3>Crie seu cadastro</h3><p>Informe seus dados profissionais, as matérias que ensina, sua cidade, modalidade de atendimento e disponibilidade.</p></div>
+      </li>
+      <li>
+        <span class="how-step-number">02</span>
+        <div><h3>Complete seu perfil</h3><p>Inclua formação, experiência e contato. Você também pode informar o valor por hora e anexar seu currículo.</p></div>
+      </li>
+      <li>
+        <span class="how-step-number">03</span>
+        <div><h3>Acompanhe oportunidades</h3><p>Após a aprovação do perfil, consulte as vagas publicadas por instituições, envie sua apresentação e acompanhe o andamento em “Minhas candidaturas”.</p></div>
+      </li>
+    </ol>
+    <div class="how-journey-note"><strong>Seu perfil é sua apresentação profissional.</strong><span>Mantenha as informações atualizadas para que escolas e pessoas interessadas entendam sua atuação.</span></div>
+  </section>
 
-  <div class="how">
-    <h3>Passo 4: Combinar a Substituição</h3>
-    <p>
-      Após o contato inicial via WhatsApp/Telegram:
-    </p>
-    <ul>
-      <li>Combinem os detalhes da aula (data, hora, duração)</li>
-      <li>Confirmes a disponibilidade do professor substituto</li>
-      <li>Façam um acordo justo sobre valores (se aplicável)</li>
-      <li>Executem a substituição com confiança</li>
-    </ul>
-  </div>
+  <section class="how-journey how-institution" id="instituicoes">
+    <div class="how-journey-heading">
+      <p class="how-journey-kicker">03 <span>/</span> Para escolas e instituições</p>
+      <h2>Organize substituições sem depender da correria.</h2>
+      <p>Com o Conecta Gestão, sua equipe publica oportunidades, recebe candidaturas e acompanha cada processo em um painel institucional.</p>
+      <a class="how-journey-cta" href="{{ url_for('institution_solutions') }}">Conhecer o Conecta Gestão <span aria-hidden="true">→</span></a>
+    </div>
+    <ol class="how-steps">
+      <li>
+        <span class="how-step-number">01</span>
+        <div><h3>Cadastre sua instituição</h3><p>Crie um acesso próprio para a escola e informe os dados necessários para configurar o painel institucional.</p></div>
+      </li>
+      <li>
+        <span class="how-step-number">02</span>
+        <div><h3>Publique uma oportunidade</h3><p>Descreva a necessidade, a disciplina, a cidade, a data, o horário, a modalidade e a remuneração, quando houver.</p></div>
+      </li>
+      <li>
+        <span class="how-step-number">03</span>
+        <div><h3>Avalie e selecione</h3><p>Receba candidaturas de professores aprovados, consulte as apresentações e atualize o resultado diretamente no painel.</p></div>
+      </li>
+    </ol>
+    <div class="how-journey-note"><strong>Publicação com responsabilidade.</strong><span>A divulgação de oportunidades no mural público depende da verificação da instituição pela equipe Conecta Aula.</span></div>
+  </section>
 
-  <div class="how">
-    <h3>Passo 5: Avalie a Experiência</h3>
-    <p>
-      Após a aula:
-    </p>
-    <ul>
-      <li>Retorne ao perfil do professor na plataforma</li>
-      <li>Deixe uma avaliação honesta (nota + comentário opcional)</li>
-      <li>Isso ajuda outros professores a confiar na plataforma</li>
-      <li>Construa sua reputação como profissional confiável</li>
-    </ul>
-  </div>
+  <section class="how-principle">
+    <p class="how-eyebrow"><span></span> O que nos orienta</p>
+    <h2>Tecnologia para aproximar. Clareza para construir confiança.</h2>
+    <p>O Conecta Aula organiza perfis, contatos e oportunidades. Os detalhes das aulas são combinados diretamente entre estudante e professor; nas substituições, a instituição acompanha as candidaturas e conduz sua seleção.</p>
+  </section>
 
-  <div class="how">
-    <!-- Painel administrativo removido desta página para evitar expor rotas sensíveis ao público. -->
-  </div>
-
-  <div style="background:#d6f5f2;padding:24px;border-radius:10px;margin:28px 0;">
-    <h3 style="margin-top:0;">Dicas para Melhor Experiência</h3>
-    <ul>
-      <li>Mantenha seu perfil sempre atualizado</li>
-      <li>Deixe avaliações honestas e construtivas</li>
-      <li>Responda mensagens rapidamente</li>
-      <li>Seja profissional e confiável</li>
-      <li>Use a plataforma com responsabilidade</li>
-    </ul>
-  </div>
-
-  <div style="text-align:center;margin:40px 0;">
-    <a href="/register" class="btn large">Começar Agora</a>
-    <a href="/" class="btn large btn-outline">Voltar ao Início</a>
-  </div>
+  <section class="how-final">
+    <div>
+      <p class="how-eyebrow"><span></span> Seu próximo passo</p>
+      <h2>Agora que você conhece o caminho, escolha por onde começar.</h2>
+    </div>
+    <div class="how-final-actions">
+      <a class="btn large" href="/teachers">Encontrar professores</a>
+      <a class="btn btn-outline large" href="/register">Cadastrar como professor</a>
+      <a class="how-final-institution" href="{{ url_for('institution_solutions') }}">Sou de uma instituição <span aria-hidden="true">→</span></a>
+    </div>
+  </section>
+</div>
 {% endblock %}

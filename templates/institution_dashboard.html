@@ -1,0 +1,33 @@
+{% extends 'base.html' %}
+{% block content %}
+<div class="gestao-page">
+  <div class="gestao-header">
+    <div><p class="gestao-eyebrow">Painel institucional</p><h1 class="gestao-title">{{ institution.name }}</h1><p class="gestao-lead">{{ institution.city }} – {{ institution.state }} · {{ institution.email }}</p></div>
+    <div class="gestao-actions"><a class="gestao-button secondary" href="{{ url_for('institution_solutions') }}">Planos e recursos</a><a class="gestao-button" href="{{ url_for('institution_new_opportunity') }}">+ Publicar oportunidade</a><form method="post" action="{{ url_for('institution_logout') }}">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <button class="gestao-button secondary" type="submit">Sair</button>
+    </form></div>
+  </div>
+  {% if not institution.is_verified %}<div class="gestao-notice">Sua conta ainda não foi verificada pela equipe Conecta Aula. Você pode explorar o painel e cadastrar oportunidades durante a fase piloto; a verificação institucional será necessária antes da operação comercial.</div>{% endif %}
+  <div class="gestao-grid">
+    <div class="gestao-stat"><span>Oportunidades publicadas</span><strong>{{ opportunities|length }}</strong></div>
+    <div class="gestao-stat"><span>Oportunidades abertas</span><strong>{{ open_count }}</strong></div>
+    <div class="gestao-stat"><span>Candidaturas recebidas</span><strong>{{ total_applications }}</strong></div>
+  </div>
+  <div class="gestao-header"><div><h2 class="gestao-title" style="font-size:1.5rem">Suas oportunidades</h2><p class="gestao-lead">Acompanhe o andamento e avalie os profissionais interessados.</p></div></div>
+  <div class="gestao-list">
+    {% for opportunity in opportunities %}
+    <article class="gestao-opportunity">
+      <div style="display:flex;align-items:flex-start;justify-content:space-between;gap:12px;flex-wrap:wrap">
+        <div><h3>{{ opportunity.title }}</h3><div class="gestao-meta"><span>{{ opportunity.subject }}</span><span>{{ opportunity.city }}/{{ opportunity.state }}</span><span>{{ opportunity.start_date.strftime('%d/%m/%Y') }}</span><span>{{ opportunity.start_time.strftime('%H:%M') }}–{{ opportunity.end_time.strftime('%H:%M') }}</span></div></div>
+        <span class="gestao-status {{ opportunity.status }}">{{ {'open':'Aberta','filled':'Preenchida','closed':'Encerrada'}.get(opportunity.status, opportunity.status) }}</span>
+      </div>
+      <p style="color:var(--gestao-muted);margin:8px 0 16px">{{ opportunity.description|truncate(220) }}</p>
+      <div class="gestao-actions"><a class="gestao-button secondary" href="{{ url_for('institution_applications', opportunity_id=opportunity.id) }}">Ver candidaturas ({{ opportunity.applications|length }})</a>{% if opportunity.status == 'open' %}<form method="post" action="{{ url_for('institution_close_opportunity', opportunity_id=opportunity.id) }}"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button class="gestao-button danger" type="submit">Encerrar oportunidade</button></form>{% endif %}</div>
+    </article>
+    {% else %}
+    <div class="gestao-empty"><strong>Nenhuma oportunidade publicada ainda.</strong><p>Comece publicando uma vaga de substituição ou necessidade temporária.</p><a class="gestao-button" href="{{ url_for('institution_new_opportunity') }}">Publicar primeira oportunidade</a></div>
+    {% endfor %}
+  </div>
+</div>
+{% endblock %}

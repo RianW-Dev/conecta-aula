@@ -1,0 +1,14 @@
+{% extends 'base.html' %}
+{% block content %}
+<div class="gestao-page gestao-narrow">
+  <div class="gestao-header"><div><p class="gestao-eyebrow">Área institucional</p><h1 class="gestao-title">Acesse sua instituição</h1><p class="gestao-lead">Entre para publicar oportunidades e acompanhar as candidaturas recebidas.</p></div></div>
+  <section class="gestao-card">
+    <form method="post" class="gestao-form">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <div class="gestao-field"><label for="email">Email institucional</label><input id="email" type="email" name="email" required autocomplete="username"></div>
+      <div class="gestao-field"><label for="password">Senha</label><input id="password" type="password" name="password" required autocomplete="current-password"></div>
+      <div class="gestao-actions"><button class="gestao-button" type="submit">Entrar</button><a class="gestao-button secondary" href="{{ url_for('institution_register') }}">Criar cadastro</a></div>
+    </form>
+  </section>
+</div>
+{% endblock %}

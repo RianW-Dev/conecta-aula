@@ -1,0 +1,30 @@
+{% extends 'base.html' %}
+{% block content %}
+<div class="gestao-page">
+  <div class="gestao-header"><div><p class="gestao-eyebrow">Candidaturas recebidas</p><h1 class="gestao-title">{{ opportunity.title }}</h1><p class="gestao-lead">{{ opportunity.subject }} · {{ opportunity.city }}/{{ opportunity.state }} · {{ opportunity.start_date.strftime('%d/%m/%Y') }}</p></div><a class="gestao-button secondary" href="{{ url_for('institution_dashboard') }}">Voltar ao painel</a></div>
+  <div class="gestao-list">
+    {% for application in applications %}
+    <article class="gestao-opportunity">
+      <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:12px;flex-wrap:wrap">
+        <div><h3>{{ application.teacher.nome }}</h3><div class="gestao-meta"><span>{{ application.teacher.materias or 'Disciplinas não informadas' }}</span><span>{{ application.teacher.cidade or 'Cidade não informada' }}</span><span>{{ application.teacher.status_formacao or 'Formação não informada' }}</span></div></div>
+        <span class="gestao-status {{ application.status }}">{{ {'pending':'Pendente','selected':'Selecionado','rejected':'Recusado','not_selected':'Não selecionado','withdrawn':'Retirada pelo professor'}.get(application.status, application.status) }}</span>
+      </div>
+      <div class="gestao-meta"><span>Email: {{ application.applicant.email }}</span>{% if application.teacher.contato %}<span>Contato: {{ application.teacher.contato }}</span>{% endif %}</div>
+      {% if application.teacher.detalhes_formacao %}<p><strong>Formação:</strong> {{ application.teacher.detalhes_formacao }}</p>{% endif %}
+      {% if application.teacher.curriculo %}<p><a href="{{ url_for('download_curriculum', teacher_id=application.teacher.id) }}">Baixar currículo (PDF)</a></p>{% endif %}
+      {% if application.teacher.descricao %}<p style="color:var(--gestao-muted)">{{ application.teacher.descricao }}</p>{% endif %}
+      {% if application.cover_letter %}<div class="gestao-notice"><strong>Apresentação do professor</strong><br>{{ application.cover_letter }}</div>{% endif %}
+      <div class="gestao-meta"><span>Candidatura em {{ application.created_at.strftime('%d/%m/%Y às %H:%M') }}</span></div>
+      {% if opportunity.status == 'open' and application.status == 'pending' %}
+      <div class="gestao-actions">
+        <form method="post" action="{{ url_for('institution_update_application', application_id=application.id) }}"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="status" value="selected"><button class="gestao-button" type="submit">Selecionar professor</button></form>
+        <form method="post" action="{{ url_for('institution_update_application', application_id=application.id) }}"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="status" value="rejected"><button class="gestao-button danger" type="submit">Recusar</button></form>
+      </div>
+      {% endif %}
+    </article>
+    {% else %}
+    <div class="gestao-empty"><strong>Ainda não há candidaturas.</strong><p>Quando professores se candidatarem, os perfis aparecerão aqui.</p></div>
+    {% endfor %}
+  </div>
+</div>
+{% endblock %}

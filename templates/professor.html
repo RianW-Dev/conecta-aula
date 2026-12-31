@@ -333,7 +333,7 @@
                 <div class="contact-number">{{ professor.contato }}</div>
                 <a
                     href="{{ contact_url }}"
-                    target="_blank"
+                    target="_blank" rel="noopener noreferrer"
                     rel="noopener"
                     class="contact-button"
                 >
@@ -341,22 +341,7 @@
                 </a>
             </div>
 
-            {% if professor.curriculo %}
-            <div class="curriculum-card">
-                <h3>Currículo</h3>
-                <p style="margin: 0 0 15px 0; opacity: 0.9">
-                    Visualizar currículo completo
-                </p>
-                <a
-                    href="/{{ professor.curriculo }}"
-                    target="_blank"
-                    rel="noopener"
-                    class="curriculum-button"
-                >
-                    Ver Currículo
-                </a>
-            </div>
-            {% endif %}
+
         </div>
     </div>
 

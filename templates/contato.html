@@ -20,6 +20,7 @@
             border-radius: 12px;
         "
     >
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
         <div style="margin-bottom: 20px">
             <label
                 for="nome"
@@ -36,6 +37,7 @@
                 type="text"
                 id="nome"
                 name="nome"
+                maxlength="120"
                 required
                 style="
                     width: 100%;
@@ -64,6 +66,7 @@
                 type="email"
                 id="email"
                 name="email"
+                maxlength="120"
                 required
                 style="
                     width: 100%;
@@ -100,6 +103,7 @@
                 "
             >
                 <option value="">Selecione o tipo (opcional)</option>
+                <option value="interesse_comercial" {% if initial_type == 'interesse_comercial' %}selected{% endif %}>Interesse comercial / planos institucionais</option>
                 <option value="duvida">Dúvida</option>
                 <option value="sugestao">Sugestão</option>
                 <option value="reclamacao">Reclamação</option>
@@ -124,6 +128,7 @@
                 type="text"
                 id="assunto"
                 name="assunto"
+                maxlength="200"
                 required
                 style="
                     width: 100%;
@@ -132,6 +137,7 @@
                     border-radius: 6px;
                     font-size: 16px;
                 "
+                value="{{ initial_subject or '' }}"
                 placeholder="Resumo da sua mensagem"
             />
         </div>
@@ -152,6 +158,7 @@
                 id="mensagem"
                 name="mensagem"
                 rows="6"
+                maxlength="5000"
                 required
                 style="
                     width: 100%;
