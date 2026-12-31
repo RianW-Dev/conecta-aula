@@ -297,7 +297,7 @@
                     <p style="color: #48bb78; margin-bottom: 10px">
                         ✓ Você já possui um currículo cadastrado
                     </p>
-                    <a href="/static/{{ teacher.curriculo }}" target="_blank" style="
+                    <a href="{{ url_for('download_curriculum', teacher_id=teacher.id) }}" target="_blank" style="
                             color: #667eea;
                             text-decoration: none;
                             font-weight: 600;
@@ -321,18 +321,5 @@
     </div>
 </div>
 
-<script>
-    // Adicionar efeito de foco suave nos inputs
-    document
-        .querySelectorAll(".form-input, .form-select, .form-textarea")
-        .forEach((input) => {
-            input.addEventListener("focus", function () {
-                this.style.transform = "translateY(-1px)";
-            });
 
-            input.addEventListener("blur", function () {
-                this.style.transform = "translateY(0)";
-            });
-        });
-</script>
 {% endblock %}
